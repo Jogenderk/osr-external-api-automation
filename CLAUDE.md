@@ -7,7 +7,7 @@ Full reference: README.md. How the APIs really behave: docs/api-notes.md. Root c
 - `apis/*.json` - one API per file (tests, auth, assertions). Files starting with `_` are ignored. `reporting-entities.json`, `financial-periods.json` and `bulk-journals.json` are the reference examples.
 - `config/config.json` - environments, default env, timeouts, retries, `tokenRefresh`, `reportsKeep`. `.env` (git-ignored, copy `.env.example`) - secrets, used as `{{env.NAME}}`.
 - `src/` - engine. `runner.js` suite, `execute.js` one request, `assertions.js`, `jsonpath.js`, `template.js`, `validate.js` (structure + lint), `redact.js`, `reporter.js`, `runs.js`, `issues.js`, `export.js` (shareable HTML/CSV of a run), `control.js` (pause/stop via control.json), `names.js` (run names), `viewer-api.js` (what the viewer can do: plan, start, control, rename, API details), `cli.js`, `mcp-server.js`, `ui-server.js`.
-- `ui/index.html` - run viewer (`npm run ui`), one file, no dependencies, read-only.
+- `ui/index.html` - run viewer (`npm run ui`), one file, no dependencies: Runs tab, APIs tab, New run panel (full run / selected APIs, scenario, name), Pause / Stop / rename. Test it against a stub API, never against the real environment.
 - `test/engine.test.js` - engine self-tests (`npm run selftest`).
 - `.claude/skills/` - `add-api`, `probe-api`, `run-suite`, `review-suite`. `.mcp.json` registers the `api-automation` MCP server.
 

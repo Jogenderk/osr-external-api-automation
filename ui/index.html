@@ -815,7 +815,7 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
 </style>
 </head>
 <body>
-<div class="app" id="app" data-view="runs">
+<div class="app" id="app" data-section="runs">
   <div class="srvbanner" id="srvbanner" role="alert" hidden><span data-icon="alert" data-size="17"></span><span>The viewer server is outdated - stop it and start it again with: <code>npm run ui</code> (then reload this page)</span></div>
 
   <header class="topbar">
@@ -1315,7 +1315,7 @@ function setTop(top, { push = true } = {}) {
 }
 function showTop() {
   const apis = S.top === 'apis';
-  $('#app').dataset.view = S.top;
+  $('#app').dataset.section = S.top;
   $('#viewRuns').hidden = apis;
   $('#viewApis').hidden = !apis;
   renderNav();
@@ -1895,6 +1895,16 @@ function renderApiView(el) {
   if (row && !keep.noCenter) row.scrollIntoView({ block: 'center' });   // a live update must never move the user's scroll position
 }
 const setupChip = '<span class="chip setup sm" title="Setup step: it ran only because other tests need the data it creates">Setup</span>';
+/** The test being executed right now (spinner) and a dimmed row for the tests that have not started yet, below the finished ones of the API that is running. */
+function liveRowsHtml(a) {
+  if (!D.running || !isActiveApi(a) || qOf() || S.st !== 'all' || S.cause != null) return '';
+  const cur = S.live?.current, running = Boolean(cur?.test && cur.api === a.name);
+  const pending = a._planTotal - a.tests.length - (running ? 1 : 0);
+  return `${running ? `<div class="trow running" title="${esc(cur.test)}"><span class="sico"><span class="spin"></span></span><span class="tmain"><span class="tname">${esc(cur.test)}</span><span class="tsub"><span class="tpath">running now…</span></span></span><span class="tright"><span class="tdur" data-live-el="${esc(cur.startedAt)}"></span></span></div>` : ''}`
+    + `${pending > 0 ? `<div class="trow pendingrow"><span class="sico">${ic('minus', 13)}</span><span class="tmain"><span class="tname">${plural(pending, 'more test')} pending</span><span class="tsub"><span class="tpath">not started yet</span></span></span><span class="tright"></span></div>` : ''}`;
+}
+const listRowsHtml = (a, list) => list.map((t) => rowHtml(t, t.name === S.test)).join('') + liveRowsHtml(a);
+
 function rowHtml(t, sel) {
   const req = t.request, res = t.response, st = t._st, m = req ? methodOf(req.method) : '';
   const hint = isBad(t) && t.issue ? `<span class="hint" title="${esc(`Root cause: ${t.issue}`)}">${ic('info', 12)}</span>` : '';
