@@ -1,0 +1,23 @@
+{
+  "defaultEnv": "sat",
+  "settings": {
+    "timeoutMs": 30000,
+    "retries": 0,
+    "bail": false,
+    "delayBetweenTestsMs": 0,
+    "reportsKeep": 40,
+    "reportBodyLimit": 200000
+  },
+  "tokenRefresh": {
+    "api": "OSR Auth - Token Generation",
+    "test": "Generate token with valid client credentials"
+  },
+  "environments": {
+    "sat": {
+      "baseUrl": "https://api-cloud-sat.onesourcetax.com",
+      "vars": {
+        "cmid": "5"
+      }
+    }
+  }
+}

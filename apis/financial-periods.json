@@ -1,0 +1,737 @@
+{
+  "name": "Statutory Reporting - Financial Periods",
+  "description": "POST /statutory-reporting/v1/reporting-entities/{id}/financial-periods (asynchronous: returns an operationId). Globals set here: {{vars.startDate}}, {{vars.endDate}}, {{vars.templateName}}, {{vars.templateVersion}}; extracted: {{vars.financialPeriodOperationId}}. Validation tests run BEFORE the successful create: afterwards the entity's period is Pending and the API rejects every further create with a 'RollForwarded should be in Ready state' error. Operation status is polled every 2s (max 30 tries) until status is Success; extracts {{vars.financialPeriodId}}. Close/open: PUT .../financial-periods/{id} with {isClosed: true|false}; each change is verified by a GET read-back and the period is left open.",
+  "tags": [
+    "statutory-reporting",
+    "financial-period"
+  ],
+  "order": 110,
+  "dependsOn": [
+    "Statutory Reporting - Reporting Entities"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "tests": [
+    {
+      "name": "Create financial period without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "auth": "none",
+      "body": {
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Create without startDate",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "endDate": "{{vars.endDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "StartDate value is populated"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create with malformed startDate",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "startDate": "not-a-date",
+        "endDate": "{{vars.endDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Ensure the CreateFinancialPeriodRequest values are populated"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create with endDate before startDate",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "startDate": "{{vars.endDate}}",
+        "endDate": "{{vars.startDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Start date should not be exceed end date"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create without templateName",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "populated for templateName and templateVersion"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create with unknown templateName",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateName": "No Such Template {{$randomString}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to find the template with the name and version submitted"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create with unknown templateVersion",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": 99999
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to find the template with the name and version submitted"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create for unknown reporting entity is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods",
+      "body": {
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "The user does not have access to the requested object"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create financial period",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 202,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.financialPeriodResponseType": "NewFinancialPeriod",
+          "$.status": "Pending",
+          "$.operationId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "financialPeriodResponseType",
+            "operationId",
+            "status"
+          ]
+        }
+      },
+      "extract": {
+        "financialPeriodOperationId": "$.operationId"
+      }
+    },
+    {
+      "name": "Get operation status right after create",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/operations/{{vars.financialPeriodOperationId}}",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.financialPeriodOperationId}}",
+          "$.status": {
+            "in": [
+              "Pending",
+              "Running",
+              "Success"
+            ]
+          },
+          "$.created": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.lastModified": {
+            "type": "string",
+            "notEmpty": true
+          }
+        }
+      }
+    },
+    {
+      "name": "Poll operation until Success",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/operations/{{vars.financialPeriodOperationId}}",
+      "poll": {
+        "until": {
+          "$.status": "Success"
+        },
+        "abortOn": {
+          "$.status": {
+            "in": [
+              "Failed",
+              "Error",
+              "Failure"
+            ]
+          }
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 40
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.status": "Success",
+          "$.id": "{{vars.financialPeriodOperationId}}",
+          "$.reportingEntityId": "{{vars.entityId}}",
+          "$.financialPeriodId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "financialPeriodId",
+            "reportingEntityId",
+            "id",
+            "status"
+          ]
+        }
+      },
+      "extract": {
+        "financialPeriodId": "$.financialPeriodId"
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get operation status without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/operations/{{vars.financialPeriodOperationId}}",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get status of unknown operation id",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/operations/{{$uuid}}",
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No status found for OperationId"
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get status of malformed operation id returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/operations/{{$badGuid}}",
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No status found for OperationId"
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get financial periods returns the created period",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.financialPeriodId}}",
+          "$[0].startDate": "{{vars.startDate}}T00:00:00",
+          "$[0].endDate": "{{vars.endDate}}T00:00:00",
+          "$[0].status": "Ready",
+          "$[0].reportingEntityId": "{{vars.entityId}}",
+          "$[0].isClosed": false,
+          "$[0].isLocked": false,
+          "$[0].lockedBy": null
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "startDate",
+              "endDate",
+              "status",
+              "reportingEntityId",
+              "isClosed",
+              "lastModified",
+              "reportingEntity",
+              "isLocked",
+              "lockedBy"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "startDate": {
+                "type": "string"
+              },
+              "endDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "reportingEntityId": {
+                "type": "string"
+              },
+              "isClosed": {
+                "type": "boolean"
+              },
+              "isLocked": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get financial periods without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Get financial periods for unknown entity is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get financial periods for malformed entity id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$badGuid}}/financial-periods",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Create second reporting entity without financial periods",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "setVars": {
+        "emptyEntityCode": "External-API-Tests-NoFP-{{$isoDate}}"
+      },
+      "body": {
+        "code": "{{vars.emptyEntityCode}}",
+        "name": "{{vars.emptyEntityCode}}"
+      },
+      "expect": {
+        "status": 201
+      },
+      "extract": {
+        "emptyEntityId": "$.id"
+      }
+    },
+    {
+      "name": "Get financial periods for entity that has none returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.emptyEntityId}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Financial Period found for the given EntityId"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create financial period with the same dates again is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "body": {
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateName": "{{vars.templateName}}",
+        "templateVersion": "{{vars.templateVersion}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 409,
+          "$.message": {
+            "contains": "RollForward EndDate should be Greater than RollForward Start Date"
+          }
+        }
+      }
+    },
+    {
+      "name": "Close financial period",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {
+        "isClosed": true
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.isClosed": true
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "financialPeriodId",
+            "isClosed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Financial period reads back as closed",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.financialPeriodId}}",
+          "$[0].isClosed": true,
+          "$[0].status": "Ready",
+          "$[0].startDate": "{{vars.startDate}}T00:00:00",
+          "$[0].endDate": "{{vars.endDate}}T00:00:00",
+          "$[0].reportingEntityId": "{{vars.entityId}}",
+          "$[0].isLocked": false,
+          "$[0].lockedBy": null
+        }
+      }
+    },
+    {
+      "name": "Close an already closed financial period is a no-op",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {
+        "isClosed": true
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "contains": "is already Closed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Open financial period",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {
+        "isClosed": false
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.isClosed": false
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "financialPeriodId",
+            "isClosed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Financial period reads back as open",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.financialPeriodId}}",
+          "$[0].isClosed": false,
+          "$[0].status": "Ready",
+          "$[0].startDate": "{{vars.startDate}}T00:00:00",
+          "$[0].endDate": "{{vars.endDate}}T00:00:00",
+          "$[0].reportingEntityId": "{{vars.entityId}}",
+          "$[0].isLocked": false,
+          "$[0].lockedBy": null
+        }
+      }
+    },
+    {
+      "name": "Open an already open financial period is a no-op",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {
+        "isClosed": false
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "contains": "is already Open"
+          }
+        }
+      }
+    },
+    {
+      "name": "Close financial period without auth token is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {
+        "isClosed": true
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Close without isClosed is treated as isClosed=false (API returns 200, not 400)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {},
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "contains": "is already Open"
+          }
+        }
+      }
+    },
+    {
+      "name": "Close with non-boolean isClosed is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {
+        "isClosed": "yes"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is required"
+          }
+        }
+      }
+    },
+    {
+      "name": "Close unknown financial period id is denied (API returns 401, not 404)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}",
+      "body": {
+        "isClosed": true
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Close financial period of unknown entity is denied (API returns 401, not 404)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}",
+      "body": {
+        "isClosed": true
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Close financial period with malformed id is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}",
+      "body": {
+        "isClosed": true
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    }
+  ],
+  "setVars": {
+    "startDate": "2024-01-01",
+    "endDate": "2024-12-31",
+    "templateName": "UK IFRS",
+    "templateVersion": 32
+  }
+}

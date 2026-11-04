@@ -1,0 +1,274 @@
+import './tls.js';
+import path from 'node:path';
+import { resolve } from './template.js';
+import { executeTest, RunStopped } from './execute.js';
+import { redactBody } from './redact.js';
+import { LiveRun } from './live.js';
+import { RunControl } from './control.js';
+import { SCENARIOS, suggestRunName, cleanRunName, writeRunInfo } from './names.js';
+import { REPORTS_DIR } from './paths.js';
+import { loadApis, loadConfig, findApi, loadEnvFile } from './store.js';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const NO_CONTROL = { gate: async () => 'run', stopped: false };
+
+function pickBaseUrl(api, envName, envCfg, ctx) {
+  const raw = api.baseUrls?.[envName] ?? api.baseUrl ?? envCfg.baseUrl;
+  if (!raw) throw new Error(`No baseUrl for API "${api.name}" in env "${envName}" (set api.baseUrl, api.baseUrls.${envName} or config environments.${envName}.baseUrl)`);
+  return String(resolve(raw, ctx)).replace(/\/+$/, '');
+}
+
+/** positive = happy path, negative = expects an error response. Override per test with "scenario". */
+export const scenarioOf = (test) => test.scenario
+  ?? ([].concat(test.expect?.status ?? []).some((s) => s >= 400) ? 'negative' : 'positive');
+
+/**
+ * Runs one test (with retries). Result status: passed | failed | error | skipped.
+ * A failure is ALWAYS a failure, in every run: the optional `issue` text of a test only documents the root cause, it never changes the status.
+ */
+async function runTest(api, test, ctx, baseUrl, settings, control) {
+  const result = { name: test.name, scenario: scenarioOf(test), status: 'passed', durationMs: 0, assertions: [], attempts: 0 };
+  if (test.description) result.description = test.description;
+  if (test.issue) result.issue = String(test.issue);
+  if (test.skip) return { ...result, status: 'skipped', reason: typeof test.skip === 'string' ? test.skip : 'skip: true' };
+
+  const maxAttempts = 1 + (test.retries ?? api.retries ?? settings.retries);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    result.attempts = attempt;
+    const t0 = performance.now();
+    try {
+      const out = await executeTest(api, test, ctx, baseUrl, settings, { shouldStop: () => control.stopped });
+      Object.assign(result, out, { error: undefined, extracted: redactBody(out.extracted) }); // ctx.vars below keeps the real values
+      result.status = out.assertions.every((a) => a.pass) ? 'passed' : 'failed';
+      Object.assign(ctx.vars, out.extracted); // kept even if a check failed: a slow response must not cascade into 'Unresolved variable' errors
+    } catch (e) {
+      if (e instanceof RunStopped) { // the user stopped the run while this test was polling: not a failure, just not finished
+        Object.assign(result, { status: 'skipped', reason: 'Stopped by the user while this test was running', error: undefined });
+        result.durationMs = Math.round(performance.now() - t0);
+        break;
+      }
+      result.status = 'error';
+      result.error = e.message;
+      result.request = e.request ?? result.request;
+      if (e.networkRetries) result.networkRetries = e.networkRetries;
+    }
+    result.durationMs = Math.round(performance.now() - t0);
+    if (result.status === 'passed') break;
+    if (attempt < maxAttempts) await sleep(500 * attempt);
+  }
+  return result;
+}
+
+/** A positive test that stores values (extract / setVars): later tests need them. This is all a prerequisite API (token, entity, period) has to run. */
+const producesValues = (t) => !t.skip && scenarioOf(t) === 'positive' && Boolean(t.extract || t.setVars);
+/**
+ * A positive test that a negative test may need: one that stores values OR changes data (not a GET/HEAD). A negative "duplicate" or "already deleted"
+ * test only means something after the create / delete ran. Pure verification reads are left out. Such steps run marked `setup` in a negative run.
+ */
+const changesState = (t) => producesValues(t) || (!t.skip && scenarioOf(t) === 'positive' && !['GET', 'HEAD'].includes(String(t.method).toUpperCase()));
+
+/**
+ * What a run would execute, without sending anything (the viewer previews it before a run starts).
+ * options: { env, apis, tags, test, scenario: all|positive|negative, dependencies: full|setup }
+ *  - The token-generation API (config.tokenRefresh.api) is the PRE-TEST: it is part of every run and runs first.
+ *  - scenario applies to the APIs that were asked for (no `apis` = the full run). A negative run also executes the positive tests that store
+ *    values or change data (marked `setup`): the negative tests need the token, entity, period and the created / deleted data to mean anything.
+ *  - dependencies: the APIs a requested API dependsOn (transitively) run all their tests ("full", what the CLI does) or only their
+ *    setup tests ("setup", what the viewer does, so a single API does not drag its whole prerequisite chain along).
+ */
+export function planRun(options = {}) {
+  const config = loadConfig();
+  const envName = options.env ?? process.env.API_ENV ?? config.defaultEnv;
+  const envCfg = config.environments[envName];
+  if (!envCfg) throw new Error(`Unknown environment "${envName}". Available: ${Object.keys(config.environments).join(', ')}`);
+  const scenario = options.scenario ?? 'all';
+  if (!SCENARIOS.includes(scenario)) throw new Error(`Unknown scenario "${scenario}". Use: ${SCENARIOS.join(', ')}`);
+  const dependencies = options.dependencies ?? 'full';
+  if (!['full', 'setup'].includes(dependencies)) throw new Error(`Unknown dependencies mode "${dependencies}". Use: full, setup`);
+
+  const everything = loadApis();
+  let selected = everything;
+  if (options.apis?.length) {
+    selected = options.apis.map((k) => {
+      const found = findApi(everything, k);
+      if (!found) throw new Error(`API "${k}" not found. Run "list" to see available APIs.`);
+      return found;
+    });
+  }
+  if (options.tags?.length) {
+    selected = selected.filter((a) => a.def?.tags?.some((t) => options.tags.includes(t)));
+  }
+
+  // Pull in prerequisite APIs (api.dependsOn, transitively) so a single API can run on its own, plus the pre-test.
+  const requested = new Set(selected.map((a) => a.file));
+  const included = new Set(requested);
+  const addDeps = (entry) => {
+    for (const name of entry.def?.dependsOn ?? []) {
+      const dep = findApi(everything, name);
+      if (!dep) throw new Error(`API "${entry.def.name}" depends on "${name}", which does not exist`);
+      if (!included.has(dep.file)) { included.add(dep.file); addDeps(dep); }
+    }
+  };
+  selected.forEach(addDeps);
+  const preTest = config.tokenRefresh?.api ? findApi(everything, config.tokenRefresh.api) : null;
+  if (preTest && !included.has(preTest.file)) { included.add(preTest.file); addDeps(preTest); }
+  selected = everything.filter((a) => included.has(a.file));
+
+  /** The tests of one API that this run executes, in order: [{ test, setup }]. */
+  const testsFor = (entry) => {
+    const tests = entry.def.tests;
+    if (!requested.has(entry.file)) {
+      return dependencies === 'full' ? tests.map((test) => ({ test, setup: false })) : tests.filter(producesValues).map((test) => ({ test, setup: true }));
+    }
+    const wanted = (t) => !options.test || t.name.toLowerCase().includes(options.test.toLowerCase()); // --test only narrows the APIs you asked for
+    return tests.filter(wanted).flatMap((test) => {
+      if (scenario === 'all' || scenarioOf(test) === scenario) return [{ test, setup: false }];
+      return scenario === 'negative' && changesState(test) ? [{ test, setup: true }] : [];
+    });
+  };
+  const plan = selected.map((e) => {
+    const items = e.errors.length ? [] : testsFor(e);
+    return {
+      name: e.def?.name ?? e.file, file: e.file, total: items.length, setup: items.filter((i) => i.setup).length,
+      role: e.file === preTest?.file ? 'pre-test' : requested.has(e.file) ? 'selected' : 'dependency',
+    };
+  });
+  return {
+    envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies,
+    total: plan.reduce((n, a) => n + a.total, 0), setupTotal: plan.reduce((n, a) => n + a.setup, 0),
+  };
+}
+
+/** The suggested name of a run: what was asked for (the APIs, or "Full run"), the scenario, the environment and the start time. */
+export function defaultRunName({ selected, requested, scenario, envName }, options = {}, at = new Date()) {
+  const fullRun = !options.apis?.length && !options.tags?.length;
+  const asked = selected.filter((e) => requested.has(e.file)).map((e) => e.def?.name ?? e.file);
+  return suggestRunName({ apis: fullRun ? [] : asked, scenario, env: envName, at });
+}
+
+/**
+ * Run the suite.
+ * options: { env, apis: [names], tags: [tags], test: substring, scenario, dependencies, name, bail, onProgress, onStart, live, control }  (see planRun for the scope options)
+ * Variables extracted by one test are shared with every later test (including other APIs).
+ * live: false disables the live status files; { dir } writes them (and the final results.json) to that folder instead of reports/<timestamp>/.
+ * Every run gets a name (options.name, else a suggestion) stored in run.json. A run with live files can be paused / stopped by writing
+ * control.json in its folder (src/control.js); options.control replaces that (any object with gate() and stopped).
+ */
+export async function runSuite(options = {}) {
+  loadEnvFile();
+  const { envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies } = planRun(options);
+  const settings = { reportBodyLimit: 200_000, ...config.settings, ...(options.bail !== undefined ? { bail: options.bail } : {}) };
+  const log = options.onProgress ?? (() => {});
+
+  const ctx = { env: process.env, vars: {}, config: envCfg.vars ?? {} };
+
+  // config.tokenRefresh = { api, test }: the token-generation test to re-run when a request reports an expired token.
+  const refreshCfg = config.tokenRefresh;
+  if (refreshCfg) {
+    ctx.tokenRefreshApi = refreshCfg.api;
+    ctx.refreshToken = async () => {
+      const entry = findApi(everything, refreshCfg.api);
+      const tokenTest = entry?.def?.tests?.find((x) => x.name === refreshCfg.test);
+      if (!tokenTest) throw new Error(`tokenRefresh: test "${refreshCfg.test}" not found in API "${refreshCfg.api}" (see config/config.json)`);
+      const out = await executeTest(entry.def, tokenTest, ctx, pickBaseUrl(entry.def, envName, envCfg, ctx), settings, { noRefresh: true });
+      const failed = out.assertions.filter((a) => !a.pass);
+      if (failed.length) throw new Error(`Token refresh failed: ${failed.map((a) => `${a.desc} (${a.message})`).join('; ')}`);
+      Object.assign(ctx.vars, out.extracted); // e.g. vars.accessToken
+    };
+  }
+
+  const started = new Date();
+  const apiResults = [];
+  const runName = options.name ? cleanRunName(options.name) : defaultRunName({ selected, requested, scenario, envName }, options, started);
+
+  const summarize = () => {
+    const all = apiResults.flatMap((a) => a.tests);
+    const count = (s) => all.filter((t) => t.status === s).length;
+    return {
+      apis: apiResults.length, total: all.length, passed: count('passed'), failed: count('failed'), errors: count('error'),
+      skipped: count('skipped'),
+      setupErrors: apiResults.filter((a) => a.setupError).length,
+    };
+  };
+  /** The result so far (status "running") or the final result (status "finished"). */
+  const snapshot = (status) => ({
+    meta: {
+      schema: 2, status, env: envName, baseUrl: envCfg.baseUrl, startedAt: started.toISOString(), updatedAt: new Date().toISOString(),
+      durationMs: Date.now() - started.getTime(), name: runName, filters: { apis: options.apis, tags: options.tags, test: options.test, scenario, dependencies }, plan,
+    },
+    summary: summarize(),
+    apis: apiResults,
+  });
+
+  // a run started with --out <folder> is identified by that folder's name (the viewer chooses it before the process starts)
+  const runId = options.live?.dir ? path.basename(options.live.dir) : started.toISOString().replace(/[:.]/g, '-');
+  const live = options.live === false ? null : new LiveRun({
+    dir: options.live?.dir ?? path.join(REPORTS_DIR, runId), id: runId, startedAt: started.toISOString(), env: envName, plan, snapshot,
+  });
+  const control = options.control ?? (live ? new RunControl(live.dir) : NO_CONTROL);
+  const pauseHooks = { onPause: () => live?.pause(), onResume: () => live?.resume() };
+  const preTestFile = plan.find((a) => a.role === 'pre-test')?.file;
+  let preTestFailure = null;
+  live?.begin();
+  if (live) writeRunInfo(live.dir, { name: runName, auto: !options.name });
+  options.onStart?.({ id: runId, name: runName, startedAt: started.toISOString(), env: envName, plan, total: plan.reduce((n, a) => n + a.total, 0) });
+
+  try {
+    let stop = false;       // bail: stop after the first failure
+    let stopped = false;    // the user stopped the run
+    for (const entry of selected) {
+      if (stop || stopped) break;
+      if (await control.gate(pauseHooks) === 'stop') { stopped = true; break; }
+      const api = entry.def;
+      const apiResult = {
+        name: api?.name ?? entry.file, file: entry.file, tags: api?.tags ?? [], order: api?.order ?? 1000,
+        ...(api?.description ? { description: api.description } : {}), ...(api?.dependsOn?.length ? { dependsOn: api.dependsOn } : {}),
+        tests: [],
+      };
+      apiResults.push(apiResult);
+      if (entry.errors.length) {
+        apiResult.setupError = `Invalid definition: ${entry.errors.join('; ')}`;
+        log({ type: 'api', api: apiResult });
+        continue;
+      }
+      let baseUrl;
+      try {
+        baseUrl = pickBaseUrl(api, envName, envCfg, ctx);
+        // api.setVars: globals generated once when the API starts (available to every test, and to later APIs)
+        for (const [k, v] of Object.entries(api.setVars ?? {})) ctx.vars[k] = resolve(v, ctx);
+      } catch (e) {
+        apiResult.setupError = e.message;
+        log({ type: 'api', api: apiResult });
+        continue;
+      }
+      log({ type: 'api', api: apiResult });
+      live?.apiStart();
+      const apiStart = performance.now();
+      for (const { test, setup } of testsFor(entry)) {
+        if (await control.gate(pauseHooks) === 'stop') { stopped = true; break; }   // waits here while the run is paused
+        live?.testStart(apiResult.name, test.name);
+        const r = await runTest(api, test, ctx, baseUrl, settings, control);
+        if (setup) r.setup = true;   // ran only because other tests need its values (negative run / prerequisite API)
+        if (entry.file === preTestFile && test.extract && ['failed', 'error'].includes(r.status)) preTestFailure ??= { test: test.name, why: r.error ?? r.assertions.filter((a) => !a.pass).map((a) => a.message).join('; ') };
+        apiResult.tests.push(r);
+        live?.testDone(r);
+        log({ type: 'test', api: apiResult, test: r });
+        if (settings.bail && ['failed', 'error'].includes(r.status)) { stop = true; break; }
+        if (settings.delayBetweenTestsMs) await sleep(settings.delayBetweenTestsMs);
+      }
+      apiResult.durationMs = Math.round(performance.now() - apiStart);
+      // without the token (the pre-test) every other test would only report "Unresolved variable": say what is wrong and end the run
+      if (preTestFailure && entry.file === preTestFile) throw new Error(`Pre-test failed - ${api.name} / ${preTestFailure.test}: ${preTestFailure.why}. Nothing else was run.`);
+    }
+    const status = stopped ? 'stopped' : 'finished';
+    const result = snapshot(status);
+    live?.finish(result, status);
+    return result;
+  } catch (e) {
+    live?.abort(e);
+    throw e;
+  }
+}
+
+/** Green = no failures and no errors. Skipped tests do not turn a run red; failing tests always do. */
+export const isGreen = (r) => r.summary.failed === 0 && r.summary.errors === 0 && r.summary.setupErrors === 0;

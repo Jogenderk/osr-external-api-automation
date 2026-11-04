@@ -1,0 +1,1808 @@
+{
+  "name": "Statutory Reporting - Accounts",
+  "description": "GET/POST /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/bulk/accounts. A new period has two default accounts; the suite bulk-creates 6 more and verifies them with a read-back. Globals: {{vars.bulkAccounts}}, {{vars.bulkAccountCodes}}, {{vars.bulkAccountNames}}; saved: {{vars.createdAccountIds}}. Update: PUT on the same path with the account objects (id, code, name, roundIndependently, lastModified) taken from the Get response; each change is verified by a Get read-back. Delete: DELETE on the same path with [{id, code, name}]; each delete is verified by a Get read-back. Delete tests run last because earlier tests rely on the created accounts. KEPT for later APIs and never deleted: the default accounts (Rounding differences, suspense) plus api-tests-acc0, acc1, acc2. Delete tests only target acc3, acc4, acc5 and throw-away accounts (dup, blank code).",
+  "tags": [
+    "statutory-reporting",
+    "accounts"
+  ],
+  "order": 115,
+  "dependsOn": [
+    "Statutory Reporting - Financial Periods"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "bulkAccounts": [
+      {
+        "code": "api-tests-acc0@@!@#$%^&*(  1",
+        "name": "api-tests-acc0@@!@#$%^&*()_+/*-~"
+      },
+      {
+        "code": "api-tests-acc1",
+        "name": "api-tests-acc1"
+      },
+      {
+        "code": "api-tests-acc2",
+        "name": "api-tests-acc2"
+      },
+      {
+        "code": "api-tests-acc3",
+        "name": "api-tests-acc3"
+      },
+      {
+        "code": "api-tests-acc4",
+        "name": "api-tests-acc4"
+      },
+      {
+        "code": "api-tests-acc5",
+        "name": "api-tests-acc5"
+      }
+    ],
+    "bulkAccountCodes": [
+      "api-tests-acc0@@!@#$%^&*(  1",
+      "api-tests-acc1",
+      "api-tests-acc2",
+      "api-tests-acc3",
+      "api-tests-acc4",
+      "api-tests-acc5"
+    ],
+    "bulkAccountNames": [
+      "api-tests-acc0@@!@#$%^&*()_+/*-~",
+      "api-tests-acc1",
+      "api-tests-acc2",
+      "api-tests-acc3",
+      "api-tests-acc4",
+      "api-tests-acc5"
+    ],
+    "defaultAccountCodes": [
+      "Rounding differences",
+      "suspense"
+    ],
+    "expectedAccountCodes": [
+      "Rounding differences",
+      "suspense",
+      "api-tests-acc0@@!@#$%^&*(  1",
+      "api-tests-acc1",
+      "api-tests-acc2",
+      "api-tests-acc3",
+      "api-tests-acc4",
+      "api-tests-acc5"
+    ],
+    "accountCode": "api-tests-acc1",
+    "specialAccountCode": "api-tests-acc0@@!@#$%^&*(  1",
+    "editedName1": "api-tests-acc1 Edited",
+    "editedName2": "api-tests-acc1 Edited Again",
+    "editedSpecialName": "api-tests-acc0@@!@#$%^&*()_+/*-~ Edited",
+    "multiNameSuffix": " Edited together",
+    "keptAccountCodes": [
+      "Rounding differences",
+      "suspense",
+      "api-tests-acc0@@!@#$%^&*(  1",
+      "api-tests-acc1",
+      "api-tests-acc2"
+    ]
+  },
+  "tests": [
+    {
+      "name": "Get default accounts of a new financial period",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 2
+          },
+          "$[*].code": {
+            "containsAll": "{{vars.defaultAccountCodes}}"
+          },
+          "$[*].name": {
+            "containsAll": [
+              "Rounding differences (suggested assignment creditors)",
+              "suspense"
+            ]
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].roundIndependently": {
+            "every": {
+              "equals": false
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Create bulk accounts",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": "{{vars.bulkAccounts}}",
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 15000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 6
+          },
+          "$[*].code": {
+            "containsAll": "{{vars.bulkAccountCodes}}"
+          },
+          "$[*].name": {
+            "containsAll": "{{vars.bulkAccountNames}}"
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].roundIndependently": {
+            "every": {
+              "equals": false
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "createdAccountIds": "$[*].id"
+      }
+    },
+    {
+      "name": "Created accounts are returned by Get accounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 8
+          },
+          "$[*].id": {
+            "containsAll": "{{vars.createdAccountIds}}"
+          },
+          "$[*].code": {
+            "containsAll": "{{vars.expectedAccountCodes}}"
+          },
+          "$[*].name": {
+            "containsAll": "{{vars.bulkAccountNames}}"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "accountToUpdate": {
+          "path": "$[?(@.code=='{{vars.accountCode}}')]",
+          "pick": 0
+        },
+        "staleAccount": {
+          "path": "$[?(@.code=='{{vars.accountCode}}')]",
+          "pick": 0
+        },
+        "accountToUpdateId": {
+          "path": "$[?(@.code=='{{vars.accountCode}}')].id",
+          "pick": 0
+        },
+        "specialAccount": {
+          "path": "$[?(@.code=='{{vars.specialAccountCode}}')]",
+          "pick": 0
+        },
+        "specialAccountId": {
+          "path": "$[?(@.code=='{{vars.specialAccountCode}}')].id",
+          "pick": 0
+        },
+        "multi2": {
+          "path": "$[?(@.code=='api-tests-acc2')]",
+          "pick": 0
+        },
+        "multi2Id": {
+          "path": "$[?(@.code=='api-tests-acc2')].id",
+          "pick": 0
+        },
+        "multi3": {
+          "path": "$[?(@.code=='api-tests-acc3')]",
+          "pick": 0
+        },
+        "multi3Id": {
+          "path": "$[?(@.code=='api-tests-acc3')].id",
+          "pick": 0
+        },
+        "multi4": {
+          "path": "$[?(@.code=='api-tests-acc4')]",
+          "pick": 0
+        },
+        "multi4Id": {
+          "path": "$[?(@.code=='api-tests-acc4')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Create bulk accounts without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": "{{vars.bulkAccounts}}",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Create the same accounts again is rejected (all 6 are duplicates)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": "{{vars.bulkAccounts}}",
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "type": "array",
+            "length": 6
+          },
+          "$.items[*].isSuccessful": {
+            "every": {
+              "equals": false
+            }
+          },
+          "$.items[*].error": {
+            "every": {
+              "contains": "UniqueKeyViolation"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Create with an empty list returns an empty result",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [],
+      "expect": {
+        "status": 201,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create account without name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "code": "api-tests-noname"
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "type": "array",
+            "length": 1
+          },
+          "$.items[*].isSuccessful": {
+            "every": {
+              "equals": false
+            }
+          },
+          "$.items[*].error": {
+            "every": {
+              "contains": "Downstream service returned 400"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Create account without code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "name": "api-tests-nocode"
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "type": "array",
+            "length": 1
+          },
+          "$.items[*].isSuccessful": {
+            "every": {
+              "equals": false
+            }
+          },
+          "$.items[*].error": {
+            "every": {
+              "contains": "Downstream service returned 400"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Rejected requests did not change the accounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "Update account name and roundIndependently",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "name": "{{vars.editedName1}}",
+              "roundIndependently": true
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204
+        ]
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Get accounts shows the updated name and roundIndependently=true",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 8
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].name": {
+            "equals": [
+              "{{vars.editedName1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].code": {
+            "equals": [
+              "{{vars.accountCode}}"
+            ]
+          },
+          "$[?(@.code=='api-tests-acc2')].name": {
+            "equals": [
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.code=='suspense')].name": {
+            "equals": [
+              "suspense"
+            ]
+          },
+          "$[?(@.code=='suspense')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "accountToUpdate": {
+          "path": "$[?(@.code=='{{vars.accountCode}}')]",
+          "pick": 0
+        }
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Update the same account again (roundIndependently back to false)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "name": "{{vars.editedName2}}",
+              "roundIndependently": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204
+        ]
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Get accounts shows the second update",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 8
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].name": {
+            "equals": [
+              "{{vars.editedName2}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].code": {
+            "equals": [
+              "{{vars.accountCode}}"
+            ]
+          },
+          "$[?(@.code=='api-tests-acc2')].name": {
+            "equals": [
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.code=='suspense')].name": {
+            "equals": [
+              "suspense"
+            ]
+          },
+          "$[?(@.code=='suspense')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Update an account whose code has special characters",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.specialAccount}}",
+            {
+              "name": "{{vars.editedSpecialName}}",
+              "roundIndependently": true
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204
+        ]
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Get accounts shows the special-character account updated",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 8
+          },
+          "$[?(@.id=='{{vars.specialAccountId}}')].name": {
+            "equals": [
+              "{{vars.editedSpecialName}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.specialAccountId}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.specialAccountId}}')].code": {
+            "equals": [
+              "{{vars.specialAccountCode}}"
+            ]
+          }
+        }
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Update several accounts in one request",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.multi2}}",
+            {
+              "name": "api-tests-acc2 Edited together",
+              "roundIndependently": true
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.multi3}}",
+            {
+              "name": "api-tests-acc3 Edited together",
+              "roundIndependently": false
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.multi4}}",
+            {
+              "name": "api-tests-acc4 Edited together",
+              "roundIndependently": true
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204
+        ]
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Get accounts shows all accounts updated by the single request",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 8
+          },
+          "$[?(@.id=='{{vars.multi2Id}}')].name": {
+            "equals": [
+              "api-tests-acc2 Edited together"
+            ]
+          },
+          "$[?(@.id=='{{vars.multi2Id}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.multi2Id}}')].code": {
+            "equals": [
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.id=='{{vars.multi3Id}}')].name": {
+            "equals": [
+              "api-tests-acc3 Edited together"
+            ]
+          },
+          "$[?(@.id=='{{vars.multi3Id}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.multi3Id}}')].code": {
+            "equals": [
+              "api-tests-acc3"
+            ]
+          },
+          "$[?(@.id=='{{vars.multi4Id}}')].name": {
+            "equals": [
+              "api-tests-acc4 Edited together"
+            ]
+          },
+          "$[?(@.id=='{{vars.multi4Id}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.multi4Id}}')].code": {
+            "equals": [
+              "api-tests-acc4"
+            ]
+          }
+        }
+      },
+      "issue": "PUT bulk/accounts returns 400 \"Invalid Account.\" for every account of every financial period (even an unchanged copy of a Get Accounts item), whatever the body shape, headers or waiting time; cause unknown (unresolved)"
+    },
+    {
+      "name": "Update several accounts where one does not exist",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.multi2}}",
+            {
+              "name": "api-tests-acc2 partial"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.multi3}}",
+            {
+              "id": "{{$uuid}}",
+              "code": "api-tests-unknown",
+              "name": "unknown"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204,
+          207,
+          400,
+          401,
+          403,
+          404,
+          405,
+          409,
+          412,
+          422,
+          500
+        ]
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so partial-update behaviour cannot be observed. Enable once one update succeeds."
+    },
+    {
+      "name": "Update without auth token is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "name": "no-auth"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Update unknown account id",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "id": "{{$uuid}}",
+              "name": "unknown-id"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204,
+          207,
+          400,
+          401,
+          403,
+          404,
+          405,
+          409,
+          412,
+          422,
+          500
+        ]
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+    },
+    {
+      "name": "Update with a changed code",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "code": "api-tests-acc1-renamed"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204,
+          207,
+          400,
+          401,
+          403,
+          404,
+          405,
+          409,
+          412,
+          422,
+          500
+        ]
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+    },
+    {
+      "name": "Update without name",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.accountToUpdateId}}",
+          "code": "{{vars.accountCode}}",
+          "roundIndependently": false
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204,
+          207,
+          400,
+          401,
+          403,
+          404,
+          405,
+          409,
+          412,
+          422,
+          500
+        ]
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+    },
+    {
+      "name": "Update with blank name",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204,
+          207,
+          400,
+          401,
+          403,
+          404,
+          405,
+          409,
+          412,
+          422,
+          500
+        ]
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+    },
+    {
+      "name": "Update with non-boolean roundIndependently",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "roundIndependently": "yes"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204,
+          207,
+          400,
+          401,
+          403,
+          404,
+          405,
+          409,
+          412,
+          422,
+          500
+        ]
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+    },
+    {
+      "name": "Update with a stale lastModified (older copy of the account)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.staleAccount}}",
+            {
+              "name": "stale-copy"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204,
+          207,
+          400,
+          401,
+          403,
+          404,
+          405,
+          409,
+          412,
+          422,
+          500
+        ]
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+    },
+    {
+      "name": "Update with an empty list is a no-op",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with a body that is not a list is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": {
+        "id": "{{vars.accountToUpdateId}}",
+        "name": "obj"
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Update accounts in unknown financial period is denied (API returns 401, not 404)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "name": "x"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Update accounts with malformed financial period id is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "name": "x"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Rejected updates did not change the account",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 8
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].name": {
+            "equals": [
+              "{{vars.editedName2}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.accountToUpdateId}}')].code": {
+            "equals": [
+              "{{vars.accountCode}}"
+            ]
+          },
+          "$[?(@.code=='api-tests-acc2')].name": {
+            "equals": [
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.code=='suspense')].name": {
+            "equals": [
+              "suspense"
+            ]
+          },
+          "$[?(@.code=='suspense')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+    },
+    {
+      "name": "Create account with blank code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "code": "",
+          "name": "api-tests-blankcode"
+        }
+      ],
+      "expect": {
+        "status": 400
+      },
+      "issue": "A blank account code is accepted with 201, while a missing code is rejected with 400"
+    },
+    {
+      "name": "Create with duplicate codes inside one request is applied partially (207)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "code": "api-tests-dup",
+          "name": "one"
+        },
+        {
+          "code": "api-tests-dup",
+          "name": "two"
+        }
+      ],
+      "expect": {
+        "status": 207,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "type": "array",
+            "length": 1
+          },
+          "$.items[0].isSuccessful": false,
+          "$.items[0].error": {
+            "contains": "UniqueKeyViolation"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create with a body that is not a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": {
+        "code": "api-tests-obj",
+        "name": "api-tests-obj"
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Create accounts in unknown financial period is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/accounts",
+      "body": "{{vars.bulkAccounts}}",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Create accounts with malformed financial period id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/accounts",
+      "body": "{{vars.bulkAccounts}}",
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Get accounts of unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get accounts of unknown entity is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "does not have access to the requested object"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts using a financial period of another entity is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.emptyEntityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          401,
+          403,
+          404
+        ]
+      },
+      "issue": "The entity id in the URL is not checked against the financial period: a period of another entity returns 200 with data (expected 4xx)"
+    },
+    {
+      "name": "Get accounts with malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/accounts",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Get accounts before deleting (saves the accounts to delete)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "containsAll": [
+              "api-tests-acc3",
+              "api-tests-acc4",
+              "api-tests-acc5"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "acc2Id": {
+          "path": "$[?(@.code=='api-tests-acc2')].id",
+          "pick": 0
+        },
+        "acc2Name": {
+          "path": "$[?(@.code=='api-tests-acc2')].name",
+          "pick": 0
+        },
+        "acc3Id": {
+          "path": "$[?(@.code=='api-tests-acc3')].id",
+          "pick": 0
+        },
+        "acc3Name": {
+          "path": "$[?(@.code=='api-tests-acc3')].name",
+          "pick": 0
+        },
+        "acc4Id": {
+          "path": "$[?(@.code=='api-tests-acc4')].id",
+          "pick": 0
+        },
+        "acc4Name": {
+          "path": "$[?(@.code=='api-tests-acc4')].name",
+          "pick": 0
+        },
+        "acc5Id": {
+          "path": "$[?(@.code=='api-tests-acc5')].id",
+          "pick": 0
+        },
+        "acc5Name": {
+          "path": "$[?(@.code=='api-tests-acc5')].name",
+          "pick": 0
+        },
+        "dupId": {
+          "path": "$[?(@.code=='api-tests-dup')].id",
+          "pick": 0
+        },
+        "dupName": {
+          "path": "$[?(@.code=='api-tests-dup')].name",
+          "pick": 0
+        },
+        "blankId": {
+          "path": "$[?(@.code=='')].id",
+          "pick": 0
+        },
+        "blankName": {
+          "path": "$[?(@.code=='')].name",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Delete one account",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.acc5Id}}",
+          "code": "api-tests-acc5",
+          "name": "{{vars.acc5Name}}"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "bodyEmpty": true
+      },
+      "issue": "DELETE bulk/accounts answers 200 {\"items\":[],\"successCount\":0} although the accounts are deleted (expected an empty body), for any Accept header and body shape"
+    },
+    {
+      "name": "Deleted account is no longer in Get accounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "notContains": "api-tests-acc5"
+          },
+          "$[*].id": {
+            "notContains": "{{vars.acc5Id}}"
+          },
+          "$[?(@.code=='api-tests-acc4')].name": {
+            "equals": [
+              "{{vars.acc4Name}}"
+            ]
+          },
+          "$[*].name": {
+            "containsAll": [
+              "suspense",
+              "Rounding differences (suggested assignment creditors)"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete several accounts in one request",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.acc3Id}}",
+          "code": "api-tests-acc3",
+          "name": "{{vars.acc3Name}}"
+        },
+        {
+          "id": "{{vars.acc4Id}}",
+          "code": "api-tests-acc4",
+          "name": "{{vars.acc4Name}}"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "bodyEmpty": true
+      },
+      "issue": "DELETE bulk/accounts answers 200 {\"items\":[],\"successCount\":0} although the accounts are deleted (expected an empty body), for any Accept header and body shape"
+    },
+    {
+      "name": "All accounts deleted in the bulk request are gone",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "notContains": "api-tests-acc3"
+          },
+          "$[*].id": {
+            "notContains": "{{vars.acc3Id}}"
+          },
+          "$[?(@.code=='api-tests-acc4')]": {
+            "length": 0
+          },
+          "$[*].name": {
+            "containsAll": [
+              "suspense"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete without auth token is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.blankId}}",
+          "code": "api-tests-blank-probe",
+          "name": "{{vars.blankName}}"
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Delete an account that is already deleted is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.acc5Id}}",
+          "code": "api-tests-acc5",
+          "name": "{{vars.acc5Name}}"
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.successCount": 0,
+          "$.items[0].isSuccessful": false,
+          "$.items[0].error": {
+            "contains": "No Accounts found for the given account code: api-tests-acc5"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete an unknown account is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{$uuid}}",
+          "code": "api-tests-unknown",
+          "name": "api-tests-unknown"
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.successCount": 0,
+          "$.items[0].isSuccessful": false,
+          "$.items[0].error": {
+            "contains": "No Accounts found for the given account code: api-tests-unknown"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete with an id that does not match the code is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.blankId}}",
+          "code": "api-tests-wrong-code",
+          "name": "{{vars.blankName}}"
+        }
+      ],
+      "expect": {
+        "status": [
+          400,
+          404,
+          409,
+          422
+        ]
+      },
+      "issue": "DELETE bulk/accounts matches by id only: a wrong code is ignored and the account is deleted (expected 4xx)"
+    },
+    {
+      "name": "Delete without id does nothing (API returns 200)",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "code": "api-tests-dup",
+          "name": "one"
+        }
+      ],
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "Delete with an empty list does nothing (API returns 200)",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [],
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "Delete with a body that is not a list is a client error",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": {
+        "id": "{{vars.blankId}}",
+        "code": "api-tests-blank-probe",
+        "name": "{{vars.blankName}}"
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Delete accounts in unknown financial period is denied (API returns 401, not 404)",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.blankId}}",
+          "code": "api-tests-blank-probe",
+          "name": "{{vars.blankName}}"
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Delete accounts with malformed financial period id is a client error",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.blankId}}",
+          "code": "api-tests-blank-probe",
+          "name": "{{vars.blankName}}"
+        }
+      ],
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Rejected deletes did not remove other accounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.code=='api-tests-acc1')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.specialAccountId}}')]": {
+            "length": 1
+          },
+          "$[*].name": {
+            "containsAll": [
+              "suspense",
+              "Rounding differences (suggested assignment creditors)"
+            ]
+          },
+          "$[?(@.code=='api-tests-acc2')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete several accounts where one does not exist: the valid one is deleted, the unknown one is reported (HTTP 400)",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.dupId}}",
+          "code": "api-tests-dup",
+          "name": "{{vars.dupName}}"
+        },
+        {
+          "id": "{{$uuid}}",
+          "code": "api-tests-unknown",
+          "name": "api-tests-unknown"
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "type": "array",
+            "length": 1
+          },
+          "$.items[0].error": {
+            "contains": "No Accounts found for the given account code: api-tests-unknown"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts after the partial delete",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "notContains": "api-tests-dup"
+          }
+        }
+      }
+    },
+    {
+      "name": "Default accounts and the accounts kept for later are still present",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "containsAll": "{{vars.keptAccountCodes}}"
+          }
+        }
+      }
+    }
+  ]
+}

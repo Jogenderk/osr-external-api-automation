@@ -1,0 +1,136 @@
+{
+  "name": "Statutory Reporting - Account Assignments",
+  "description": "GET /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/categories/{categoryId}/assignments - accounts assigned to a category. The category id comes from the Get Categories response ({{vars.balanceCategoryId}} etc.). A brand-new period has no assignments (404); positive checks need an assign API (not added yet).",
+  "tags": [
+    "statutory-reporting",
+    "assignments"
+  ],
+  "order": 117,
+  "dependsOn": [
+    "Statutory Reporting - Categories"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "tests": [
+    {
+      "name": "Get assignments of the Balance category (a new period has none: 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{vars.balanceCategoryId}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "There are no assignments with the given inputs."
+        }
+      }
+    },
+    {
+      "name": "Get assignments of the Changes in equity category (a new period has none: 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{vars.socieCategoryId}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "There are no assignments with the given inputs."
+        }
+      }
+    },
+    {
+      "name": "Get assignments of the Tax category (a new period has none: 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{vars.taxCategoryId}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "There are no assignments with the given inputs."
+        }
+      }
+    },
+    {
+      "name": "Get assignments without auth token",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{vars.balanceCategoryId}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get assignments of unknown category is rejected (400)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{$uuid}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "A root category ID must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get assignments of malformed category id returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{$badGuid}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "The rootCategoryId passed in the path is not correct."
+        }
+      }
+    },
+    {
+      "name": "Get assignments of unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/categories/{{vars.balanceCategoryId}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get assignments using a financial period of another entity returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.emptyEntityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{vars.balanceCategoryId}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "FinancialPeriod is not found"
+        }
+      }
+    },
+    {
+      "name": "Get assignments with malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/categories/{{vars.balanceCategoryId}}/assignments",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    }
+  ]
+}

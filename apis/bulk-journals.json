@@ -1,0 +1,3931 @@
+{
+  "name": "Statutory Reporting - Bulk Journals",
+  "description": "POST /statutory-reporting/v4/.../bulk/journals - a list of {command, parameters[]} with the commands create, edit and delete. Request bodies are built from the other APIs: classification from Journal Classifications, entity code from the created entity, accounts and conversion account ids from Get accounts, and the objects to edit from Get journals. Every change is verified in Get journals (and Get accounts for accounts created on the fly). The response lists the commands in the fixed order edit, create, delete, whatever the request order was.",
+  "tags": [
+    "statutory-reporting",
+    "journals",
+    "bulk"
+  ],
+  "order": 121,
+  "dependsOn": [
+    "Statutory Reporting - Journals"
+  ],
+  "timeoutMs": 90000,
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "bulkUnbal": "bulkUnbal-{{$randomString}}",
+    "bulkUnbalShort": "bulkUnbal journal {{$randomString}}",
+    "bulkPlain": "bulkPlain-{{$randomString}}",
+    "bulkPlainShort": "bulkPlain journal {{$randomString}}",
+    "bulkConv": "bulkConv-{{$randomString}}",
+    "bulkConvShort": "bulkConv journal {{$randomString}}",
+    "bulkA": "bulkA-{{$randomString}}",
+    "bulkAShort": "bulkA journal {{$randomString}}",
+    "bulkB": "bulkB-{{$randomString}}",
+    "bulkBShort": "bulkB journal {{$randomString}}",
+    "bulkNew": "bulkNew-{{$randomString}}",
+    "bulkNewShort": "bulkNew journal {{$randomString}}",
+    "bulkEdit": "bulkEdit-{{$randomString}}",
+    "bulkEditShort": "bulkEdit journal {{$randomString}}",
+    "bulkDel1": "bulkDel1-{{$randomString}}",
+    "bulkDel1Short": "bulkDel1 journal {{$randomString}}",
+    "bulkDel2": "bulkDel2-{{$randomString}}",
+    "bulkDel2Short": "bulkDel2 journal {{$randomString}}",
+    "bulkDel3": "bulkDel3-{{$randomString}}",
+    "bulkDel3Short": "bulkDel3 journal {{$randomString}}",
+    "aioEdit1": "aioEdit1-{{$randomString}}",
+    "aioEdit1Short": "aioEdit1 journal {{$randomString}}",
+    "aioEdit2": "aioEdit2-{{$randomString}}",
+    "aioEdit2Short": "aioEdit2 journal {{$randomString}}",
+    "aioDel1": "aioDel1-{{$randomString}}",
+    "aioDel1Short": "aioDel1 journal {{$randomString}}",
+    "aioDel2": "aioDel2-{{$randomString}}",
+    "aioDel2Short": "aioDel2 journal {{$randomString}}",
+    "aioNew1": "aioNew1-{{$randomString}}",
+    "aioNew1Short": "aioNew1 journal {{$randomString}}",
+    "aioNew2": "aioNew2-{{$randomString}}",
+    "aioNew2Short": "aioNew2 journal {{$randomString}}",
+    "aioNew3": "aioNew3-{{$randomString}}",
+    "aioNew3Short": "aioNew3 journal {{$randomString}}",
+    "aioNew4": "aioNew4-{{$randomString}}",
+    "aioNew4Short": "aioNew4 journal {{$randomString}}",
+    "aioEdit3": "aioEdit3-{{$randomString}}",
+    "aioEdit3Short": "aioEdit3 journal {{$randomString}}",
+    "aioDel3": "aioDel3-{{$randomString}}",
+    "aioDel3Short": "aioDel3 journal {{$randomString}}",
+    "bulkNewCodeA": "api-tests-bulk-new-a-{{$randomString}}",
+    "bulkNewCodeB": "api-tests-bulk-new-b-{{$randomString}}",
+    "aioNewCodeA": "api-tests-aio-new-a-{{$randomString}}",
+    "aioNewCodeB": "api-tests-aio-new-b-{{$randomString}}",
+    "bulkEntries": [
+      {
+        "amount": 5000,
+        "code": "api-tests-acc1",
+        "description": "api-tests-acc1"
+      },
+      {
+        "amount": -5000,
+        "code": "api-tests-acc2",
+        "description": "api-tests-acc2"
+      }
+    ],
+    "bulkConvEntries": [
+      {
+        "amount": 4000,
+        "code": "api-tests-acc1",
+        "description": "api-tests-acc1",
+        "conversionRate": 3,
+        "narrative": "Bulk narrative 1",
+        "isRoundingAdjustment": false
+      },
+      {
+        "amount": -4000,
+        "code": "api-tests-acc0@@!@#$%^&*(  1",
+        "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+        "conversionRate": 2,
+        "narrative": "Bulk narrative 2",
+        "isRoundingAdjustment": false
+      }
+    ],
+    "bulkNewEntries": [
+      {
+        "amount": 800,
+        "code": "{{vars.bulkNewCodeA}}",
+        "description": "bulk new account A"
+      },
+      {
+        "amount": -800,
+        "code": "{{vars.bulkNewCodeB}}",
+        "description": "bulk new account B"
+      }
+    ],
+    "aioNewEntries": [
+      {
+        "amount": 300,
+        "code": "{{vars.aioNewCodeA}}",
+        "description": "all-in-one new account A"
+      },
+      {
+        "amount": -300,
+        "code": "{{vars.aioNewCodeB}}",
+        "description": "all-in-one new account B"
+      }
+    ],
+    "editShort1": "Edited short description 1 {{$randomString}}",
+    "editShort2": "Edited short description 2 {{$randomString}}",
+    "aioEdited1": "All-in-one edited 1 {{$randomString}}",
+    "aioEdited2": "All-in-one edited 2 {{$randomString}}",
+    "aioEdited3": "All-in-one edited 3 {{$randomString}}"
+  },
+  "tests": [
+    {
+      "name": "Bulk create one journal without currency conversion",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkPlain}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "extract": {
+        "bulkIdPlain": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get journals shows the bulk-created journal with the given details",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].id": {
+            "equals": [
+              "{{vars.bulkIdPlain}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].shortDescription": {
+            "equals": [
+              "{{vars.bulkPlainShort}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkPlain}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create one journal with currency conversion",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkConvEntries}}",
+              "referenceId": "{{vars.bulkConv}}",
+              "shortDescription": "{{vars.bulkConvShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "conversionAccountId": "{{vars.conversionAccountId}}",
+              "enableCurrencyConversion": true
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "extract": {
+        "bulkIdConv": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get journals shows the bulk-created currency conversion journal with the given details",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkConv}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].id": {
+            "equals": [
+              "{{vars.bulkIdConv}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].shortDescription": {
+            "equals": [
+              "{{vars.bulkConvShort}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entries[*].amount": {
+            "containsAll": [
+              4000,
+              -4000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.conversionAccountId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entries[?(@.code=='api-tests-acc1')].conversionRate": {
+            "equals": [
+              3
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entries[?(@.code=='api-tests-acc1')].narrative": {
+            "equals": [
+              "Bulk narrative 1"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].conversionRate": {
+            "equals": [
+              2
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkConv}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].narrative": {
+            "equals": [
+              "Bulk narrative 2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create several journals in one command",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkA}}",
+              "shortDescription": "{{vars.bulkAShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkConvEntries}}",
+              "referenceId": "{{vars.bulkB}}",
+              "shortDescription": "{{vars.bulkBShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "conversionAccountId": "{{vars.conversionAccountId}}",
+              "enableCurrencyConversion": true
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 2
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows both journals of the multi-journal command",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkA}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].shortDescription": {
+            "equals": [
+              "{{vars.bulkAShort}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkA}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].shortDescription": {
+            "equals": [
+              "{{vars.bulkBShort}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entries[*].amount": {
+            "containsAll": [
+              4000,
+              -4000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.conversionAccountId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entries[?(@.code=='api-tests-acc1')].conversionRate": {
+            "equals": [
+              3
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entries[?(@.code=='api-tests-acc1')].narrative": {
+            "equals": [
+              "Bulk narrative 1"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].conversionRate": {
+            "equals": [
+              2
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkB}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].narrative": {
+            "equals": [
+              "Bulk narrative 2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create a journal with new account codes",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkNewEntries}}",
+              "referenceId": "{{vars.bulkNew}}",
+              "shortDescription": "{{vars.bulkNewShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "issue": "A journal that uses a NEW account code creates the accounts and the journal but reports failure (single create: HTTP 404, bulk: item error / 207); repeating the request creates a duplicate"
+    },
+    {
+      "name": "Get accounts shows the accounts created on the fly by the bulk journal",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.code=='{{vars.bulkNewCodeA}}')]": {
+            "length": 1
+          },
+          "$[?(@.code=='{{vars.bulkNewCodeB}}')]": {
+            "length": 1
+          },
+          "$[?(@.code=='{{vars.bulkNewCodeA}}')].name": {
+            "equals": [
+              "bulk new account A"
+            ]
+          },
+          "$[?(@.code=='{{vars.bulkNewCodeB}}')].name": {
+            "equals": [
+              "bulk new account B"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the journal that was created together with its new accounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkNew}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].shortDescription": {
+            "equals": [
+              "{{vars.bulkNewShort}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].entries[*].code": {
+            "containsAll": [
+              "{{vars.bulkNewCodeA}}",
+              "{{vars.bulkNewCodeB}}"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].entries[*].description": {
+            "containsAll": [
+              "bulk new account A",
+              "bulk new account B"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].entries[*].amount": {
+            "containsAll": [
+              800,
+              -800
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkNew}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create without auth token",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "bx-noauth-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Bulk create an unbalanced journal: the difference is posted to the suspense account",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 100,
+                  "code": "api-tests-acc1",
+                  "description": "api-tests-acc1"
+                },
+                {
+                  "amount": -90,
+                  "code": "api-tests-acc2",
+                  "description": "api-tests-acc2"
+                }
+              ],
+              "referenceId": "{{vars.bulkUnbal}}",
+              "shortDescription": "{{vars.bulkUnbalShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the unbalanced bulk journal balanced by an automatic suspense entry",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkUnbal}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkUnbal}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "suspense"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.bulkUnbal}}')].entries[?(@.code=='suspense')].amount": {
+            "equals": [
+              -10
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkUnbal}}')].entries[*].amount": {
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create an unbalanced journal that already uses the suspense account is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 100,
+                  "code": "api-tests-acc1",
+                  "description": "api-tests-acc1"
+                },
+                {
+                  "amount": -90,
+                  "code": "suspense",
+                  "description": "suspense"
+                }
+              ],
+              "referenceId": "bx-unbal-susp-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "create",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create with an unknown classification is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "No Such Classification",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "bx-class-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "create",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create with an unknown entity code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "No-Such-Entity-{{$randomString}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "bx-ent-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "create",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Please enter valid entity code or entity id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create conversion journal without conversionAccountId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkConvEntries}}",
+              "referenceId": "bx-conv-{{$randomString}}",
+              "shortDescription": "{{vars.bulkConvShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": true
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "create",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create with the same account twice in one journal is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 500,
+                  "code": "api-tests-acc1",
+                  "description": "api-tests-acc1"
+                },
+                {
+                  "amount": -200,
+                  "code": "api-tests-acc1",
+                  "description": "api-tests-acc1"
+                },
+                {
+                  "amount": -300,
+                  "code": "api-tests-acc2",
+                  "description": "api-tests-acc2"
+                }
+              ],
+              "referenceId": "bx-twice-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "create",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create with an unknown command is ignored (API returns 200 with an empty list)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "frobnicate",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkPlain}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create with an empty list returns an empty list",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create command without parameters is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create"
+        }
+      ],
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Bulk create command with an empty parameter list is a no-op (200)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": []
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create with a body that is not a list is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": {
+        "command": "create",
+        "parameters": []
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create with one valid and one invalid journal is a partial success (207)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "bx-ok-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "No Such Classification",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "bx-bad-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 207,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 2
+          },
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[1].isSuccess": "false",
+          "$[0].parameters[1].message": {
+            "contains": "Please enter valid classification code"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create the journal that will be edited",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkEdit}}",
+              "shortDescription": "{{vars.bulkEditShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "extract": {
+        "bulkIdEdit": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get accounts (saves account ids to use as conversion accounts)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')]": {
+            "length": 1
+          }
+        }
+      },
+      "extract": {
+        "acc0AccountId": {
+          "path": "$[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Get journals (saves the journal object to edit)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.bulkEditShort}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        },
+        "editObjOriginal": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit only the shortDescription",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": "{{vars.editShort1}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the new shortDescription and nothing else changed",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.editShort1}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit only yearToDate (true to false)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "yearToDate": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows yearToDate false and nothing else changed",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.editShort1}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with unbalanced entries is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "entries": [
+                    {
+                      "amount": 5000,
+                      "code": "api-tests-acc1",
+                      "description": "api-tests-acc1",
+                      "conversionRate": 1
+                    },
+                    {
+                      "amount": -4000,
+                      "code": "api-tests-acc2",
+                      "description": "api-tests-acc2",
+                      "conversionRate": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Sum of balances not zero"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with an empty shortDescription is ignored (200)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": ""
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the shortDescription was not blanked",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.editShort1}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: enable currency conversion with a conversion account",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": true,
+                  "conversionAccountId": "{{vars.acc0AccountId}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows currency conversion enabled with the conversion account",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.editShort1}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.acc0AccountId}}"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: change the conversion account",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "conversionAccountId": "{{vars.conversionAccountId}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the new conversion account",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.editShort1}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.conversionAccountId}}"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: disable currency conversion",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": false,
+                  "conversionAccountId": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows currency conversion disabled again",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.editShort1}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit all four fields at once",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": "{{vars.editShort2}}",
+                  "yearToDate": true,
+                  "conversionAccountId": "{{vars.acc0AccountId}}",
+                  "enableCurrencyConversion": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows all four edited fields",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "{{vars.editShort2}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.acc0AccountId}}"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "editObj": {
+          "path": "$[?(@.referenceId=='{{vars.bulkEdit}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk edit without auth token",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": "no-auth"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Bulk edit: enable currency conversion without a conversion account is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": true,
+                  "conversionAccountId": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: unknown conversion account is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": true,
+                  "conversionAccountId": "{{$uuid}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: malformed conversion account is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "conversionAccountId": "{{$badGuid}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit of an unknown journal id is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "id": "{{$uuid}}",
+                  "shortDescription": "unknown"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit without journal id is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "shortDescription": "no id"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with a non-boolean yearToDate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "yearToDate": "maybe"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with an empty parameter list is a no-op (200)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": []
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with an empty shortDescription of a conversion-enabled journal is ignored",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": ""
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      },
+      "issue": "Editing a journal with currency conversion enabled and an empty shortDescription returns 400 \"The JSON value could not be converted to System.String. Path: $.conversionAccount\" (without conversion an empty value is ignored with 200)"
+    },
+    {
+      "name": "Bulk edit with a stale copy of the journal is accepted (no concurrency check)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObjOriginal}}",
+                {
+                  "shortDescription": "edited from a stale copy"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the stale edit overwrote the journal",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.bulkEdit}}')].shortDescription": {
+            "equals": [
+              "edited from a stale copy"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk create three journals to delete",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkDel1}}",
+              "shortDescription": "{{vars.bulkDel1Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkDel2}}",
+              "shortDescription": "{{vars.bulkDel2Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkDel3}}",
+              "shortDescription": "{{vars.bulkDel3Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 3
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "extract": {
+        "delId1": "$[0].parameters[0].id",
+        "delId2": "$[0].parameters[1].id",
+        "delId3": "$[0].parameters[2].id"
+      }
+    },
+    {
+      "name": "Get journals lists the three journals before deleting",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.delId1}}",
+              "{{vars.delId2}}",
+              "{{vars.delId3}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk delete two journals in one command",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.delId1}}"
+            },
+            {
+              "id": "{{vars.delId2}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "delete",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 2
+          },
+          "$[0].parameters[*].id": {
+            "containsAll": [
+              "{{vars.delId1}}",
+              "{{vars.delId2}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Deleted"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals no longer lists the deleted journals",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "notContains": "{{vars.delId1}}",
+            "containsAll": [
+              "{{vars.delId3}}",
+              "{{vars.bulkIdPlain}}",
+              "{{vars.bulkIdEdit}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.delId2}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk delete an already deleted journal is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.delId1}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "delete",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "BalanceSet not found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk delete an unknown journal is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "delete",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "BalanceSet not found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk delete without id is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {}
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false"
+        }
+      }
+    },
+    {
+      "name": "Bulk delete with a malformed id is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$badGuid}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk delete with an empty parameter list is a no-op (200)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": []
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk delete one valid and one unknown journal is a partial success (207)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.delId3}}"
+            },
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 207,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 2
+          },
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[0].message": "Deleted",
+          "$[0].parameters[1].isSuccess": "false"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the valid journal of the partial delete is gone",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "notContains": "{{vars.delId3}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk delete without auth token",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.bulkIdPlain}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "All-in-one setup: create the journals to edit and delete",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioEdit1}}",
+              "shortDescription": "{{vars.aioEdit1Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioEdit2}}",
+              "shortDescription": "{{vars.aioEdit2Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioDel1}}",
+              "shortDescription": "{{vars.aioDel1Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioDel2}}",
+              "shortDescription": "{{vars.aioDel2Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioEdit3}}",
+              "shortDescription": "{{vars.aioEdit3Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioDel3}}",
+              "shortDescription": "{{vars.aioDel3Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 6
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "extract": {
+        "aioEdit1Id": "$[0].parameters[0].id",
+        "aioEdit2Id": "$[0].parameters[1].id",
+        "aioDel1Id": "$[0].parameters[2].id",
+        "aioDel2Id": "$[0].parameters[3].id",
+        "aioEdit3Id": "$[0].parameters[4].id",
+        "aioDel3Id": "$[0].parameters[5].id"
+      }
+    },
+    {
+      "name": "Get journals (saves the objects the all-in-one request will edit)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.aioEdit1Id}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.aioEdit2Id}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.aioDel1Id}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.aioDel2Id}}')]": {
+            "length": 1
+          }
+        }
+      },
+      "extract": {
+        "aioEdit1Obj": {
+          "path": "$[?(@.id=='{{vars.aioEdit1Id}}')]",
+          "pick": 0
+        },
+        "aioEdit2Obj": {
+          "path": "$[?(@.id=='{{vars.aioEdit2Id}}')]",
+          "pick": 0
+        },
+        "aioEdit3Obj": {
+          "path": "$[?(@.id=='{{vars.aioEdit3Id}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "All-in-one: create, edit and delete in a single request",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioNew1}}",
+              "shortDescription": "{{vars.aioNew1Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkConvEntries}}",
+              "referenceId": "{{vars.aioNew2}}",
+              "shortDescription": "{{vars.aioNew2Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "conversionAccountId": "{{vars.conversionAccountId}}",
+              "enableCurrencyConversion": true
+            }
+          ]
+        },
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.aioEdit1Obj}}",
+                {
+                  "shortDescription": "{{vars.aioEdited1}}"
+                }
+              ]
+            },
+            {
+              "$merge": [
+                "{{vars.aioEdit2Obj}}",
+                {
+                  "yearToDate": false,
+                  "shortDescription": "{{vars.aioEdited2}}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.aioDel1Id}}"
+            },
+            {
+              "id": "{{vars.aioDel2Id}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 90000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 3
+          },
+          "$[*].command": {
+            "containsAll": [
+              "create",
+              "edit",
+              "delete"
+            ]
+          },
+          "$[?(@.command=='create')].parameters[*]": {
+            "length": 2
+          },
+          "$[?(@.command=='create')].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[?(@.command=='create')].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[?(@.command=='edit')].parameters[*]": {
+            "length": 2
+          },
+          "$[?(@.command=='edit')].parameters[*].id": {
+            "containsAll": [
+              "{{vars.aioEdit1Id}}",
+              "{{vars.aioEdit2Id}}"
+            ]
+          },
+          "$[?(@.command=='edit')].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          },
+          "$[?(@.command=='delete')].parameters[*]": {
+            "length": 2
+          },
+          "$[?(@.command=='delete')].parameters[*].id": {
+            "containsAll": [
+              "{{vars.aioDel1Id}}",
+              "{{vars.aioDel2Id}}"
+            ]
+          },
+          "$[?(@.command=='delete')].parameters[*].message": {
+            "every": {
+              "equals": "Deleted"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the all-in-one result: created, edited and deleted",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.aioNew1}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].shortDescription": {
+            "equals": [
+              "{{vars.aioNew1Short}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew1}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].shortDescription": {
+            "equals": [
+              "{{vars.aioNew2Short}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entries[*].amount": {
+            "containsAll": [
+              4000,
+              -4000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.conversionAccountId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entries[?(@.code=='api-tests-acc1')].conversionRate": {
+            "equals": [
+              3
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entries[?(@.code=='api-tests-acc1')].narrative": {
+            "equals": [
+              "Bulk narrative 1"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].conversionRate": {
+            "equals": [
+              2
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew2}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].narrative": {
+            "equals": [
+              "Bulk narrative 2"
+            ]
+          },
+          "$[?(@.id=='{{vars.aioEdit1Id}}')].shortDescription": {
+            "equals": [
+              "{{vars.aioEdited1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.aioEdit1Id}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.aioEdit2Id}}')].shortDescription": {
+            "equals": [
+              "{{vars.aioEdited2}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.aioEdit2Id}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.aioDel1Id}}')]": {
+            "length": 0
+          },
+          "$[?(@.id=='{{vars.aioDel2Id}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "All-in-one with a journal that uses new account codes",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.aioNew3}}",
+              "shortDescription": "{{vars.aioNew3Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.aioNewEntries}}",
+              "referenceId": "{{vars.aioNew4}}",
+              "shortDescription": "{{vars.aioNew4Short}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        },
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.aioEdit3Obj}}",
+                {
+                  "shortDescription": "{{vars.aioEdited3}}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.aioDel3Id}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 90000,
+        "body": {
+          "$[?(@.command=='create')].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          }
+        }
+      },
+      "issue": "A journal that uses a NEW account code creates the accounts and the journal but reports failure (single create: HTTP 404, bulk: item error / 207); repeating the request creates a duplicate"
+    },
+    {
+      "name": "Get accounts shows the accounts created on the fly by the all-in-one request",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.code=='{{vars.aioNewCodeA}}')].name": {
+            "equals": [
+              "all-in-one new account A"
+            ]
+          },
+          "$[?(@.code=='{{vars.aioNewCodeB}}')].name": {
+            "equals": [
+              "all-in-one new account B"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the second all-in-one result: created, edited and deleted",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.aioNew3}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].shortDescription": {
+            "equals": [
+              "{{vars.aioNew3Short}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].entries[*].amount": {
+            "containsAll": [
+              5000,
+              -5000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew3}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.aioNew4}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.aioEdit3Id}}')].shortDescription": {
+            "equals": [
+              "{{vars.aioEdited3}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.aioDel3Id}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "All-in-one with a failure in every command is a partial success (207) and applies the valid items",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "aio-ok-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "No Such Classification",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "aio-bad-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        },
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.aioEdit1Obj}}",
+                {
+                  "id": "{{$uuid}}",
+                  "shortDescription": "x"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.delId3}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 207,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 3
+          },
+          "$[?(@.command=='edit')].parameters[*].isSuccess": {
+            "equals": [
+              "false"
+            ]
+          },
+          "$[?(@.command=='edit')].parameters[*].message": {
+            "equals": [
+              "No Journals found "
+            ]
+          },
+          "$[?(@.command=='delete')].parameters[*].isSuccess": {
+            "equals": [
+              "false"
+            ]
+          },
+          "$[?(@.command=='create')].parameters[*].isSuccess": {
+            "equals": [
+              "true",
+              "false"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Several commands of the same type in one request are all reported",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "same-1-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        },
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "same-2-{{$randomString}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.command=='create')].parameters[*]": {
+            "length": 2
+          }
+        }
+      },
+      "issue": "Several commands of the same type in one bulk request are all executed, but the response lists only the first one per type (the other ids are not returned)"
+    },
+    {
+      "name": "All-in-one without auth token",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkPlain}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.bulkIdPlain}}"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Bulk create in unknown financial period is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkPlain}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Bulk create with malformed financial period id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkPlain}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    }
+  ]
+}

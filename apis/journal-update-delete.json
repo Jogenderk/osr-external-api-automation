@@ -1,0 +1,2206 @@
+{
+  "name": "Statutory Reporting - Journal Update and Delete",
+  "description": "PUT /statutory-reporting/v3/.../journals/{id} (update one journal: shortDescription, yearToDate, included, referenceId, currency conversion, conversion account, entry rates, or everything at once) and DELETE /statutory-reporting/v1/.../journals/{id} (delete one journal, 204 empty body). Self-contained: it first creates its own 6 accounts and 8 journals (one per case, so the cases are independent), takes each journal object from Get journals, and verifies every change and deletion with a Get journals read-back. Enabling conversion adds a zero entry for the conversion account; disabling removes it and resets the rates to 1.",
+  "tags": [
+    "statutory-reporting",
+    "journals",
+    "update",
+    "delete"
+  ],
+  "order": 123,
+  "dependsOn": [
+    "Statutory Reporting - Journal Classifications"
+  ],
+  "timeoutMs": 90000,
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "judUpdatedShort1": "Updated short description {{$randomString}}",
+    "judUpdatedShort2": "Updated again {{$randomString}}",
+    "judUpdatedShort3": "Updated with everything {{$randomString}}",
+    "judNewReference": "jud-renamed-{{$randomString}}",
+    "judARef": "judA-{{$randomString}}",
+    "judAShort": "Journal A: update shortDescription / referenceId / isReadOnly {{$randomString}}",
+    "judBRef": "judB-{{$randomString}}",
+    "judBShort": "Journal B: update yearToDate and included {{$randomString}}",
+    "judCRef": "judC-{{$randomString}}",
+    "judCShort": "Journal C: enable, change and disable currency conversion {{$randomString}}",
+    "judDRef": "judD-{{$randomString}}",
+    "judDShort": "Journal D: update the conversion rates of the entries {{$randomString}}",
+    "judERef": "judE-{{$randomString}}",
+    "judEShort": "Journal E: update everything at once {{$randomString}}",
+    "judFRef": "judF-{{$randomString}}",
+    "judFShort": "Journal F: delete a journal {{$randomString}}",
+    "judGRef": "judG-{{$randomString}}",
+    "judGShort": "Journal G: delete a journal with currency conversion {{$randomString}}",
+    "judHRef": "judH-{{$randomString}}",
+    "judHShort": "Journal H: negative update cases {{$randomString}}"
+  },
+  "tests": [
+    {
+      "name": "Create the accounts needed by the update and delete tests",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "code": "jud-cash",
+          "name": "JUD Cash"
+        },
+        {
+          "code": "jud-bank",
+          "name": "JUD Bank"
+        },
+        {
+          "code": "jud-sales",
+          "name": "JUD Sales"
+        },
+        {
+          "code": "jud-cost",
+          "name": "JUD Cost of sales"
+        },
+        {
+          "code": "jud-fx",
+          "name": "JUD FX translation"
+        },
+        {
+          "code": "jud-tax",
+          "name": "JUD Tax payable"
+        }
+      ],
+      "expect": {
+        "status": 201,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 6
+          },
+          "$[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank",
+              "jud-sales",
+              "jud-cost",
+              "jud-fx",
+              "jud-tax"
+            ]
+          },
+          "$[*].name": {
+            "containsAll": [
+              "JUD Cash",
+              "JUD Bank",
+              "JUD Sales",
+              "JUD Cost of sales",
+              "JUD FX translation",
+              "JUD Tax payable"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts shows the new accounts (saves the conversion accounts)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank",
+              "jud-sales",
+              "jud-cost",
+              "jud-fx",
+              "jud-tax"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "judConvAccountId": {
+          "path": "$[?(@.code=='jud-fx')].id",
+          "pick": 0
+        },
+        "judConvAccountId2": {
+          "path": "$[?(@.code=='jud-tax')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Create journal A (update shortDescription / referenceId / isReadOnly)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -1000,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judARef}}",
+        "shortDescription": "{{vars.judAShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judAId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal B (update yearToDate and included)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 2000,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          },
+          {
+            "amount": -2000,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales"
+          }
+        ],
+        "referenceId": "{{vars.judBRef}}",
+        "shortDescription": "{{vars.judBShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judBId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal C (enable, change and disable currency conversion)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1500,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -1500,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          }
+        ],
+        "referenceId": "{{vars.judCRef}}",
+        "shortDescription": "{{vars.judCShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judCId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal D (update the conversion rates of the entries)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 4000,
+            "code": "jud-cash",
+            "description": "JUD Cash",
+            "conversionRate": 3,
+            "narrative": "N1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -4000,
+            "code": "jud-sales",
+            "description": "JUD Sales",
+            "conversionRate": 2,
+            "narrative": "N2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.judDRef}}",
+        "shortDescription": "{{vars.judDShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.judConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judDId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal E (update everything at once)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 700,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales"
+          },
+          {
+            "amount": -700,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judERef}}",
+        "shortDescription": "{{vars.judEShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judEId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal F (delete a journal)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 10,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -10,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          }
+        ],
+        "referenceId": "{{vars.judFRef}}",
+        "shortDescription": "{{vars.judFShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judFId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal G (delete a journal with currency conversion)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 20,
+            "code": "jud-bank",
+            "description": "JUD Bank",
+            "conversionRate": 2,
+            "narrative": "G1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -20,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales",
+            "conversionRate": 3,
+            "narrative": "G2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.judGRef}}",
+        "shortDescription": "{{vars.judGShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.judConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judGId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal H (negative update cases)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 30,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -30,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judHRef}}",
+        "shortDescription": "{{vars.judHShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judHId": "$.id"
+      }
+    },
+    {
+      "name": "Get journals shows the eight journals (saves the objects to update)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.judAId}}",
+              "{{vars.judBId}}",
+              "{{vars.judCId}}",
+              "{{vars.judDId}}",
+              "{{vars.judEId}}",
+              "{{vars.judFId}}",
+              "{{vars.judGId}}",
+              "{{vars.judHId}}"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "judAObj": {
+          "path": "$[?(@.id=='{{vars.judAId}}')]",
+          "pick": 0
+        },
+        "judBObj": {
+          "path": "$[?(@.id=='{{vars.judBId}}')]",
+          "pick": 0
+        },
+        "judCObj": {
+          "path": "$[?(@.id=='{{vars.judCId}}')]",
+          "pick": 0
+        },
+        "judDObj": {
+          "path": "$[?(@.id=='{{vars.judDId}}')]",
+          "pick": 0
+        },
+        "judEObj": {
+          "path": "$[?(@.id=='{{vars.judEId}}')]",
+          "pick": 0
+        },
+        "judFObj": {
+          "path": "$[?(@.id=='{{vars.judFId}}')]",
+          "pick": 0
+        },
+        "judGObj": {
+          "path": "$[?(@.id=='{{vars.judGId}}')]",
+          "pick": 0
+        },
+        "judHObj": {
+          "path": "$[?(@.id=='{{vars.judHId}}')]",
+          "pick": 0
+        },
+        "judDCashEntry": {
+          "path": "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')]",
+          "pick": 0
+        },
+        "judDSalesEntry": {
+          "path": "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')]",
+          "pick": 0
+        },
+        "judHFirstEntry": {
+          "path": "$[?(@.id=='{{vars.judHId}}')].entries[?(@.code=='jud-cash')]",
+          "pick": 0
+        },
+        "judHSecondEntry": {
+          "path": "$[?(@.id=='{{vars.judHId}}')].entries[?(@.code=='jud-sales')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Update only the shortDescription",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort1}}",
+          "$.yearToDate": true,
+          "$.included": true,
+          "$.enableCurrencyConversion": false,
+          "$.referenceId": "{{vars.judARef}}",
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the new shortDescription and nothing else changed",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judUpdatedShort1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].referenceId": {
+            "equals": [
+              "{{vars.judARef}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-sales"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -1000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judAObj": {
+          "path": "$[?(@.id=='{{vars.judAId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Update the referenceId",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "referenceId": "{{vars.judNewReference}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.referenceId": "{{vars.judNewReference}}"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the new referenceId",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judUpdatedShort1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].referenceId": {
+            "equals": [
+              "{{vars.judNewReference}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-sales"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -1000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judAObj": {
+          "path": "$[?(@.id=='{{vars.judAId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Update isReadOnly is ignored (the journal stays editable)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "isReadOnly": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows isReadOnly unchanged",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judAId}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      },
+      "extract": {
+        "judAObj": {
+          "path": "$[?(@.id=='{{vars.judAId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Update yearToDate and included (both to false)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": false,
+            "included": false
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": false,
+          "$.included": false
+        }
+      }
+    },
+    {
+      "name": "Get journals shows yearToDate and included false",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judBId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judBId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judBShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].included": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-bank",
+              "jud-cost"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].amount": {
+            "containsAll": [
+              2000,
+              -2000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judBObj": {
+          "path": "$[?(@.id=='{{vars.judBId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Update yearToDate and included back to true",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": true,
+            "included": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": true,
+          "$.included": true
+        }
+      }
+    },
+    {
+      "name": "Get journals shows yearToDate and included true again",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judBId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judBId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judBShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-bank",
+              "jud-cost"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].amount": {
+            "containsAll": [
+              2000,
+              -2000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      },
+      "extract": {
+        "judBObj": {
+          "path": "$[?(@.id=='{{vars.judBId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a conversion account",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows conversion enabled (a zero entry for the conversion account is added)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judCId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judCShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank",
+              "jud-fx"
+            ],
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].amount": {
+            "containsAll": [
+              1500,
+              -1500,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-fx')].amount": {
+            "equals": [
+              0
+            ]
+          }
+        }
+      },
+      "extract": {
+        "judCObj": {
+          "path": "$[?(@.id=='{{vars.judCId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Change the conversion account",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "conversionAccountId": "{{vars.judConvAccountId2}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.conversionAccountId": "{{vars.judConvAccountId2}}"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the new conversion account",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judCId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judCShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId2}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank",
+              "jud-tax"
+            ],
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].amount": {
+            "containsAll": [
+              1500,
+              -1500,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-tax')].amount": {
+            "equals": [
+              0
+            ]
+          }
+        }
+      },
+      "extract": {
+        "judCObj": {
+          "path": "$[?(@.id=='{{vars.judCId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Disable currency conversion",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": false,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": false,
+          "$.conversionAccountId": null
+        }
+      }
+    },
+    {
+      "name": "Get journals shows conversion disabled: entries back to normal with rate 1",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judCId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judCShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].amount": {
+            "containsAll": [
+              1500,
+              -1500
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].conversionRate": {
+            "every": {
+              "equals": 1
+            }
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-cash')].reportingDebit": {
+            "equals": [
+              1500
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-bank')].reportingCredit": {
+            "equals": [
+              -1500
+            ]
+          }
+        }
+      },
+      "extract": {
+        "judCObj": {
+          "path": "$[?(@.id=='{{vars.judCId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the conversion journal as created (reporting amounts = amount x rate)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judDId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judDId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judDShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-sales"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[*].amount": {
+            "containsAll": [
+              4000,
+              -4000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].reportingDebit": {
+            "equals": [
+              12000
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].reportingCredit": {
+            "equals": [
+              -8000
+            ]
+          }
+        }
+      },
+      "issue": "A journal created with currency conversion stores reportingDebit/reportingCredit equal to the amount (not amount x conversionRate); an update recalculates them (amount x rate)"
+    },
+    {
+      "name": "Update the conversion rates of the entries",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judDId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judDObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judDCashEntry}}",
+                  {
+                    "conversionRate": 5
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.judDSalesEntry}}",
+                  {
+                    "conversionRate": 1.5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judDId}}",
+          "$.enableCurrencyConversion": true,
+          "$.entries[*].conversionRate": {
+            "containsAll": [
+              5,
+              1.5
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the new rates and the recalculated reporting amounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].conversionRate": {
+            "equals": [
+              5
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].conversionRate": {
+            "equals": [
+              1.5
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].reportingDebit": {
+            "equals": [
+              20000
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].reportingCredit": {
+            "equals": [
+              -6000
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].narrative": {
+            "equals": [
+              "N1"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].narrative": {
+            "equals": [
+              "N2"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[*].amount": {
+            "containsAll": [
+              4000,
+              -4000
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update shortDescription, yearToDate, included and the currency conversion at once",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judEId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judEObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort3}}",
+            "yearToDate": false,
+            "included": false,
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judEId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort3}}",
+          "$.yearToDate": false,
+          "$.included": false,
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows everything updated at once",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judEId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judEId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judUpdatedShort3}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].included": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cost",
+              "jud-sales",
+              "jud-fx"
+            ],
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judEId}}')].entries[*].amount": {
+            "containsAll": [
+              700,
+              -700,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          }
+        }
+      },
+      "extract": {
+        "judEObj": {
+          "path": "$[?(@.id=='{{vars.judEId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Update without auth token is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "no auth"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Enable currency conversion without a conversion account is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with an unknown conversion account is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a malformed conversion account is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$badGuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with unbalanced entries is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judHFirstEntry}}",
+                  {
+                    "amount": 37
+                  }
+                ]
+              },
+              "{{vars.judHSecondEntry}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update the requested journal"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an unknown classification is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "classification": "No Such Classification"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an endingDate outside the financial period is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "endingDate": "2030-06-01T00:00:00"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Journal ending date shouldn't be outside the Financial Period"
+          }
+        }
+      },
+      "issue": "Update accepts an endingDate outside the financial period (create rejects it with 400)"
+    },
+    {
+      "name": "Update with a non-boolean included is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "included": "maybe"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an empty JSON body is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      },
+      "headers": {
+        "content-type": "application/json"
+      },
+      "rawBody": ""
+    },
+    {
+      "name": "Update without a body and content type is rejected (415)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 415
+      }
+    },
+    {
+      "name": "Update with the id of an unknown journal in the body is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "id": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an unknown journal id in the URL is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$uuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200"
+    },
+    {
+      "name": "Update with a malformed journal id in the URL is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200"
+    },
+    {
+      "name": "Update in an unknown financial period is denied (API returns 401, not 404)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown period"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Update with a malformed financial period id is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed period"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Get journals shows the journal was not changed by any rejected update (except the accepted ones listed above)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judHId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judHId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judHId}}')].entries[*].amount": {
+            "containsAll": [
+              30,
+              -30
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals lists the journals to delete",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.judFId}}",
+              "{{vars.judGId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete a journal returns 204 with an empty body",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judFId}}",
+      "expect": {
+        "status": 204,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "name": "Get journals no longer lists the deleted journal and keeps the others",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judFId}}')]": {
+            "length": 0
+          },
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.judGId}}",
+              "{{vars.judAId}}",
+              "{{vars.judHId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete a journal with currency conversion",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judGId}}",
+      "expect": {
+        "status": 204,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "name": "Get journals no longer lists the deleted conversion journal",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judGId}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts shows the accounts of the deleted journals still exist",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank",
+              "jud-sales",
+              "jud-cost",
+              "jud-fx",
+              "jud-tax"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the same journal again is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judFId}}",
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "BalanceSet not found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete an unknown journal is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$uuid}}",
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "BalanceSet not found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete a journal with a malformed id is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "BalanceSet not found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete without auth token is rejected",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Delete in an unknown financial period is denied (API returns 401, not 404)",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Delete with a malformed financial period id is a client error",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Update a deleted journal is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judFId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judFObj}}",
+          {
+            "shortDescription": "after delete"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals still lists the journal that was never deleted",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judHId}}')]": {
+            "length": 1
+          }
+        }
+      }
+    }
+  ]
+}

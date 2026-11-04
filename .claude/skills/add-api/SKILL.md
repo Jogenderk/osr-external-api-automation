@@ -1,0 +1,84 @@
+---
+name: add-api
+description: Add a new API (or new tests for an existing API) to the automation suite from the details the user provides - a curl command, sample request/response, Swagger/OpenAPI snippet or documentation. Use whenever the user shares an API, says "add this API", or describes a new scenario to cover (create, get, update, delete, bulk, negative cases).
+---
+
+# Add an API to the suite
+
+Turn what the user gives you (curl + sample response) into `apis/<slug>.json`, verify it against the real API, and report honestly:
+what passes, what is an API defect, what is unclear. The user supplies APIs one at a time.
+
+## 0. Before writing anything
+1. `list_apis` / `node src/cli.js list` - what exists. `get_api` on the most similar API and **copy its conventions** (naming, structure, negative cases).
+2. Read `docs/api-notes.md` (how the platform really behaves) and `docs/api-issues.md` (root causes of the currently failing tests, with the exact `issue` wording to reuse).
+3. Read the curl: a `curl --data ''` without `--request` exported from Postman is usually a GET. Header/auth/host differences from the other APIs matter (another host = another environment).
+
+## 1. Gather what you need
+Method, path, path/query params, headers (e.g. `X-Lonestar-Cmid` only where needed), body, auth, expected status and response shape, and which values depend on other APIs.
+Ask the user ONLY for what blocks the test (unknown auth, no sample body, credentials). Never invent credentials, tokens or ids.
+Secrets are `{{env.NAME}}` + an empty entry in `.env.example`; tell the user which variables to set.
+
+## 2. Plan where it fits
+* **Position in the flow**: `order` (lower runs first) and `dependsOn` (every API whose variables you use - validate fails otherwise; a dependency must have a lower `order`).
+* **Values from other APIs** come from `{{vars.x}}`: ids and objects from earlier `extract`, names/codes from `setVars`, the token from `{{vars.accessToken}}`.
+  Request bodies should be assembled from real responses (classification names from Journal Classifications, account ids from Get accounts, the object to edit from Get journals), not hard-coded ids.
+* **Dynamic data**: `setVars` generates a value ONCE (`"code": "x-{{$randomString}}"`) so request, assertions and later tests share it. A bare `{{$uuid}}`/`{{$randomString}}` generates a new value on every use.
+* **Never destroy shared data** (see Rules). Create your own throw-away data for delete/edit tests.
+
+## 3. Probe, then assert
+If the real response/error text is unknown, follow the `probe-api` skill: write loose expectations, run the API once, read the actual responses (`get_test_result`), then tighten every assertion to the real behaviour.
+Do not leave "any status" lists behind - `npm run validate` warns about them.
+
+## 4. Test design (what a complete API looks like)
+For each endpoint write, in flow order (create -> read -> update -> read -> delete -> read):
+* **Positive**: status, content-type, key fields (`body`), exact values you sent (use `{{vars.x}}`), structure (`schema`), `maxTimeMs`, `extract` ids for later steps.
+* **Verify every write with a read** (GET after POST/PUT/DELETE): the created/changed values are present, the deleted ids are gone, the other items are untouched.
+* **Negative**: no token (401 `Invalid token`, `"auth": "none"`), unknown id, malformed id, missing/blank/invalid required fields, wrong types, wrong shape (not a list), duplicate, boundary values. Assert the real status AND message text (`{"contains": "..."}`) - a bare 400 can come from an unrelated rule.
+* **Stateful/asynchronous APIs**: run validation (negative) tests BEFORE the successful create if success changes state so that later calls fail for a different reason; for 202/operation-id APIs add a `poll` GET.
+* **Lists/bulk**: `containsAll` + `length` + `sum`; find one item with a filter `$[?(@.code=='x')]`; several items in one request; partial success (207); empty list; wrong shape.
+* **Scenarios and setup steps:** a test is positive when it expects a success status, negative when it expects 4xx/5xx (override with `scenario`). The viewer can run only the negative tests: it then also runs, as **setup steps**, every positive test that stores values (`extract`/`setVars`) or changes data (POST/PUT/PATCH/DELETE) - pure GET verifications are skipped. So write a negative test so that it depends only on variables and data created by such tests (a "duplicate" test needs the create to be a write; an "already deleted" test needs the delete to be a write), never on a verification read.
+* **Names** state the expectation: "Create journal without name is rejected", "Get x of unknown id is denied (API returns 401, not 404)".
+
+## 5. Definition format (essentials; full reference in README.md)
+```json
+{
+  "name": "Statutory Reporting - Things", "tags": ["statutory-reporting"], "order": 130,
+  "dependsOn": ["Statutory Reporting - Financial Periods"],
+  "auth": { "type": "bearer", "token": "{{vars.accessToken}}" },
+  "setVars": { "thingName": "api-tests-thing-{{$randomString}}" },
+  "tests": [
+    { "name": "Create thing", "method": "POST", "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/things",
+      "body": { "name": "{{vars.thingName}}" },
+      "expect": { "status": 201, "body": { "$.name": "{{vars.thingName}}", "$.id": { "type": "string", "notEmpty": true } } },
+      "extract": { "thingId": "$.id" } },
+    { "name": "Get things shows the created thing", "method": "GET", "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/things", "retries": 1,
+      "expect": { "status": 200, "body": { "$[?(@.id=='{{vars.thingId}}')].name": { "equals": ["{{vars.thingName}}"] } } } },
+    { "name": "Create thing without auth token is rejected", "method": "POST", "path": "...", "auth": "none", "body": {},
+      "expect": { "status": 401, "body": { "$.message": "Invalid token" } } }
+  ]
+}
+```
+Engine features to use: `setVars`, `extract` (`{path, pick}` to keep one item of a list), `poll`, `$merge` (take an object from a GET, change fields, send it back: `"body": [{"$merge": ["{{vars.obj}}", {"name": "new"}]}]`),
+filters in paths and in assertion keys, `bodyEmpty`, rule operators (`containsAll`, `sum`, `every`, ...), header `null` to drop an inherited header, `scenario` override (normally inferred), `skip` with a reason, `retries: 1` on GETs only, `timeoutMs` for slow endpoints.
+
+## 6. Write, validate, run, read
+1. Create the file with `add_api` (validates structure) or the Write tool; extend with `add_test`. Use the Write/Edit tools, not shell here-documents, for anything with regexes or backslashes.
+2. `npm run validate` - fix **all errors and warnings** (undefined `{{vars.x}}`, missing `dependsOn`, wrong order, operator typos, bad JSONPath, loose status lists).
+3. While iterating, run only the new API (`run_api` / `node src/cli.js run --api "<name>"`): its `dependsOn` APIs run first automatically (the financial period alone waits ~45 s). **Do NOT start the full suite** (12-15 minutes) unless the user asks: the user's instruction is no long runs every time. The single-API run (plus `npm run validate`, and `npm run selftest` if you touched `src/`) is the verification; say in the report that the other APIs were not re-run.
+4. For each non-green test decide, with evidence (`get_test_result`):
+   * **test defect** (wrong assertion, URL, body, ordering) -> fix the test;
+   * **API defect** (contradicts the user's rule or the sample, e.g. HTTP 500, wrong status, data not persisted) -> keep the assertion strict; the test fails in every run until the API is fixed. Add `"issue": "<text>"` (root cause, reuse the wording from `npm run issues`) so failures are grouped and reported;
+   * **behaviour that is odd but consistent** (401 instead of 404, duplicates accepted) -> assert it as it is and say so in the test name;
+   * **unclear** (works in the user's Postman but not here) -> `skip` with the honest reason, or keep it failing with an `issue` text, and ask the user.
+5. When the API is done run `npm run selftest` if you touched `src/`, and regenerate the register when failures changed: `npm run issues -- --md --out docs/api-issues.md`.
+
+## 7. Report to the user
+Say: file created/changed, tests added (positive / negative), env vars to set, the result (passed / failed / errors), every API defect or surprise you found
+(with the evidence), and what you need from them. Keep it short.
+
+## Rules
+* No secrets in definitions. Never weaken an assertion to get green. Never delete the default accounts (`Rounding differences`, `suspense`) or the kept accounts (`api-tests-acc0`, `acc1`, `acc2`).
+* A journal entry `description` is stored as the account NAME: use the account's own name as the description unless the test is about renaming.
+* Journal entries should sum to 0 (an unbalanced create is balanced through the `suspense` account, an edit is rejected); one account can appear only once per journal; the first call with a NEW account code returns an error although it persists the data (known defect) - do not retry it blindly, you would create duplicates.
+* Expired tokens are refreshed automatically (`config.tokenRefresh`): never add tests or retries to work around token expiry.
+* Retries only on idempotent GETs; never on POST/PUT/DELETE.

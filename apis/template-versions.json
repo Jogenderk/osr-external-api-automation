@@ -1,0 +1,186 @@
+{
+  "name": "Statutory Reporting - Template Versions",
+  "description": "GET /statutory-reporting/v1/reporting-entities/{id}/template-versions - published templates available to a reporting entity. A new entity has none (404); templates appear once a financial period has been created for the entity, so this API runs after Financial Periods.",
+  "tags": [
+    "statutory-reporting",
+    "template"
+  ],
+  "order": 120,
+  "dependsOn": [
+    "Statutory Reporting - Financial Periods"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "tests": [
+    {
+      "name": "Get published template versions for the reporting entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[*].reportingEntityId": {
+            "every": {
+              "equals": "{{vars.entityId}}"
+            }
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].code": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].name": {
+            "every": {
+              "type": "string",
+              "notEmpty": true
+            }
+          },
+          "$[*].version": {
+            "every": {
+              "type": "integer",
+              "gt": 0
+            }
+          },
+          "$[*].available": {
+            "every": {
+              "type": "boolean"
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reportingEntityId",
+              "id",
+              "owner",
+              "org",
+              "name",
+              "code",
+              "version",
+              "available"
+            ],
+            "properties": {
+              "reportingEntityId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "org": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "available": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Template used for financial periods is published for the entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].name": {
+            "contains": "{{vars.templateName}}"
+          },
+          "$[*].version": {
+            "contains": "{{vars.templateVersion}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "Entity without financial periods has no template versions",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.emptyEntityId}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Templates found for"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get template versions without auth token",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/template-versions",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Get template versions of unknown entity is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get template versions with malformed entity id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$badGuid}}/template-versions",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    }
+  ]
+}

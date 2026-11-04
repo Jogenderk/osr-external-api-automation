@@ -1,0 +1,457 @@
+{
+  "name": "Statutory Reporting - Reporting Entities",
+  "description": "POST /statutory-reporting/v1/reporting-entities. Header X-Lonestar-Cmid comes from config.environments.<env>.vars.cmid. Globals set by the create test: {{vars.entityCode}}, {{vars.entityName}} (generated once, same value in request and later tests), {{vars.entityId}} (from response).",
+  "tags": [
+    "statutory-reporting",
+    "reporting-entity"
+  ],
+  "order": 100,
+  "dependsOn": [
+    "OSR Auth - Token Generation"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "headers": {
+    "X-Lonestar-Cmid": "{{config.cmid}}"
+  },
+  "tests": [
+    {
+      "name": "Create reporting entity",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "setVars": {
+        "entityCode": "External-API-Tests-{{$isoDate}}",
+        "entityName": "{{vars.entityCode}}"
+      },
+      "body": {
+        "code": "{{vars.entityCode}}",
+        "name": "{{vars.entityName}}"
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.isTemplateEntity": false,
+          "$.lastModified": {
+            "type": "string",
+            "notEmpty": true
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "code",
+            "name",
+            "latestVersion",
+            "latestTemplateName",
+            "latestTemplateCode",
+            "latestFinancialPeriodStatus",
+            "latestFinancialPeriodEndDate",
+            "lastModified",
+            "isTemplateEntity",
+            "workflowId",
+            "platformEntitiesLinkId"
+          ]
+        }
+      },
+      "extract": {
+        "entityId": "$.id"
+      }
+    },
+    {
+      "name": "Create without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "auth": "none",
+      "body": {
+        "code": "External-API-Tests-{{$randomString}}",
+        "name": "External-API-Tests-{{$randomString}}"
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Create without name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "body": {
+        "code": "External-API-Tests-{{$randomString}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Ensure the Code and Name values are populated"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create without code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "body": {
+        "name": "External-API-Tests-{{$randomString}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Ensure the Code and Name values are populated"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create with duplicate code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "body": {
+        "code": "{{vars.entityCode}}",
+        "name": "External-API-Tests-dup-{{$randomString}}"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "already exists"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get by search returns the created entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.entityId}}",
+          "$[0].code": "{{vars.entityCode}}",
+          "$[0].name": "{{vars.entityName}}",
+          "$[0].isTemplateEntity": false
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "latestVersion",
+              "latestTemplateName",
+              "latestTemplateCode",
+              "latestFinancialPeriodStatus",
+              "latestFinancialPeriodEndDate",
+              "lastModified",
+              "isTemplateEntity",
+              "workflowId",
+              "platformEntitiesLinkId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "latestFinancialPeriodStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isTemplateEntity": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by search works without X-Lonestar-Cmid header",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.entityId}}",
+          "$[0].code": "{{vars.entityCode}}",
+          "$[0].name": "{{vars.entityName}}",
+          "$[0].isTemplateEntity": false
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by search with no match returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "query": {
+        "search": "External-API-Tests-no-match-{{$randomString}}"
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "Reporting Entities not found."
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get all without search returns a list of reporting entities",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[*].id": {
+            "minLength": 1
+          },
+          "$[*].code": {
+            "every": {
+              "type": "string",
+              "notEmpty": true
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "latestVersion",
+              "latestTemplateName",
+              "latestTemplateCode",
+              "latestFinancialPeriodStatus",
+              "latestFinancialPeriodEndDate",
+              "lastModified",
+              "isTemplateEntity",
+              "workflowId",
+              "platformEntitiesLinkId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "latestFinancialPeriodStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isTemplateEntity": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "auth": "none",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by id returns the created entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}",
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.entityId}}",
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.isTemplateEntity": false
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "code",
+            "name",
+            "latestVersion",
+            "latestTemplateName",
+            "latestTemplateCode",
+            "latestFinancialPeriodStatus",
+            "latestFinancialPeriodEndDate",
+            "lastModified",
+            "isTemplateEntity",
+            "workflowId",
+            "platformEntitiesLinkId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "latestFinancialPeriodStatus": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isTemplateEntity": {
+              "type": "boolean"
+            },
+            "lastModified": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by id works without X-Lonestar-Cmid header",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}",
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.id": "{{vars.entityId}}",
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.isTemplateEntity": false
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by unknown id is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by malformed id returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$badGuid}}",
+      "expect": {
+        "status": 404
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by id without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "retries": 1
+    }
+  ]
+}

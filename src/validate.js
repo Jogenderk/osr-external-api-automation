@@ -1,0 +1,245 @@
+import { OPERATORS } from './assertions.js';
+import { tokenize } from './jsonpath.js';
+
+const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+const AUTH_TYPES = ['none', 'bearer', 'basic', 'apikey', 'oauth2_client_credentials'];
+const AUTH_REQUIRED = {
+  bearer: ['token'],
+  basic: ['username', 'password'],
+  apikey: ['name', 'value'],
+  oauth2_client_credentials: ['tokenUrl', 'clientId', 'clientSecret'],
+};
+
+const API_KEYS = new Set(['name', 'description', 'tags', 'order', 'baseUrl', 'baseUrls', 'auth', 'headers', 'query', 'timeoutMs', 'retries', 'dependsOn', 'setVars', 'tests']);
+const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'followRedirects', 'issue']);
+const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'schema']);
+const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts']);
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+function validateAuth(auth, where, errors) {
+  if (auth === undefined || auth === 'none') return;
+  if (typeof auth !== 'object' || auth === null) return errors.push(`${where}: auth must be "none" or an object`);
+  if (!AUTH_TYPES.includes(auth.type)) return errors.push(`${where}: auth.type must be one of ${AUTH_TYPES.join(', ')}`);
+  for (const f of AUTH_REQUIRED[auth.type] ?? []) {
+    if (auth[f] === undefined) errors.push(`${where}: auth.${f} is required for type "${auth.type}"`);
+  }
+  if (auth.type === 'apikey' && auth.in && !['header', 'query'].includes(auth.in)) {
+    errors.push(`${where}: auth.in must be "header" or "query"`);
+  }
+}
+
+/** Structural problems of ONE definition (empty array = valid). These stop the API from running. */
+export function validateApi(api) {
+  const errors = [];
+  if (!isPlainObject(api)) return ['API definition must be a JSON object'];
+  if (!api.name || typeof api.name !== 'string') errors.push('name is required (string)');
+  if (api.tags !== undefined && !Array.isArray(api.tags)) errors.push('tags must be an array of strings');
+  if (api.order !== undefined && typeof api.order !== 'number') errors.push('order must be a number');
+  if (api.baseUrls !== undefined && !isPlainObject(api.baseUrls)) errors.push('baseUrls must be an object keyed by environment name');
+  if (api.dependsOn !== undefined && (!Array.isArray(api.dependsOn) || api.dependsOn.some((d) => typeof d !== 'string'))) {
+    errors.push('dependsOn must be an array of API names');
+  }
+  if (api.setVars !== undefined && !isPlainObject(api.setVars)) errors.push('setVars must be an object {varName: value}');
+  validateAuth(api.auth, 'api', errors);
+  if (!Array.isArray(api.tests) || api.tests.length === 0) {
+    errors.push('tests must be a non-empty array');
+    return errors;
+  }
+  const seen = new Set();
+  api.tests.forEach((t, i) => {
+    const where = `tests[${i}]${t?.name ? ` "${t.name}"` : ''}`;
+    if (!isPlainObject(t)) return errors.push(`${where}: must be an object`);
+    if (!t.name) errors.push(`${where}: name is required`);
+    else if (seen.has(t.name)) errors.push(`${where}: duplicate test name`);
+    else seen.add(t.name);
+    if (!METHODS.includes(String(t.method ?? '').toUpperCase())) errors.push(`${where}: method must be one of ${METHODS.join(', ')}`);
+    if (typeof t.path !== 'string' && typeof t.url !== 'string') errors.push(`${where}: path (or absolute url) is required`);
+    if (t.body !== undefined && t.form !== undefined) errors.push(`${where}: use either body or form, not both`);
+    if (!isPlainObject(t.expect)) errors.push(`${where}: expect is required (at least expect.status)`);
+    else if (t.expect.status === undefined) errors.push(`${where}: expect.status is required`);
+    if (t.scenario !== undefined && !['positive', 'negative'].includes(t.scenario)) errors.push(`${where}: scenario must be "positive" or "negative"`);
+    if (t.issue !== undefined && (typeof t.issue !== 'string' || !t.issue.trim())) errors.push(`${where}: issue must be a non-empty string describing the root cause of the failure`);
+    if (t.setVars !== undefined && !isPlainObject(t.setVars)) errors.push(`${where}: setVars must be an object {varName: value}`);
+    if (t.poll !== undefined) {
+      if (!isPlainObject(t.poll) || !isPlainObject(t.poll.until) || !Object.keys(t.poll.until).length) {
+        errors.push(`${where}: poll.until is required, e.g. {"$.status": "Success"}`);
+      }
+      if (t.method && String(t.method).toUpperCase() !== 'GET') errors.push(`${where}: poll is only allowed on GET tests`);
+    }
+    for (const [k, v] of Object.entries(t.extract ?? {})) {
+      if (typeof v !== 'string' && typeof v?.path !== 'string') errors.push(`${where}: extract.${k} must be a string ($.path, header:Name or status) or {path, pick}`);
+    }
+    validateAuth(t.auth, where, errors);
+  });
+  return errors;
+}
+
+// ============================================================ suite linter ============================================================
+
+/** Every string in a value, object KEYS included (JSONPath keys may contain {{vars.x}}). */
+function* strings(value) {
+  if (typeof value === 'string') yield value;
+  else if (Array.isArray(value)) for (const v of value) yield* strings(v);
+  else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) { yield k; yield* strings(v); }
+}
+
+const REF = /\{\{\s*(vars|env|config)\.([^}\s]+?)\s*\}\}/g;
+const rootName = (n) => n.split(/[.[]/)[0];
+function refsOf(value) {
+  const out = [];
+  for (const s of strings(value)) for (const m of s.matchAll(REF)) out.push({ scope: m[1], name: m[1] === 'env' ? m[2] : rootName(m[2]) });
+  return out;
+}
+
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return d[a.length][b.length];
+}
+
+/** Checks an assertion rule: operator objects must not mix real operators with typos. */
+function lintRule(rule, where, add) {
+  if (!isPlainObject(rule)) return;
+  const keys = Object.keys(rule);
+  if (!keys.length) return;
+  const known = keys.filter((k) => OPERATORS.includes(k));
+  const unknown = keys.filter((k) => !OPERATORS.includes(k));
+  if (known.length && unknown.length) add('error', where, `rule mixes operators with unknown key(s) ${unknown.map((k) => `"${k}"`).join(', ')}`);
+  else if (!known.length) {
+    for (const k of unknown) {
+      const near = OPERATORS.map((op) => [op, distance(k.toLowerCase(), op.toLowerCase())]).filter(([, d]) => d <= 2).sort((a, b) => a[1] - b[1])[0]?.[0];
+      if (near) add('warning', where, `"${k}" is compared as a literal object key - did you mean the operator "${near}"?`);
+    }
+  }
+  if (isPlainObject(rule.every)) lintRule(rule.every, `${where}.every`, add);
+}
+
+function lintPath(p, where, add) {
+  try { tokenize(String(p).replace(/\{\{[^}]*\}\}/g, 'x')); } catch (e) { add('error', where, `invalid JSONPath: ${e.message}`); }
+}
+
+/**
+ * Static checks across ALL definitions, without calling any API. Returns [{ level, file, where, message }].
+ * level "error" = this will break at run time; "warning" = suspicious but runnable.
+ * entries: loadApis() result; config: parsed config.json; env: process.env (after loading .env).
+ */
+export function lintSuite(entries, { config = {}, env = process.env } = {}) {
+  const issues = [];
+  const valid = entries.filter((e) => e.def && !e.errors.length);
+  const byName = new Map();
+  const rank = (e) => entries.indexOf(e); // loadApis() is already sorted by order then file: this is the run order
+
+  for (const e of entries) {
+    if (e.def && !e.errors.length) {
+      if (byName.has(e.def.name)) issues.push({ level: 'error', file: e.file, where: 'name', message: `API name "${e.def.name}" is also used by ${byName.get(e.def.name).file}` });
+      else byName.set(e.def.name, e);
+    }
+  }
+
+  const defsOf = (e) => {
+    const names = new Set(Object.keys(e.def.setVars ?? {}));
+    for (const t of e.def.tests) {
+      Object.keys(t.setVars ?? {}).forEach((k) => names.add(k));
+      Object.keys(t.extract ?? {}).forEach((k) => names.add(k));
+    }
+    return names;
+  };
+  const definers = new Map();
+  for (const e of valid) for (const n of defsOf(e)) definers.set(n, [...(definers.get(n) ?? []), e.def.name]);
+
+  // dependsOn: existence, run order, cycles
+  const closure = (e, seen = new Set()) => {
+    for (const name of e.def.dependsOn ?? []) {
+      const dep = byName.get(name);
+      if (dep && !seen.has(dep)) { seen.add(dep); closure(dep, seen); }
+    }
+    return seen;
+  };
+  for (const e of valid) {
+    for (const name of e.def.dependsOn ?? []) {
+      const dep = byName.get(name);
+      const add = (level, message) => issues.push({ level, file: e.file, where: 'dependsOn', message });
+      if (!dep) add('error', `depends on "${name}", which does not exist`);
+      else if (rank(dep) >= rank(e)) add('error', `depends on "${name}" but runs BEFORE it (order ${e.def.order ?? 1000} vs ${dep.def.order ?? 1000}); raise this API's "order"`);
+      else if (closure(dep).has(e)) add('error', `circular dependency with "${name}"`);
+    }
+  }
+
+  const envNames = Object.keys(config.environments ?? {});
+  const warnedEnv = new Set();
+
+  for (const e of valid) {
+    const api = e.def;
+    const add = (level, where, message) => issues.push({ level, file: e.file, where, message });
+    const available = new Set();
+    for (const dep of closure(e)) for (const n of defsOf(dep)) available.add(n);
+
+    const checkRefs = (value, where) => {
+      for (const { scope, name } of refsOf(value)) {
+        if (scope === 'vars' && !available.has(name)) {
+          const by = definers.get(name);
+          const later = defsOf(e).has(name);
+          if (later) add('error', where, `{{vars.${name}}} is used before anything in this API has defined it`);
+          else if (by) add('error', where, `{{vars.${name}}} is defined by "${by[0]}", which this API does not depend on (add it to dependsOn)`);
+          else add('error', where, `{{vars.${name}}} is never defined (no setVars or extract creates it)`);
+        } else if (scope === 'env' && !(name in env) && !warnedEnv.has(name)) {
+          warnedEnv.add(name);
+          add('warning', where, `environment variable ${name} is not set (.env / process environment)`);
+        } else if (scope === 'config' && envNames.some((n) => !(name in (config.environments[n].vars ?? {})))) {
+          add('warning', where, `{{config.${name}}} is missing in config environment(s): ${envNames.filter((n) => !(name in (config.environments[n].vars ?? {}))).join(', ')}`);
+        }
+      }
+    };
+    const defineAll = (setVars, where) => {
+      for (const [k, v] of Object.entries(setVars ?? {})) { checkRefs(v, `${where} setVars.${k}`); available.add(k); }
+    };
+
+    checkRefs({ headers: api.headers, query: api.query, auth: api.auth, baseUrl: api.baseUrl, baseUrls: api.baseUrls }, 'api');
+    defineAll(api.setVars, 'api');
+
+    for (const k of Object.keys(api)) if (!API_KEYS.has(k)) add('warning', 'api', `unknown key "${k}" (ignored by the engine)`);
+
+    let skipped = 0;
+    for (const t of api.tests) {
+      const where = `"${t.name}"`;
+      for (const k of Object.keys(t)) if (!TEST_KEYS.has(k)) add('warning', where, `unknown key "${k}" (ignored by the engine)`);
+      for (const k of Object.keys(t.expect ?? {})) if (!EXPECT_KEYS.has(k)) add('warning', where, `unknown expect key "${k}" (ignored by the engine)`);
+      for (const k of Object.keys(t.poll ?? {})) if (!POLL_KEYS.has(k)) add('warning', where, `unknown poll key "${k}"`);
+
+      defineAll(t.setVars, where);
+      const { setVars, extract, description, issue, skip, name, ...rest } = t;
+      checkRefs(rest, where);
+      checkRefs(Object.values(extract ?? {}), where);
+
+      // paths and rules
+      for (const p of Object.keys(t.expect?.body ?? {})) lintPath(p, `${where} expect.body`, add);
+      for (const [p, rule] of Object.entries(t.expect?.body ?? {})) lintRule(rule, `${where} expect.body["${p}"]`, add);
+      for (const [h, rule] of Object.entries(t.expect?.headers ?? {})) lintRule(rule, `${where} expect.headers.${h}`, add);
+      for (const side of ['until', 'abortOn']) for (const [p, rule] of Object.entries(t.poll?.[side] ?? {})) { lintPath(p, `${where} poll.${side}`, add); lintRule(rule, `${where} poll.${side}`, add); }
+      for (const spec of Object.values(extract ?? {})) {
+        const p = typeof spec === 'string' ? spec : spec?.path;
+        if (typeof p === 'string' && p.startsWith('$')) lintPath(p, `${where} extract`, add);
+      }
+
+      // leftovers from probing: "any status" lists that mix success and error codes
+      const st = [].concat(t.expect?.status ?? []);
+      if (st.some((s) => s < 400) && st.some((s) => s >= 400) && !skip) add('warning', where, `expect.status ${JSON.stringify(st)} accepts both success and error - tighten it to the real behaviour`);
+
+      if (skip) skipped++;
+      else for (const k of Object.keys(extract ?? {})) available.add(k);
+    }
+    if (skipped) issues.push({ level: 'info', file: e.file, where: 'tests', message: `${skipped} test(s) skipped` });
+  }
+
+  // config.tokenRefresh must point at a real test
+  if (config.tokenRefresh) {
+    const e = byName.get(config.tokenRefresh.api);
+    if (!e) issues.push({ level: 'error', file: 'config/config.json', where: 'tokenRefresh', message: `API "${config.tokenRefresh.api}" does not exist` });
+    else if (!e.def.tests.some((t) => t.name === config.tokenRefresh.test)) issues.push({ level: 'error', file: 'config/config.json', where: 'tokenRefresh', message: `test "${config.tokenRefresh.test}" does not exist in "${config.tokenRefresh.api}"` });
+  }
+  return issues;
+}

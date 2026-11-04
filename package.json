@@ -1,0 +1,27 @@
+{
+  "name": "osr-external-api-automation",
+  "version": "2.0.0",
+  "description": "Declarative API test automation: JSON definitions, CLI, run viewer, MCP server and Claude skills",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "node src/cli.js run",
+    "ui": "node src/ui-server.js",
+    "list": "node src/cli.js list",
+    "validate": "node src/cli.js validate",
+    "runs": "node src/cli.js runs",
+    "summary": "node src/cli.js summary",
+    "issues": "node src/cli.js issues",
+    "export": "node src/cli.js export",
+    "selftest": "node --test test/engine.test.js",
+    "mcp": "node src/mcp-server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ajv": "^8.20.0",
+    "zod": "^4.6.7"
+  }
+}

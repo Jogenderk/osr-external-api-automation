@@ -1,0 +1,64 @@
+import { randomUUID, randomBytes } from 'node:crypto';
+
+const INLINE = /\{\{\s*([^}]+?)\s*\}\}/g;
+const WHOLE = /^\{\{\s*([^}]+?)\s*\}\}$/;
+
+const DYNAMIC = {
+  $uuid: () => randomUUID(),
+  $timestamp: () => Date.now(),
+  $isoDate: () => new Date().toISOString(),
+  $randomInt: () => Math.floor(Math.random() * 1_000_000),
+  $randomString: () => randomBytes(6).toString('hex'),
+  // an id that LOOKS like a real GUID but is invalid: one hex digit is replaced by a non-hex letter (for "malformed id" tests)
+  $badGuid: () => {
+    const chars = [...randomUUID()];
+    const positions = chars.map((c, i) => (c === '-' ? -1 : i)).filter((i) => i >= 0);
+    chars[positions[Math.floor(Math.random() * positions.length)]] = 'ghjkmnpqrstuvwxyz'[Math.floor(Math.random() * 17)];
+    return chars.join('');
+  },
+};
+
+function lookup(expr, ctx) {
+  if (expr.startsWith('$')) {
+    const fn = DYNAMIC[expr];
+    if (!fn) throw new Error(`Unknown dynamic variable {{${expr}}}`);
+    return fn();
+  }
+  const [scope, ...rest] = expr.split('.');
+  if (!['env', 'vars', 'config'].includes(scope)) {
+    throw new Error(`Unknown variable scope in {{${expr}}} (use env., vars., config. or $dynamic)`);
+  }
+  let cur = ctx[scope];
+  const keys = scope === 'env' ? [rest.join('.')] : rest;
+  for (const k of keys) {
+    cur = cur == null ? undefined : cur[k];
+  }
+  if (cur === undefined || cur === null || cur === '') {
+    throw new Error(`Unresolved variable {{${expr}}}`);
+  }
+  return cur;
+}
+
+const resolveKey = (k, ctx) => (k.includes('{{') ? String(resolve(k, ctx)) : k);
+
+/** Recursively resolve {{...}} placeholders. A value that is exactly one placeholder keeps its native type. */
+export function resolve(value, ctx) {
+  if (typeof value === 'string') {
+    const whole = value.match(WHOLE);
+    if (whole) return lookup(whole[1], ctx);
+    return value.replace(INLINE, (_, expr) => String(lookup(expr, ctx)));
+  }
+  if (Array.isArray(value)) return value.map((v) => resolve(v, ctx));
+  if (value && typeof value === 'object') {
+    // {"$merge": [objA, objB, ...]} -> one object, later entries override earlier ones (e.g. a saved response object + edits)
+    if (Object.keys(value).length === 1 && Array.isArray(value.$merge)) {
+      return Object.assign({}, ...value.$merge.map((part) => {
+        const obj = resolve(part, ctx);
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('$merge entries must resolve to objects');
+        return obj;
+      }));
+    }
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [resolveKey(k, ctx), resolve(v, ctx)]));
+  }
+  return value;
+}

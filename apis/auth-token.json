@@ -1,0 +1,77 @@
+{
+  "name": "OSR Auth - Token Generation",
+  "description": "OAuth2 client-credentials token endpoint. Runs first and shares {{vars.accessToken}} with every other API. The token endpoint answers in 2-30 s on SAT, hence the generous limits.",
+  "tags": [
+    "auth",
+    "smoke"
+  ],
+  "order": 1,
+  "auth": "none",
+  "tests": [
+    {
+      "name": "Generate token with valid client credentials",
+      "method": "POST",
+      "path": "/oauth2/v1/token",
+      "form": {
+        "client_id": "{{env.OSR_CLIENT_ID}}",
+        "client_secret": "{{env.OSR_CLIENT_SECRET}}",
+        "scopes": "{{env.OSR_SCOPE}}",
+        "grant_type": "client_credentials"
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.access_token": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.token_type": {
+            "type": "string"
+          },
+          "$.expires_in": {
+            "gt": 0
+          }
+        }
+      },
+      "extract": {
+        "accessToken": "$.access_token"
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "Invalid client secret is rejected",
+      "method": "POST",
+      "path": "/oauth2/v1/token",
+      "form": {
+        "client_id": "{{env.OSR_CLIENT_ID}}",
+        "client_secret": "invalid-secret",
+        "scopes": "{{env.OSR_SCOPE}}",
+        "grant_type": "client_credentials"
+      },
+      "expect": {
+        "status": [
+          400,
+          401
+        ]
+      }
+    },
+    {
+      "name": "Unsupported grant_type is rejected",
+      "method": "POST",
+      "path": "/oauth2/v1/token",
+      "form": {
+        "client_id": "{{env.OSR_CLIENT_ID}}",
+        "client_secret": "{{env.OSR_CLIENT_SECRET}}",
+        "scopes": "{{env.OSR_SCOPE}}",
+        "grant_type": "not_a_grant"
+      },
+      "expect": {
+        "status": [
+          400,
+          401
+        ]
+      }
+    }
+  ]
+}
