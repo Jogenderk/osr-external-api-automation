@@ -269,6 +269,7 @@ button.tile:disabled { opacity: 1; cursor: default; }
 .sw { width: 9px; height: 9px; border-radius: 3px; background: var(--border-2); }
 .tile.total .sw { background: var(--accent); } .tile.pass .sw { background: var(--pass-fill); } .tile.fail .sw { background: var(--fail-fill); } .tile.err .sw { background: var(--err-fill); } .tile.skip .sw { background: var(--skip-fill); } .tile.setup .sw { background: var(--accent-line); } .tile.time .sw { background: var(--text-2); border-radius: 50%; }
 .t-v { font-size: 27px; line-height: 1.1; font-weight: 760; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.t-v small { margin-left: 3px; font-size: 15px; font-weight: 650; letter-spacing: 0; color: var(--muted); }
 .tile.pass .t-v { color: var(--pass); } .tile.fail.hot .t-v { color: var(--fail); } .tile.err.hot .t-v { color: var(--err); }
 .t-s { font-size: 12px; color: var(--muted); }
 .pipe { display: flex; align-items: center; gap: 3px; margin-top: 16px; }
@@ -1010,7 +1011,6 @@ const httpCls = (s) => (s >= 200 && s < 300 ? 'ok' : s >= 300 && s < 400 ? 'mid'
 /** Colour of the HTTP pill: an error status the test EXPECTED (passed negative test) is neutral; otherwise by status. */
 const hpillCls = (t) => (t._st === 'passed' && t._scn === 'negative' && t.response?.status >= 400 ? 'exp' : httpCls(t.response?.status));
 const methodOf = (m) => (/^[A-Za-z]{3,7}$/.test(m || '') ? m.toUpperCase() : 'REQ');
-const PRODUCT_PREFIX = 'Statutory Reporting - ';
 
 function fmtDur(ms) {
   if (ms == null || Number.isNaN(Number(ms))) return '';
@@ -1738,17 +1738,35 @@ function ringSvg(segs, total, label) {
 function heroHtml(c, errs) {
   const run = entryOf(S.runId), meta = D.raw.meta, scnLbl = SCN_LABEL[S.scn];
   const ran = c.total, executed = ran - c.skipped, rate = executed > 0 ? c.passed / executed : null;
-  const pending = D.running ? Math.max(0, D.plan.reduce((n, p) => n + p.total, 0) - D.tl.all.total) : 0;
-  const pct = (n) => (ran ? `${Math.round((n / ran) * 1000) / 10}% of tests` : '—');
-  const rateTxt = rate == null ? '—' : `${Math.round(rate * 1000) / 10}`;
+  const liveDone = D.running ? S.live?.progress?.done ?? 0 : 0;
+  const doneAll = Math.max(D.tl.all.total, liveDone);
+  const planned = Math.max(D.plan.reduce((n, p) => n + p.total, 0), D.running ? S.live?.progress?.total ?? 0 : 0, doneAll);
+  const pending = D.running ? Math.max(0, planned - doneAll) : 0;
+  const pct = (n) => (ran ? `${Math.round((n / ran) * 1000) / 10}% of ${D.running ? 'finished tests' : 'tests'}` : '—');
+  const pctOf = (r) => (r == null ? '—' : `${Math.round(r * 1000) / 10}`);
+  const rateTxt = pctOf(rate);
   const failedOnly = c.failed;
-  const ring = ringSvg([
-    { n: c.passed, cls: 'pass', label: 'Passed' }, { n: failedOnly, cls: 'fail', label: 'Failed' }, { n: errs, cls: 'err', label: 'Errors' }, { n: c.skipped, cls: 'skip', label: 'Skipped' },
-  ], ran + pending, `Pass rate ${rate == null ? 'not available' : `${rateTxt} percent`}: ${c.passed} passed, ${failedOnly} failed, ${errs} errors, ${c.skipped} skipped`);
+  // While the run executes the ring is its PROGRESS (the whole run, whatever tab is selected): it fills as tests finish and the number in the
+  // middle counts up from 0 %. "Passing so far" is the pass rate of what has finished. When the run is over the ring shows the final pass rate.
+  const all = D.tl.all, allErrs = all.error + D.setupErrors, allExec = all.total - all.skipped, allRate = allExec > 0 ? all.passed / allExec : null;
+  const progress = D.running ? (planned > 0 ? Math.min(1, doneAll / planned) : 0) : null;
+  const paused = D.running && S.live?.status === 'paused';
+  const ring = D.running
+    ? ringSvg([
+      { n: all.passed, cls: 'pass', label: 'Passed' }, { n: all.failed, cls: 'fail', label: 'Failed' }, { n: allErrs, cls: 'err', label: 'Errors' }, { n: all.skipped, cls: 'skip', label: 'Skipped' },
+    ], planned, `${paused ? 'Paused' : 'Running'}: ${Math.round(progress * 100)} percent of the tests are finished (${doneAll} of ${planned}); ${pctOf(allRate)} percent of them pass`)
+    : ringSvg([
+      { n: c.passed, cls: 'pass', label: 'Passed' }, { n: failedOnly, cls: 'fail', label: 'Failed' }, { n: errs, cls: 'err', label: 'Errors' }, { n: c.skipped, cls: 'skip', label: 'Skipped' },
+    ], ran, `Pass rate ${rate == null ? 'not available' : `${rateTxt} percent`}: ${c.passed} passed, ${failedOnly} failed, ${errs} errors, ${c.skipped} skipped`);
+  const ringNum = D.running ? String(Math.round(progress * 100)) : rateTxt;
+  const ringLbl = D.running ? (paused ? 'paused' : 'complete') : 'pass rate';
+  const ringCap = D.running
+    ? `${allRate == null ? 'no result yet' : `${pctOf(allRate)}% passing so far`} · ${plural(pending, 'test')} to go`
+    : esc(scnLbl);
   const tile = (cls, label, value, sub, attrs = '', tag = 'button') => `<${tag} class="tile ${cls}" ${attrs}><span class="t-l"><i class="sw"></i>${label}</span><b class="t-v">${value}</b><span class="t-s">${sub}</span></${tag}>`;
   const started = run?.startedAt ?? meta?.startedAt, dur = run?.durationMs ?? meta?.durationMs;
   const tiles = [
-    tile('total', 'Total', fmtNum(c.total), esc(scnLbl), 'data-st="all" title="Show every status"'),
+    tile('total', D.running ? 'Finished' : 'Total', D.running ? `${fmtNum(S.scn === 'all' ? Math.max(c.total, doneAll) : c.total)}<small> / ${fmtNum(planned)}</small>` : fmtNum(c.total), D.running ? `${esc(scnLbl)} · ${plural(pending, 'test')} to go` : esc(scnLbl), 'data-st="all" title="Show every status"'),
     tile('pass', 'Passed', fmtNum(c.passed), pct(c.passed), 'data-st="passed" title="Filter: passed"'),
     tile(`fail${failedOnly ? ' hot' : ''}`, 'Failed', fmtNum(failedOnly), pct(failedOnly), 'data-st="failed" title="Filter: failed"'),
     tile(`err${errs ? ' hot' : ''}`, 'Errors', fmtNum(errs), errs ? 'request or setup could not complete' : 'none', 'data-st="failed" title="Errors count as failing: they are shown with the failed tests"'),
@@ -1763,9 +1781,23 @@ function heroHtml(c, errs) {
       return `<button class="pseg ${bad ? 'bad' : act ? 'run' : t.passed === t.total ? 'good' : ''}" data-open="${esc(a.name)}" title="Step ${i + 1}: ${esc(a.name)}${bad ? ` — ${bad} failing` : act ? ' — running' : ''}" aria-label="Step ${i + 1}: ${esc(a._short)}"></button>`;
     }).join('')}${D.pending.map((p, i) => `<span class="pseg wait" title="Step ${nodes.length + i + 1}: ${esc(p.name)} — ${D.running ? 'waiting' : 'not run'}"></span>`).join('')}</div>` : '';
   return `<section class="hero" aria-label="Run summary">
-    <div class="hero-ring"><div class="ring-wrap">${ring}<div class="ring-mid"><b>${rateTxt}${rate == null ? '' : '<small>%</small>'}</b><span>pass rate</span></div></div>
-      <div class="ring-cap">${esc(scnLbl)}${pending ? ` · ${pending} to go` : ''}</div></div>
+    <div class="hero-ring"><div class="ring-wrap">${ring}<div class="ring-mid"><b>${ringNum}${ringNum === '—' ? '' : '<small>%</small>'}</b><span>${ringLbl}</span></div></div>
+      <div class="ring-cap">${ringCap}</div></div>
     <div class="hero-main"><div class="tiles">${tiles}</div>${pipe}</div></section>`;
+}
+
+/** The live status is written faster than the results: redraw only the summary (ring + tiles) when it moves, so it never trails the live bar. */
+let heroSig = '';
+function refreshHero() {
+  const el = $('#ovBody .hero');
+  if (!el || !D?.running) { heroSig = ''; return; }
+  const c = D.tl[S.scn], errs = c.error + (S.scn !== 'negative' ? D.setupErrors : 0);
+  const html = heroHtml(c, errs);
+  if (html === heroSig) return;
+  heroSig = html;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  if (tmp.firstElementChild) el.replaceWith(tmp.firstElementChild);
 }
 
 function renderOverview(el) {
@@ -2340,7 +2372,7 @@ async function liveTick() {
     }
     if (id !== S.runId) return;
     if (!isAct(live.status)) { stopLive(); await onFinished(id, live); }
-    renderLive(); renderNav(); renderRail(); renderRunHead();
+    renderLive(); renderNav(); renderRail(); renderRunHead(); refreshHero();
   } catch { /* server hiccup: the next tick tries again (the Disconnected badge reports a lost connection) */ } finally { liveBusy = false; }
 }
 async function refetchRun(id, force) {
@@ -2616,7 +2648,7 @@ function cmpMode() {
 }
 function cmpPre() {
   const pre = C.plan?.preTest, api = C.plan?.apis.find((a) => a.preTest), pv = cmpPrev(), entry = pv?.plan?.find((p) => p.role === 'pre-test');
-  const name = pre?.api ?? 'OSR Auth - Token Generation';
+  const name = pre?.api ?? 'Token generation';
   setHtml($('#cmpPre'), `<div class="pretest"><span class="pt-ic">${ic('lock', 16)}</span><div class="pt-main"><div class="pt-t"><b>${esc(name)}</b><span class="chip pre">Pre-test</span></div><p>Always runs first in every run: it generates the access token all other APIs use. If it fails, nothing else runs.</p></div><span class="pt-n">${entry ? plural(entry.total, 'test') : api ? plural(api.tests, 'test') : ''}</span></div>`);
 }
 function cmpPick() {
