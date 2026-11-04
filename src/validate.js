@@ -12,7 +12,7 @@ const AUTH_REQUIRED = {
 
 const API_KEYS = new Set(['name', 'description', 'tags', 'order', 'baseUrl', 'baseUrls', 'auth', 'headers', 'query', 'timeoutMs', 'retries', 'dependsOn', 'setVars', 'tests']);
 const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'followRedirects', 'issue']);
-const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'schema']);
+const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'bytes', 'schema']);
 const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts']);
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

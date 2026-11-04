@@ -1,6 +1,6 @@
 {
   "name": "Statutory Reporting - DC Data",
-  "description": "GET and PUT /statutory-reporting/v2/reporting-entities/{entityId}/financial-periods/{fpId}/bulk/data[?filter=...&rowId=true] - the data-collection (DC) data of a financial period WITHOUT a filter: ONE list with every element of every template of the period (about 26 000 items, 11 MB, ~6 s). Each item is {url, path[], description, value, type, source}. The curl was exported with --data '' and no --request, but it is a GET (POST answers 404). rowId=true names the rows of a table by their row key (path/description end with e.g. CorporateDescription or a GUID), without it (or rowId=false) by the row index (0, 1, 2...); everything else is identical. Any other rowId value -> 400 'The parameter rowId must be boolean (true/false)'. The data reflects the period: System/Variables CYStart and CYEnd equal the period's start/end date, the entity name is part of a Directors' Report text. Journals and accounts created by other APIs do NOT appear in this data. Read-only: no cleanup needed. Globals used: {{vars.entityId}}, {{vars.entityName}}, {{vars.financialPeriodId}}, {{vars.startDate}}, {{vars.endDate}}, {{vars.emptyEntityId}}; extracted: {{vars.dcDataCount}} (number of elements, compared by the later reads). The element urls (template/element GUIDs) are different in every financial period, so tests find elements by description, never by url. Row 0 of a table is not unique across tables (two tables share the description \"table: Variables, column: [Name], row: 0\"), so index-based checks assert that the expected row is among the matches. FILTER: ?filter=<segment>,<segment>,... is a PATH PREFIX: the answer is exactly the elements whose path starts with those segments (case-insensitive; spaces after a comma and a trailing comma are ignored; one segment = the whole section, five = one element; a table row is named by its row key with rowId=true and by its index with rowId=false); an empty filter returns everything; nothing matching (unknown or too-deep segment, an empty segment) -> 404 \"No data found for <entity> and <period>.\"; the items have the same format as without a filter. UPDATE: PUT .../bulk/data with the elements to change (the items of the GET with a new value; rowId as header or query parameter) -> 200 {items:[], successCount:N}; an element is identified by its url OR its path (either one is enough: an unknown url with a valid path works, a url without path works; description and type are ignored) and one that matches neither is rejected with 400 PATHNOTFOUND \"Unable to find matching path or URL\", a partial list changes only the elements sent, value null clears, [] changes nothing. The period is created by this suite, so an update never touches shared data. Globals for these tests: {{vars.dcFilter}}, the new values {{vars.dcNewTitle}}, {{vars.dcNewCompany}}, {{vars.dcNewGroup}}, {{vars.dcOnlyTitle}}, {{vars.dcUrlOnly}}, {{vars.dcQueryGroup}}, {{vars.dcPathOnly}} (generated once), and the elements read by the first filter test ({{vars.dcTitle}}, {{vars.dcCompany}}, {{vars.dcGroup}}, {{vars.dcCompanyUrl}}).",
+  "description": "GET and PUT /statutory-reporting/v2/reporting-entities/{entityId}/financial-periods/{fpId}/bulk/data[?filter=...&rowId=true] - the data-collection (DC) data of a financial period WITHOUT a filter: ONE list with every element of every template of the period (about 26 000 items, 11 MB, ~6 s). Each item is {url, path[], description, value, type, source}. The curl was exported with --data '' and no --request, but it is a GET (POST answers 404). rowId=true names the rows of a table by their row key (path/description end with e.g. CorporateDescription or a GUID), without it (or rowId=false) by the row index (0, 1, 2...); everything else is identical. Any other rowId value -> 400 'The parameter rowId must be boolean (true/false)'. The data reflects the period: System/Variables CYStart and CYEnd equal the period's start/end date, the entity name is part of a Directors' Report text. Journals and accounts created by other APIs do NOT appear in this data. Read-only: no cleanup needed. Globals used: {{vars.entityId}}, {{vars.entityName}}, {{vars.financialPeriodId}}, {{vars.startDate}}, {{vars.endDate}}, {{vars.emptyEntityId}}; extracted: {{vars.dcDataCount}} (number of elements, compared by the later reads). The element urls (template/element GUIDs) are different in every financial period, so tests find elements by description, never by url. Row 0 of a table is not unique across tables (two tables share the description \"table: Variables, column: [Name], row: 0\"), so index-based checks assert that the expected row is among the matches. FILTER: ?filter=<segment>,<segment>,... is a PATH PREFIX: the answer is exactly the elements whose path starts with those segments (case-insensitive; spaces after a comma and a trailing comma are ignored; one segment = the whole section, five = one element; a table row is named by its row key with rowId=true and by its index with rowId=false); an empty filter returns everything; nothing matching (unknown or too-deep segment, an empty segment) -> 404 \"No data found for <entity> and <period>.\"; the items have the same format as without a filter. UPDATE: PUT .../bulk/data with the elements to change (the items of the GET with a new value; rowId as header or query parameter) -> 200 {items:[], successCount:N}; an element is identified by its url OR its path (either one is enough: an unknown url with a valid path works, a url without path works; description and type are ignored) and one that matches neither is rejected with 400 PATHNOTFOUND \"Unable to find matching path or URL\", a partial list changes only the elements sent, value null clears, [] changes nothing. The period is created by this suite, so an update never touches shared data. Globals for these tests: {{vars.dcFilter}}, the new values {{vars.dcNewTitle}}, {{vars.dcNewCompany}}, {{vars.dcNewGroup}}, {{vars.dcOnlyTitle}}, {{vars.dcUrlOnly}}, {{vars.dcQueryGroup}}, {{vars.dcPathOnly}} (generated once), and the elements read by the first filter test ({{vars.dcTitle}}, {{vars.dcCompany}}, {{vars.dcGroup}}, {{vars.dcCompanyUrl}}). TYPED VALUES: the DC data holds elements of types Text, DateTime, Boolean, Currency, Decimal, Number, Percentage, ComboBox and List. A flow picks 3 DateTime, 3 Text, 3 Boolean and 2 Currency elements BY DESCRIPTION (unique in the data, ordinary elements: Date of incorporation / Trading start date / Trading ceased date, Registration number / Unique taxpayer reference / Country of domicile, Is this the first period adopting IFRS? / Applying IFRS 15 / Applying FRS 101, Members liable maximum amount: / Total Non-UK political donations; the ORDER of the elements differs between periods and about 5 % of the Text/Currency/DateTime elements are table placeholder rows with an empty element id that cannot be updated), updates them in ONE request with random values ({{$randomDate}} YYYY-MM-DD, \"Random Text <hex> <number>\", {{$randomBoolean}}, {{$randomInt}}) and reads them back. Values are TEXT in both directions: a DateTime must be YYYY-MM-DD (a time is cut off; \"not a date\", 26/10/2026 and month 13 -> 400), a Boolean true/false (TRUE is stored as true; yes, 1 and a JSON true -> 400), a Currency a number (stored with two decimals: 97470 -> 97470.00, 123.4 -> 123.40, 123.456 -> 123.46, 1e3 -> 1000.00, -5 -> -5.00; abc, 1,000 and a JSON number -> 400), an empty text clears the element. A rejected request is NOT atomic when the failure is semantic (an unknown element: the valid items of the same request stay saved; a type error in the JSON rejects everything).",
   "tags": [
     "statutory-reporting",
     "data"
@@ -1818,6 +1818,888 @@
         }
       },
       "issue": "PUT bulk/data accepts any value in the rowId header (e.g. abc) with 200 and applies the update, while GET bulk/data?rowId=abc is rejected with 400 (expected 400)"
+    },
+    {
+      "name": "Get DC data again without filter: pick 3 DateTime, 3 Text, 3 Boolean and 2 Currency elements",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": "{{vars.dcDataCount}}"
+          },
+          "$[?(@.description=='Date of incorporation')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Date of incorporation')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Trading start date')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Trading start date')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Trading ceased date')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Trading ceased date')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Registration number')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Registration number')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='Unique taxpayer reference')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Unique taxpayer reference')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='Country of domicile')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Country of domicile')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].type": {
+            "equals": [
+              "Boolean"
+            ]
+          },
+          "$[?(@.description=='Applying IFRS 15')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Applying IFRS 15')].type": {
+            "equals": [
+              "Boolean"
+            ]
+          },
+          "$[?(@.description=='Applying FRS 101')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Applying FRS 101')].type": {
+            "equals": [
+              "Boolean"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Members liable maximum amount:')].type": {
+            "equals": [
+              "Currency"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')]": {
+            "length": 1
+          },
+          "$[?(@.description=='Total Non-UK political donations')].type": {
+            "equals": [
+              "Currency"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "dcdtA": {
+          "path": "$[?(@.description=='Date of incorporation')]",
+          "pick": 0
+        },
+        "dcdtB": {
+          "path": "$[?(@.description=='Trading start date')]",
+          "pick": 0
+        },
+        "dcdtC": {
+          "path": "$[?(@.description=='Trading ceased date')]",
+          "pick": 0
+        },
+        "dctxA": {
+          "path": "$[?(@.description=='Registration number')]",
+          "pick": 0
+        },
+        "dctxB": {
+          "path": "$[?(@.description=='Unique taxpayer reference')]",
+          "pick": 0
+        },
+        "dctxC": {
+          "path": "$[?(@.description=='Country of domicile')]",
+          "pick": 0
+        },
+        "dcbnA": {
+          "path": "$[?(@.description=='Is this the first period adopting IFRS?')]",
+          "pick": 0
+        },
+        "dcbnB": {
+          "path": "$[?(@.description=='Applying IFRS 15')]",
+          "pick": 0
+        },
+        "dcbnC": {
+          "path": "$[?(@.description=='Applying FRS 101')]",
+          "pick": 0
+        },
+        "dccuA": {
+          "path": "$[?(@.description=='Members liable maximum amount:')]",
+          "pick": 0
+        },
+        "dccuB": {
+          "path": "$[?(@.description=='Total Non-UK political donations')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtA}}",
+            {
+              "value": "{{vars.dcRndDate1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "{{vars.dcRndDate2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcdtC}}",
+            {
+              "value": "{{vars.dcRndDate3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxA}}",
+            {
+              "value": "{{vars.dcRndText1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxB}}",
+            {
+              "value": "{{vars.dcRndText2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxC}}",
+            {
+              "value": "{{vars.dcRndText3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnA}}",
+            {
+              "value": "{{vars.dcRndBool1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "{{vars.dcRndBool2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnC}}",
+            {
+              "value": "{{vars.dcRndBool3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuA}}",
+            {
+              "value": "{{vars.dcRndMoney1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "{{vars.dcRndMoney2}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 11,
+          "$.items": {
+            "length": 0
+          }
+        }
+      },
+      "setVars": {
+        "dcRndDate1": "{{$randomDate}}",
+        "dcRndDate2": "{{$randomDate}}",
+        "dcRndDate3": "{{$randomDate}}",
+        "dcRndText1": "Random Text {{$randomString}} {{$randomInt}}",
+        "dcRndText2": "Random Text {{$randomString}} {{$randomInt}}",
+        "dcRndText3": "Random Text {{$randomString}} {{$randomInt}}",
+        "dcRndBool1": "{{$randomBoolean}}",
+        "dcRndBool2": "{{$randomBoolean}}",
+        "dcRndBool3": "{{$randomBoolean}}",
+        "dcRndMoney1": "{{$randomInt}}.25",
+        "dcRndMoney2": "{{$randomInt}}.75"
+      }
+    },
+    {
+      "name": "Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": "{{vars.dcDataCount}}"
+          },
+          "$[?(@.description=='Date of incorporation')].value": {
+            "equals": [
+              "{{vars.dcRndDate1}}"
+            ]
+          },
+          "$[?(@.description=='Trading start date')].value": {
+            "equals": [
+              "{{vars.dcRndDate2}}"
+            ]
+          },
+          "$[?(@.description=='Trading ceased date')].value": {
+            "equals": [
+              "{{vars.dcRndDate3}}"
+            ]
+          },
+          "$[?(@.description=='Registration number')].value": {
+            "equals": [
+              "{{vars.dcRndText1}}"
+            ]
+          },
+          "$[?(@.description=='Unique taxpayer reference')].value": {
+            "equals": [
+              "{{vars.dcRndText2}}"
+            ]
+          },
+          "$[?(@.description=='Country of domicile')].value": {
+            "equals": [
+              "{{vars.dcRndText3}}"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].value": {
+            "equals": [
+              "{{vars.dcRndBool1}}"
+            ]
+          },
+          "$[?(@.description=='Applying IFRS 15')].value": {
+            "equals": [
+              "{{vars.dcRndBool2}}"
+            ]
+          },
+          "$[?(@.description=='Applying FRS 101')].value": {
+            "equals": [
+              "{{vars.dcRndBool3}}"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')].value": {
+            "equals": [
+              "{{vars.dcRndMoney1}}"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')].value": {
+            "equals": [
+              "{{vars.dcRndMoney2}}"
+            ]
+          },
+          "$[?(@.description=='CYStart')].value": {
+            "equals": [
+              "{{vars.startDate}}"
+            ]
+          },
+          "$[?(@.description=='CYEnd')].value": {
+            "equals": [
+              "{{vars.endDate}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtA}}",
+            {
+              "value": "2031-02-03T10:30:00"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnA}}",
+            {
+              "value": "TRUE"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuA}}",
+            {
+              "value": "123.456"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "-5"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 4,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": "{{vars.dcDataCount}}"
+          },
+          "$[?(@.description=='Date of incorporation')].value": {
+            "equals": [
+              "2031-02-03"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].value": {
+            "equals": [
+              "true"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')].value": {
+            "equals": [
+              "123.46"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')].value": {
+            "equals": [
+              "-5.00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a DateTime that is not a date is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "not a date"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a date in day/month/year form is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "26/10/2026"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a date that does not exist (month 13) is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "2026-13-45"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Boolean of \"yes\" is a client error (only true / false)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "yes"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Boolean of \"1\" is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Boolean that is a JSON true (not text) is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": true
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Currency that is not a number is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "abc"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Currency with a thousands separator is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "1,000"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Currency that is a JSON number (not text) is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": 12
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with empty values clears a DateTime and a Currency",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": ""
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 2,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the cleared elements and that the rejected updates changed nothing",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Date of incorporation')].value": {
+            "equals": [
+              "2031-02-03"
+            ]
+          },
+          "$[?(@.description=='Trading start date')].value": {
+            "equals": [
+              ""
+            ]
+          },
+          "$[?(@.description=='Trading ceased date')].value": {
+            "equals": [
+              "{{vars.dcRndDate3}}"
+            ]
+          },
+          "$[?(@.description=='Registration number')].value": {
+            "equals": [
+              "{{vars.dcRndText1}}"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].value": {
+            "equals": [
+              "true"
+            ]
+          },
+          "$[?(@.description=='Applying IFRS 15')].value": {
+            "equals": [
+              "{{vars.dcRndBool2}}"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')].value": {
+            "equals": [
+              "123.46"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')].value": {
+            "equals": [
+              ""
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dctxA}}",
+            {
+              "value": "Atomic test {{vars.dcRndText2}}"
+            }
+          ]
+        },
+        {
+          "url": "/templates/00000000-0000-4000-8000-000000000000/elements/00000000-0000-4000-8000-000000000001",
+          "value": "x"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows that a rejected request changed nothing (the valid item is not applied)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Registration number')].value": {
+            "equals": [
+              "{{vars.dcRndText1}}"
+            ]
+          }
+        }
+      },
+      "issue": "PUT bulk/data applies the valid items of a request even when another item makes it fail with 400 (the request is not atomic: an unknown element leaves the valid items saved)"
     }
   ],
   "setVars": {

@@ -194,6 +194,10 @@ before(async () => {
     if (url.pathname === '/op') { state.polls++; return send(200, { status: state.polls < 3 ? 'Running' : 'Success' }); }
     if (url.pathname === '/always-500') { res.writeHead(500); return res.end(); }
     if (url.pathname === '/reset') { state.resetHits++; return req.socket.destroy(); }
+    if (url.pathname === '/pdf') { // a binary download: text markers, bytes that are not valid UTF-8, a filler of known size
+      res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename=report.pdf' });
+      return res.end(Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from([0xff, 0xfe, 0x00, 0x80]), Buffer.alloc(2000, 7), Buffer.from('\n%%EOF\n')]));
+    }
     if (url.pathname === '/slow') { await new Promise((r) => setTimeout(r, Number(url.searchParams.get('ms') ?? 300))); return send(200, { ok: true }); }
     if (url.pathname === '/echo-secret') return send(200, { data: 1, access_token: 'SECRETVALUE', nested: { client_secret: 'SECRETVALUE' } });
     if (url.pathname === '/missing') return send(404, { message: 'nope' });
@@ -649,6 +653,51 @@ describe('run scope, names and control', () => {
       assert.equal(t.status, 'error');
       assert.equal(t.networkRetries, 2);
     } finally { dead.close(); }
+  });
+});
+
+describe('binary responses and random values', () => {
+  const file = () => path.join(process.env.API_APIS_DIR, 'bin.json');
+  after(() => fs.rmSync(file(), { force: true }));
+
+  test('a PDF download is read as bytes: markers can be checked, the size is a rule, the report holds a summary, not garbage', async () => {
+    fs.writeFileSync(file(), JSON.stringify({ name: 'Bin', order: 80, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
+      { name: 'PDF is a PDF', method: 'GET', path: '/pdf', headers: { accept: 'application/pdf' },
+        expect: { status: 200, headers: { 'content-type': { contains: 'application/pdf' }, 'content-disposition': { contains: 'attachment; filename=' } }, bodyContains: '%PDF-1.4', bytes: { gt: 2000, lt: 2100 } } },
+      { name: 'PDF that must be huge fails on its size', method: 'GET', path: '/pdf', expect: { status: 200, bytes: { gt: 100000 } } },
+      { name: 'Markers that are not there fail', method: 'GET', path: '/pdf', expect: { status: 200, bodyContains: '%%NOT-THERE' } },
+      { name: 'Exact size', method: 'GET', path: '/pdf', expect: { status: 200, bytes: 2000 + 9 + 4 + 7 } },
+      { name: 'A JSON response still has a size', method: 'GET', path: '/items', expect: { status: 200, bytes: { gt: 0 } } },
+    ] }));
+    const r = await runSuite({ apis: ['Bin'], dependencies: 'setup', live: false });
+    const t = (n) => find(r, 'Bin', n);
+    assert.equal(t('PDF is a PDF').status, 'passed');
+    assert.equal(t('PDF that must be huge fails on its size').status, 'failed');
+    assert.match(t('PDF that must be huge fails on its size').assertions.find((a) => !a.pass).message, /expected 2020 > 100000/);
+    assert.equal(t('Markers that are not there fail').status, 'failed');
+    assert.equal(t('Exact size').status, 'passed', 'bytes counts real bytes, not decoded characters');
+    assert.equal(t('A JSON response still has a size').status, 'passed');
+    const shown = t('PDF is a PDF').response.body;
+    assert.equal(shown.binary, true);
+    assert.equal(shown.bytes, 2020);
+    assert.equal(shown.contentType, 'application/pdf');
+    assert.equal(shown.startsWith, '%PDF-1.4....', 'the first 12 characters; bytes that are not printable show as dots');
+    assert.equal(t('PDF is a PDF').response.bytes, 2020);
+  });
+
+  test('{{$randomDate}} is a real YYYY-MM-DD date and {{$randomBoolean}} is the text true or false', () => {
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) {
+      const d = resolve('{{$randomDate}}', { vars: {}, env: {}, config: {} });
+      assert.match(d, /^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10), d, 'a calendar date that exists');
+      assert.ok(d >= '2000-01-01' && d <= '2040-12-31');
+      const b = resolve('{{$randomBoolean}}', { vars: {}, env: {}, config: {} });
+      assert.equal(typeof b, 'string');
+      seen.add(b);
+    }
+    assert.deepEqual([...seen].sort(), ['false', 'true']);
+    assert.equal(resolve('x-{{$randomBoolean}}-{{$randomDate}}', { vars: {}, env: {}, config: {} }).startsWith('x-'), true);
   });
 });
 

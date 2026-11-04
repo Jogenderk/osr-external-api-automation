@@ -112,6 +112,9 @@ export function checkExpectations(expect = {}, response) {
     const actual = response.headers[name.toLowerCase()];
     add(`header ${name}`, evaluate(actual, actual !== undefined, rule), { expected: rule, actual });
   }
+  if (expect.bytes !== undefined) { // size of the body in bytes (a downloaded file): a number or a rule such as { "gt": 1000 }
+    add('response size in bytes', evaluate(response.bytes, response.bytes !== undefined, expect.bytes), { expected: expect.bytes, actual: response.bytes });
+  }
   if (expect.bodyEmpty !== undefined) {
     const empty = response.text.trim() === '';
     add(expect.bodyEmpty ? 'response body is empty' : 'response body is not empty',

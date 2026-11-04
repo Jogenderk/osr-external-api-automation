@@ -1,0 +1,698 @@
+{
+  "name": "Statutory Reporting - Reports",
+  "description": "The report chain of a financial period: GET .../financial-periods/{fpId}/report-attributes (the reports of the period: [{name, reportId}], 15 for UK IFRS), POST .../financial-periods/{fpId}/reports {reportId} (-> {reportRequestId, statusCode: 200}; the Postman call sends X-Lonestar-Cmid, the API does not need it), GET .../reports/{reportRequestId}/status (-> {reportingEntityId, message, status: InProgress | Success | Failed, reportType: pdf}; polled every 2 s until Success) and GET .../reports/{reportRequestId} (the file: 202 and no body while it is not ready, then 200 application/pdf with Content-Disposition attachment). The report asked for is {{vars.reportName}} (default \"Blank Report\", ready in ~10 s). Which reports work depends on the data of the period: for a period created by this suite 10 of the 15 reach Success (the Lead Schedule / Group / Format 2 reports and, requested alone, FRS 101 Accounts end as Failed \"GetFileRequested method failed.\" after up to ~80 s, a burst of requests is answered with 429), and a big one takes 90-120 s; change reportName at the top of this file to try another. The attributes call answers the same for Accept: application/pdf and application/json. Globals: {{vars.reportName}}, {{vars.reportId}} (extracted by name), {{vars.reportCount}}, {{vars.reportRequestId}}.",
+  "tags": [
+    "statutory-reporting",
+    "reports"
+  ],
+  "order": 140,
+  "dependsOn": [
+    "Statutory Reporting - Financial Periods"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "timeoutMs": 120000,
+  "setVars": {
+    "reportName": "Blank Report"
+  },
+  "tests": [
+    {
+      "name": "Get report attributes lists the reports of the period (Accept: application/pdf as in Postman)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/report-attributes",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "reportId"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reportId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            }
+          }
+        },
+        "body": {
+          "$[*].name": {
+            "containsAll": [
+              "Blank iXBRL Enabled Report",
+              "Blank Report",
+              "Category Summary - Balance",
+              "Category Summary - Format 1 (Function)",
+              "Category Summary - Format 2 (Nature)",
+              "Category Summary - Rounding Variances",
+              "Company Lead Schedules",
+              "Consolidated Trial Balance",
+              "FRS 101 Accounts",
+              "FRS 101 Lead Schedules",
+              "Group Lead Schedules",
+              "Journal Summary",
+              "Trial Balance",
+              "UK IFRS Company Accounts",
+              "UK IFRS Group Accounts"
+            ]
+          },
+          "$": {
+            "minLength": 15
+          },
+          "$[?(@.name=='{{vars.reportName}}')]": {
+            "length": 1
+          }
+        }
+      },
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "extract": {
+        "reportId": {
+          "path": "$[?(@.name=='{{vars.reportName}}')].reportId",
+          "pick": 0
+        },
+        "reportCount": "$.length"
+      }
+    },
+    {
+      "name": "Get report attributes answers the same with Accept: application/json",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/report-attributes",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": "{{vars.reportCount}}"
+          }
+        }
+      },
+      "headers": {
+        "accept": "application/json"
+      }
+    },
+    {
+      "name": "Request the report returns a report request id (header X-Lonestar-Cmid)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {
+        "reportId": "{{vars.reportId}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.statusCode": 200,
+          "$.reportRequestId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "reportRequestId": "$.reportRequestId"
+      }
+    },
+    {
+      "name": "Download before the report is ready answers 202 with an empty body",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}",
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 202,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "name": "Report status right after the request is InProgress",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}/status",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.status": "InProgress",
+          "$.message": null,
+          "$.reportType": "pdf",
+          "$.reportingEntityId": "{{vars.entityId}}"
+        }
+      },
+      "headers": {
+        "accept": "application/pdf"
+      }
+    },
+    {
+      "name": "Report status becomes Success (polled every 2 seconds)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}/status",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.status": "Success",
+          "$.message": {
+            "in": [
+              "",
+              null
+            ]
+          },
+          "$.reportType": "pdf",
+          "$.reportingEntityId": "{{vars.entityId}}"
+        }
+      },
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "poll": {
+        "until": {
+          "$.status": "Success"
+        },
+        "abortOn": {
+          "$.status": "Failed"
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 60
+      }
+    },
+    {
+      "name": "Download the report returns the PDF",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}",
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/pdf"
+          },
+          "content-disposition": {
+            "contains": "attachment; filename="
+          }
+        },
+        "bodyContains": [
+          "%PDF-",
+          "%%EOF"
+        ],
+        "bytes": {
+          "gt": 5000
+        }
+      }
+    },
+    {
+      "name": "Download again returns a PDF too (the report stays available)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}",
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/pdf"
+          },
+          "content-disposition": {
+            "contains": "attachment; filename="
+          }
+        },
+        "bodyContains": [
+          "%PDF-",
+          "%%EOF"
+        ],
+        "bytes": {
+          "gt": 5000
+        }
+      }
+    },
+    {
+      "name": "Report status answers Success also with Accept: application/json",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}/status",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.status": "Success"
+        }
+      },
+      "headers": {
+        "accept": "application/json"
+      }
+    },
+    {
+      "name": "Request a report without the X-Lonestar-Cmid header works too",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": null
+      },
+      "body": {
+        "reportId": "{{vars.reportId}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.statusCode": 200,
+          "$.reportRequestId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get report attributes without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/report-attributes",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get report attributes of unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/report-attributes",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get report attributes of unknown entity is denied (API returns 401 with the downstream message)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/report-attributes",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "Unable to retrieve the requested data. action: GetReportAttributes"
+          },
+          "$.innerError.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get report attributes with malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/report-attributes",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Get report attributes sent as POST is not found (API returns 404, not 405)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/report-attributes",
+      "retries": 0,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.status": 404,
+          "$.title": "Resource Not Found"
+        }
+      }
+    },
+    {
+      "name": "Request a report without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {
+        "reportId": "{{vars.reportId}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Request a report of unknown financial period is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/reports",
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "body": {
+        "reportId": "{{vars.reportId}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Request a report with an unknown report id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {
+        "reportId": "{{$uuid}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "does not exist for Reporting Entity {{vars.entityId}} and Financial Period {{vars.financialPeriodId}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "Request a report with a malformed report id is a client error (API answers \"Request body is required.\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {
+        "reportId": "{{$badGuid}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Request body is required."
+        }
+      }
+    },
+    {
+      "name": "Request a report with a report id that is plain text is a client error (API answers \"Request body is required.\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {
+        "reportId": "not-an-id"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Request body is required."
+        }
+      }
+    },
+    {
+      "name": "Request a report without a report id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {},
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Report ID is required."
+        }
+      }
+    },
+    {
+      "name": "Request a report with a null report id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {
+        "reportId": null
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Report ID is required."
+        }
+      }
+    },
+    {
+      "name": "Request a report with an empty body is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}",
+        "content-type": "application/json"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Request body is required."
+        }
+      },
+      "rawBody": ""
+    },
+    {
+      "name": "Request a report with a body that is a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": [
+        {
+          "reportId": "{{vars.reportId}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Request body is required."
+        }
+      }
+    },
+    {
+      "name": "Request a report with a body that is not JSON (text/plain) is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "content-type": "text/plain"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "rawBody": "{}"
+    },
+    {
+      "name": "Report status without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}/status",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Report status of an unknown report request is not found (404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{$uuid}}/status",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No status found for given entityId : {{vars.entityId}} and ReportRequestId"
+          }
+        }
+      }
+    },
+    {
+      "name": "Report status with a malformed report request id is not found (404, the id is read as all zeros)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{$badGuid}}/status",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No status found for given entityId : {{vars.entityId}} and ReportRequestId : 00000000-0000-0000-0000-000000000000"
+          }
+        }
+      }
+    },
+    {
+      "name": "Report status of unknown entity is denied (API returns 401 with the downstream message)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/reports/{{vars.reportRequestId}}/status",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "Unable to retrieve the requested data. action: GetReportStatus"
+          }
+        }
+      }
+    },
+    {
+      "name": "Download without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none",
+      "headers": {
+        "accept": "application/pdf"
+      }
+    },
+    {
+      "name": "Download of an unknown report request is not found (404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{$uuid}}",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "Unable to find report request with given entityId: {{vars.entityId}} and reportRequestId"
+          }
+        }
+      },
+      "headers": {
+        "accept": "application/pdf"
+      }
+    },
+    {
+      "name": "Download with a malformed report request id is not found (404, the id is read as all zeros)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{$badGuid}}",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "reportRequestId: 00000000-0000-0000-0000-000000000000"
+          }
+        }
+      },
+      "headers": {
+        "accept": "application/pdf"
+      }
+    }
+  ]
+}

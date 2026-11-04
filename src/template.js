@@ -9,6 +9,10 @@ const DYNAMIC = {
   $isoDate: () => new Date().toISOString(),
   $randomInt: () => Math.floor(Math.random() * 1_000_000),
   $randomString: () => randomBytes(6).toString('hex'),
+  // a random calendar date as text "YYYY-MM-DD" between 2000-01-01 and 2040-12-31 (always a real date)
+  $randomDate: () => new Date(Date.UTC(2000, 0, 1) + Math.floor(Math.random() * (Date.UTC(2040, 11, 31) - Date.UTC(2000, 0, 1)))).toISOString().slice(0, 10),
+  // the TEXT "true" or "false" (how the DC data API stores a Boolean element); a whole-string placeholder keeps it a string
+  $randomBoolean: () => (Math.random() < 0.5 ? 'true' : 'false'),
   // an id that LOOKS like a real GUID but is invalid: one hex digit is replaced by a non-hex letter (for "malformed id" tests)
   $badGuid: () => {
     const chars = [...randomUUID()];

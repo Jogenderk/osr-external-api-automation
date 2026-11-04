@@ -13,6 +13,11 @@ export class RunStopped extends Error {
   constructor() { super('Stopped by the user'); this.name = 'RunStopped'; }
 }
 
+const BINARY_PREFIXES = ['image/', 'audio/', 'video/', 'application/pdf', 'application/octet-stream', 'application/zip', 'application/gzip', 'application/msword', 'application/vnd.'];
+/** Content types whose body is read as bytes instead of text (PDF, images, archives, office files...). */
+export const isBinaryType = (contentType) => { const ct = String(contentType ?? '').toLowerCase(); return BINARY_PREFIXES.some((p) => ct.startsWith(p)); };
+const printable = (s) => [...s].map((c) => (c >= ' ' && c <= '~' ? c : '.')).join('');
+
 /** spec: "status" | "header:Name" | "$.json.path" | { path, pick } (pick = index to keep from a list result, e.g. a filter match). */
 export function extractValue(rawSpec, response) {
   const { path, pick } = typeof rawSpec === 'string' ? { path: rawSpec } : rawSpec;
@@ -103,11 +108,21 @@ function makeSender({ url, method, headers, body, t, timeoutMs, request, network
       err.networkRetries = network.counter.n;
       throw err;
     }
-    const text = await res.text();
+    // A binary body (PDF, image, zip...) is read as bytes: `text` is then its latin1 form (one character per byte, so "%PDF-" and "%%EOF" can be
+    // checked with bodyContains) and `bytes` its size. Everything else is read as text, and parsed when it is JSON.
+    const binary = isBinaryType(res.headers.get('content-type'));
+    let text, bytes, json;
+    if (binary) {
+      const buf = Buffer.from(await res.arrayBuffer());
+      text = buf.toString('latin1');
+      bytes = buf.length;
+    } else {
+      text = await res.text();
+      bytes = Buffer.byteLength(text);
+    }
     const durationMs = Math.round(performance.now() - started);
-    let json;
-    try { json = text ? JSON.parse(text) : undefined; } catch { /* non-JSON body */ }
-    return { status: res.status, headers: Object.fromEntries(res.headers.entries()), text, json, durationMs };
+    if (!binary) { try { json = text ? JSON.parse(text) : undefined; } catch { /* non-JSON body */ } }
+    return { status: res.status, headers: Object.fromEntries(res.headers.entries()), text, json, durationMs, binary, bytes };
   };
 }
 
@@ -205,10 +220,13 @@ export async function executeTest(api, test, ctx, baseUrl, settings, opts = {}) 
     }
   }
 
-  const shown = response.json !== undefined ? redactBody(response.json) : response.text.slice(0, 5000);
+  // a binary body is never written to the report as text: size, type and the first characters (e.g. "%PDF-1.7") are enough to see what came back
+  const shown = response.binary
+    ? { binary: true, bytes: response.bytes, contentType: response.headers['content-type'], startsWith: printable(response.text.slice(0, 12)) }
+    : response.json !== undefined ? redactBody(response.json) : response.text.slice(0, 5000);
   return {
     request,
-    response: { status: response.status, headers: redactHeaders(response.headers), durationMs: response.durationMs, body: limitBody(shown, settings.reportBodyLimit) },
+    response: { status: response.status, headers: redactHeaders(response.headers), durationMs: response.durationMs, bytes: response.bytes, body: limitBody(shown, settings.reportBodyLimit) },
     assertions, extracted,
     ...(refreshes ? { tokenRefresh: { count: refreshes, reason: refreshReason, api: ctx.tokenRefreshApi } } : {}),
     ...(network.counter.n ? { networkRetries: network.counter.n } : {}),

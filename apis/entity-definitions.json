@@ -1,0 +1,1264 @@
+{
+  "name": "Statutory Reporting - Entity Definitions",
+  "description": "GET and POST /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/bulk/entity-definitions - the entity definitions (types of entity, used by the reporting structure) of a financial period: [{id, name, sequence, lastModified}]. A new period has Company (sequence 0) and Group (1); definitions added later get the next sequence. POST takes [{command: \"add\", parameters: [{name}]}, {command: \"delete\", parameters: [{id}]}] and answers per command and parameter {name | id, isSuccess: \"true\"|\"false\", message}: add -> \"Entity Definition created successfully.\" (200), names are unique regardless of letter case, a name cannot be blank, only spaces or the name of a default definition (400 \"Bad Request\"), an add with some failures answers 207 and the valid items ARE created; an unknown command and an empty list are answered 200 with []; deleting an unknown id -> \"Entity Definition is already deleted.\", deleting Company or Group -> \"Entity Definition is used in DC Service.\". The Postman call sends no Accept header. ISSUE: deleting a definition created through the API always answers 400 \"Entity Definition is not valid.\" here (tested with the id only, the full object, with and without X-Lonestar-Cmid, minutes after creating it, in every period), so the delete tests and the reads that check them fail until that is understood (the Postman call is expected to work). The tests create 10 definitions in ONE request first ({{vars.defId1}} ... {{vars.defId10}}) and use them for every case; a period is created by this suite, so nothing shared is touched. Globals: {{vars.defTag}}, {{vars.defCompanyId}}, {{vars.defGroupId}}.",
+  "tags": [
+    "statutory-reporting",
+    "data"
+  ],
+  "order": 133,
+  "dependsOn": [
+    "Statutory Reporting - Financial Periods"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "timeoutMs": 60000,
+  "setVars": {
+    "defTag": "{{$randomString}}"
+  },
+  "tests": [
+    {
+      "name": "Get entity definitions returns the default Company and Group (no Accept header)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "sequence",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lastModified": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+              }
+            }
+          }
+        },
+        "body": {
+          "$": {
+            "length": 2
+          },
+          "$[*].name": {
+            "equals": [
+              "Company",
+              "Group"
+            ]
+          },
+          "$[*].sequence": {
+            "equals": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "extract": {
+        "defCompanyId": {
+          "path": "$[?(@.name=='Company')].id",
+          "pick": 0
+        },
+        "defGroupId": {
+          "path": "$[?(@.name=='Group')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Add 10 entity definitions in one command (the definitions the cases below use)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "Def-{{vars.defTag}}-1"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-2"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-3"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-4"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-5"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-6"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-7"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-8"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-9"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-10"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].parameters[*].name": {
+            "equals": [
+              "Def-{{vars.defTag}}-1",
+              "Def-{{vars.defTag}}-2",
+              "Def-{{vars.defTag}}-3",
+              "Def-{{vars.defTag}}-4",
+              "Def-{{vars.defTag}}-5",
+              "Def-{{vars.defTag}}-6",
+              "Def-{{vars.defTag}}-7",
+              "Def-{{vars.defTag}}-8",
+              "Def-{{vars.defTag}}-9",
+              "Def-{{vars.defTag}}-10"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity Definition created successfully."
+            }
+          },
+          "$[0].parameters": {
+            "length": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions shows the 10 added definitions after the defaults, in the order they were added",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 12
+          },
+          "$[*].name": {
+            "containsAll": [
+              "Company",
+              "Group",
+              "Def-{{vars.defTag}}-1",
+              "Def-{{vars.defTag}}-2",
+              "Def-{{vars.defTag}}-3",
+              "Def-{{vars.defTag}}-4",
+              "Def-{{vars.defTag}}-5",
+              "Def-{{vars.defTag}}-6",
+              "Def-{{vars.defTag}}-7",
+              "Def-{{vars.defTag}}-8",
+              "Def-{{vars.defTag}}-9",
+              "Def-{{vars.defTag}}-10"
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-1')].sequence": {
+            "equals": [
+              2
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-2')].sequence": {
+            "equals": [
+              3
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-3')].sequence": {
+            "equals": [
+              4
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-4')].sequence": {
+            "equals": [
+              5
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-5')].sequence": {
+            "equals": [
+              6
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-6')].sequence": {
+            "equals": [
+              7
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-7')].sequence": {
+            "equals": [
+              8
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-8')].sequence": {
+            "equals": [
+              9
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-9')].sequence": {
+            "equals": [
+              10
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-10')].sequence": {
+            "equals": [
+              11
+            ]
+          }
+        }
+      },
+      "extract": {
+        "defId1": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-1')].id",
+          "pick": 0
+        },
+        "defId2": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-2')].id",
+          "pick": 0
+        },
+        "defId3": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-3')].id",
+          "pick": 0
+        },
+        "defId4": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-4')].id",
+          "pick": 0
+        },
+        "defId5": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-5')].id",
+          "pick": 0
+        },
+        "defId6": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-6')].id",
+          "pick": 0
+        },
+        "defId7": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-7')].id",
+          "pick": 0
+        },
+        "defId8": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-8')].id",
+          "pick": 0
+        },
+        "defId9": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-9')].id",
+          "pick": 0
+        },
+        "defId10": {
+          "path": "$[?(@.name=='Def-{{vars.defTag}}-10')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Add two more definitions as in Postman",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "E11-{{vars.defTag}}"
+            },
+            {
+              "name": "E12-{{vars.defTag}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "add",
+          "$[0].parameters[*].name": {
+            "equals": [
+              "E11-{{vars.defTag}}",
+              "E12-{{vars.defTag}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity Definition created successfully."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions shows the two definitions that were added",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 14
+          },
+          "$[?(@.name=='E11-{{vars.defTag}}')].sequence": {
+            "equals": [
+              12
+            ]
+          },
+          "$[?(@.name=='E12-{{vars.defTag}}')].sequence": {
+            "equals": [
+              13
+            ]
+          },
+          "$[*].name": {
+            "containsAll": [
+              "E11-{{vars.defTag}}",
+              "E12-{{vars.defTag}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Add a definition with special characters and one of 64 characters",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "Ünï ✓ & <b> \"q\" {{vars.defTag}}"
+            },
+            {
+              "name": "{{vars.defTag}}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "add",
+          "$[0].parameters[*].name": {
+            "equals": [
+              "Ünï ✓ & <b> \"q\" {{vars.defTag}}",
+              "{{vars.defTag}}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity Definition created successfully."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions shows the definitions with special characters unchanged",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.name=='Ünï ✓ & <b> \"q\" {{vars.defTag}}')]": {
+            "length": 1
+          },
+          "$": {
+            "length": 16
+          }
+        }
+      }
+    },
+    {
+      "name": "Add a definition twice in one command: the first is created, the second rejected (207)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "Twice-{{vars.defTag}}"
+            },
+            {
+              "name": "Twice-{{vars.defTag}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[1].isSuccess": "false",
+          "$[0].parameters[1].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add one valid and one duplicate definition answers 207",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "Mixed-{{vars.defTag}}"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[1].isSuccess": "false",
+          "$[0].parameters[1].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions shows the valid ones of the rejected requests, once each",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.name=='Twice-{{vars.defTag}}')]": {
+            "length": 1
+          },
+          "$[?(@.name=='Mixed-{{vars.defTag}}')]": {
+            "length": 1
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-1')]": {
+            "length": 1
+          },
+          "$": {
+            "length": 18
+          }
+        }
+      }
+    },
+    {
+      "name": "Add a definition whose name is already used is rejected (Bad Request)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "Def-{{vars.defTag}}-1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add a definition whose name differs only in letter case is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "DEF-{{vars.defTag}}-1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add a definition with the name of a default one (Company) is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "Company"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add a definition with a blank name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add a definition with only spaces as name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "   "
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add a definition without a name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {}
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add a definition with a null name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": null
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Bad Request"
+        }
+      }
+    },
+    {
+      "name": "Add with an unknown command does nothing (200 and an empty list)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "id": "{{vars.defId1}}",
+              "name": "renamed"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with an empty list does nothing (200 and an empty list)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions is unchanged by the rejected and empty requests",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 18
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-1')].name": {
+            "equals": [
+              "Def-{{vars.defTag}}-1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with a body that is not a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": {
+        "command": "add",
+        "parameters": [
+          {
+            "name": "x"
+          }
+        ]
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Add command without parameters is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Add with a body that is not JSON (text/plain) is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "headers": {
+        "content-type": "text/plain"
+      },
+      "rawBody": "[]"
+    },
+    {
+      "name": "Add without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "NT-{{vars.defTag}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Add in an unknown financial period is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "UF-{{vars.defTag}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Delete one entity definition by id",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.defId1}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[0].command": "delete",
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[0].id": "{{vars.defId1}}"
+        }
+      },
+      "issue": "DELETE bulk/entity-definitions answers 400 \"Entity Definition is not valid.\" for every definition created through the API (only the id, the full object, with or without X-Lonestar-Cmid), so no definition can be deleted here; the Postman call is expected to work (unresolved)"
+    },
+    {
+      "name": "Get entity definitions no longer shows the deleted definition",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.name=='Def-{{vars.defTag}}-1')]": {
+            "length": 0
+          },
+          "$": {
+            "length": 17
+          }
+        }
+      },
+      "issue": "DELETE bulk/entity-definitions answers 400 \"Entity Definition is not valid.\" for every definition created through the API (only the id, the full object, with or without X-Lonestar-Cmid), so no definition can be deleted here; the Postman call is expected to work (unresolved)"
+    },
+    {
+      "name": "Delete several entity definitions in one command",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.defId2}}"
+            },
+            {
+              "id": "{{vars.defId3}}"
+            },
+            {
+              "id": "{{vars.defId4}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters": {
+            "length": 3
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          }
+        }
+      },
+      "issue": "DELETE bulk/entity-definitions answers 400 \"Entity Definition is not valid.\" for every definition created through the API (only the id, the full object, with or without X-Lonestar-Cmid), so no definition can be deleted here; the Postman call is expected to work (unresolved)"
+    },
+    {
+      "name": "Get entity definitions no longer shows the three deleted definitions",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.name=='Def-{{vars.defTag}}-2')]": {
+            "length": 0
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-3')]": {
+            "length": 0
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-4')]": {
+            "length": 0
+          },
+          "$": {
+            "length": 14
+          }
+        }
+      },
+      "issue": "DELETE bulk/entity-definitions answers 400 \"Entity Definition is not valid.\" for every definition created through the API (only the id, the full object, with or without X-Lonestar-Cmid), so no definition can be deleted here; the Postman call is expected to work (unresolved)"
+    },
+    {
+      "name": "Add and delete in one request (response keeps the request order)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "E13-{{vars.defTag}}"
+            },
+            {
+              "name": "E14-{{vars.defTag}}"
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.defId5}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].command": {
+            "equals": [
+              "add",
+              "delete"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[1].parameters[0].isSuccess": "true"
+        }
+      },
+      "issue": "DELETE bulk/entity-definitions answers 400 \"Entity Definition is not valid.\" for every definition created through the API (only the id, the full object, with or without X-Lonestar-Cmid), so no definition can be deleted here; the Postman call is expected to work (unresolved)"
+    },
+    {
+      "name": "Get entity definitions shows the two added definitions and not the deleted one",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].name": {
+            "containsAll": [
+              "E13-{{vars.defTag}}",
+              "E14-{{vars.defTag}}"
+            ]
+          },
+          "$[?(@.name=='Def-{{vars.defTag}}-5')]": {
+            "length": 0
+          }
+        }
+      },
+      "issue": "DELETE bulk/entity-definitions answers 400 \"Entity Definition is not valid.\" for every definition created through the API (only the id, the full object, with or without X-Lonestar-Cmid), so no definition can be deleted here; the Postman call is expected to work (unresolved)"
+    },
+    {
+      "name": "Delete one valid and one unknown definition answers 207 and deletes the valid one",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.defId6}}"
+            },
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[1].isSuccess": "false"
+        }
+      },
+      "issue": "DELETE bulk/entity-definitions answers 400 \"Entity Definition is not valid.\" for every definition created through the API (only the id, the full object, with or without X-Lonestar-Cmid), so no definition can be deleted here; the Postman call is expected to work (unresolved)"
+    },
+    {
+      "name": "Delete an unknown definition is rejected (already deleted)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity Definition is already deleted."
+        }
+      }
+    },
+    {
+      "name": "Delete without an id is rejected (already deleted)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {}
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": "Entity Definition is already deleted."
+        }
+      }
+    },
+    {
+      "name": "Delete a definition with a malformed id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$badGuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Delete the default Company definition is refused (used in DC Service)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.defCompanyId}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity Definition is used in DC Service."
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions still shows Company and Group",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].name": {
+            "containsAll": [
+              "Company",
+              "Group"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get entity definitions of unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/entity-definitions",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get entity definitions with malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/entity-definitions",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Get entity definitions with malformed entity id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$badGuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401"
+    }
+  ]
+}

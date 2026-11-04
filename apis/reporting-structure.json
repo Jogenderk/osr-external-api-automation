@@ -1,0 +1,3288 @@
+{
+  "name": "Statutory Reporting - Reporting Structure",
+  "description": "GET /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/bulk/entities - the reporting structure (entity tree) of a financial period: a list of nodes {id, code, name, entityGroup, sequence, parentEntityId, entityDefinitionId, lastModified, roundIndependently, currencyLink}. A period of a new entity has exactly two nodes: the group node (code \"<entity code>.Root\", entityGroup true, no parent) and the entity itself (code = the entity code, entityGroup false, parentEntityId = the group node). The node ids are NOT the reporting entity id. The Postman call sends no Accept header; the answer is the same with Accept: application/json. Read-only. Globals used: {{vars.entityId}}, {{vars.entityCode}}, {{vars.entityName}}, {{vars.financialPeriodId}}; extracted: {{vars.structureRootId}}. EDIT / ADD / DELETE: POST .../bulk/entities takes a list of commands [{command: \"add\" | \"edit\" | \"delete\", parameters: [...]}] and answers a list in the same order, one entry per command with one result per parameter ({id, code, isSuccess: \"true\"|\"false\", Message | message}; the success message of an add is \"Entity Created\" with a capital M, all others use \"message\"): 200 when everything worked, 207 when some items failed (the valid ones ARE applied), 400 when everything failed. add {code (unique, case-insensitive, max 64), name (max 249), parentEntityId, roundIndependently, entityGroup, entityDefinitionId?}; edit takes the node object (changed values) and replaces it - values left out go back to their defaults, a stale lastModified is accepted, entityGroup and sequence cannot be changed; delete {id} also deletes the children, the group (root) node cannot be deleted. The tests create 12 nodes in ONE request first and use them for every case ({{vars.structId1}} ... {{vars.structId12}}); a period is created by this suite, so nothing shared is touched. Entity definitions come from GET .../bulk/entity-definitions ({{vars.defCompanyId}}, {{vars.defGroupId}}).",
+  "tags": [
+    "statutory-reporting",
+    "data"
+  ],
+  "order": 132,
+  "dependsOn": [
+    "Statutory Reporting - Financial Periods"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "tests": [
+    {
+      "name": "Get reporting structure returns the group node and the entity of the period (no Accept header)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "code",
+              "name",
+              "entityGroup",
+              "sequence",
+              "parentEntityId",
+              "entityDefinitionId",
+              "lastModified",
+              "roundIndependently",
+              "currencyLink"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "entityGroup": {
+                "type": "boolean"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "parentEntityId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "entityDefinitionId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastModified": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "currencyLink": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "body": {
+          "$": {
+            "length": 2
+          },
+          "$[*].entityGroup": {
+            "containsAll": [
+              true,
+              false
+            ]
+          }
+        }
+      },
+      "headers": {
+        "accept": null
+      },
+      "extract": {
+        "structureRootId": {
+          "path": "$[?(@.entityGroup==true)].id",
+          "pick": 0
+        },
+        "structureEntityNodeId": {
+          "path": "$[?(@.entityGroup==false)].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure: the group node is the root of the tree",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.entityGroup==true)]": {
+            "length": 1
+          },
+          "$[?(@.entityGroup==true)].code": {
+            "equals": [
+              "{{vars.entityCode}}.Root"
+            ]
+          },
+          "$[?(@.entityGroup==true)].name": {
+            "equals": [
+              "{{vars.entityName}}"
+            ]
+          },
+          "$[?(@.entityGroup==true)].parentEntityId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.entityGroup==true)].sequence": {
+            "equals": [
+              0
+            ]
+          },
+          "$[?(@.entityGroup==true)].id": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          }
+        }
+      },
+      "headers": {
+        "accept": null
+      }
+    },
+    {
+      "name": "Get reporting structure: the entity hangs below the group node",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.entityGroup==false)]": {
+            "length": 1
+          },
+          "$[?(@.entityGroup==false)].code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.entityGroup==false)].name": {
+            "equals": [
+              "{{vars.entityName}}"
+            ]
+          },
+          "$[?(@.entityGroup==false)].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.entityGroup==false)].sequence": {
+            "equals": [
+              0
+            ]
+          },
+          "$[?(@.entityGroup==false)].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.entityGroup==false)].currencyLink": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.entityGroup==false)].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          }
+        }
+      },
+      "headers": {
+        "accept": null
+      }
+    },
+    {
+      "name": "Get reporting structure answers the same with Accept: application/json",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 2
+          },
+          "$[?(@.entityGroup==true)].id": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          }
+        }
+      },
+      "headers": {
+        "accept": "application/json"
+      }
+    },
+    {
+      "name": "Get reporting structure without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get reporting structure of unknown financial period is denied (API returns 401 with the downstream message)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "Unable to retrieve the requested data. action: GetEntityStructure"
+          },
+          "$.innerError.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure of unknown entity is denied (API returns 401 with the downstream message)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "Unable to retrieve the requested data. action: GetEntityStructure"
+          },
+          "$.innerError.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure with malformed financial period id is a client error (400)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/entities",
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": {
+            "contains": "Unable to retrieve the requested links data"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure with malformed entity id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$badGuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401"
+    },
+    {
+      "name": "Get reporting structure sent as POST is rejected (415, a body is expected)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 0,
+      "expect": {
+        "status": 415
+      }
+    },
+    {
+      "name": "Get entity definitions (their ids are used by some of the nodes below)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].name": {
+            "containsAll": [
+              "Company",
+              "Group"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "defCompanyId": {
+          "path": "$[?(@.name=='Company')].id",
+          "pick": 0
+        },
+        "defGroupId": {
+          "path": "$[?(@.name=='Group')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Add 12 entity structure nodes in one request (the nodes the edit, delete and all-in-one cases use)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-1",
+              "name": "Node 1",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-2",
+              "name": "Node 2",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-3",
+              "name": "Node 3",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-4",
+              "name": "Node 4",
+              "parentEntityId": "{{vars.structureEntityNodeId}}",
+              "roundIndependently": false,
+              "entityGroup": false,
+              "entityDefinitionId": "{{vars.defCompanyId}}"
+            },
+            {
+              "code": "AS-{{vars.structTag}}-5",
+              "name": "Node 5",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-6",
+              "name": "Node 6",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": true,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-7",
+              "name": "Node 7",
+              "parentEntityId": "{{vars.structureEntityNodeId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-8",
+              "name": "Node 8",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-9",
+              "name": "Node 9",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-10",
+              "name": "Node 10",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-11",
+              "name": "Node 11",
+              "parentEntityId": "{{vars.structureEntityNodeId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-12",
+              "name": "Node 12",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false,
+              "entityDefinitionId": "{{vars.defGroupId}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].parameters": {
+            "length": 12
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].Message": {
+            "every": {
+              "equals": "Entity Created"
+            }
+          },
+          "$[0].parameters[*].code": {
+            "containsAll": [
+              "AS-{{vars.structTag}}-1",
+              "AS-{{vars.structTag}}-2",
+              "AS-{{vars.structTag}}-3",
+              "AS-{{vars.structTag}}-4",
+              "AS-{{vars.structTag}}-5",
+              "AS-{{vars.structTag}}-6",
+              "AS-{{vars.structTag}}-7",
+              "AS-{{vars.structTag}}-8",
+              "AS-{{vars.structTag}}-9",
+              "AS-{{vars.structTag}}-10",
+              "AS-{{vars.structTag}}-11",
+              "AS-{{vars.structTag}}-12"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "structId1": "$[0].parameters[0].id",
+        "structId2": "$[0].parameters[1].id",
+        "structId3": "$[0].parameters[2].id",
+        "structId4": "$[0].parameters[3].id",
+        "structId5": "$[0].parameters[4].id",
+        "structId6": "$[0].parameters[5].id",
+        "structId7": "$[0].parameters[6].id",
+        "structId8": "$[0].parameters[7].id",
+        "structId9": "$[0].parameters[8].id",
+        "structId10": "$[0].parameters[9].id",
+        "structId11": "$[0].parameters[10].id",
+        "structId12": "$[0].parameters[11].id"
+      }
+    },
+    {
+      "name": "Get reporting structure shows the 12 added nodes with the values sent",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 14
+          },
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.structId1}}",
+              "{{vars.structId2}}",
+              "{{vars.structId3}}",
+              "{{vars.structId4}}",
+              "{{vars.structId5}}",
+              "{{vars.structId6}}",
+              "{{vars.structId7}}",
+              "{{vars.structId8}}",
+              "{{vars.structId9}}",
+              "{{vars.structId10}}",
+              "{{vars.structId11}}",
+              "{{vars.structId12}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId1}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-1"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].name": {
+            "equals": [
+              "Node 1"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId2}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-2"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].name": {
+            "equals": [
+              "Node 2"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId3}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-3"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].name": {
+            "equals": [
+              "Node 3"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId4}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId4}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-4"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId4}}')].name": {
+            "equals": [
+              "Node 4"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId4}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureEntityNodeId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId4}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId4}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId4}}')].entityDefinitionId": {
+            "equals": [
+              "{{vars.defCompanyId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId5}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId5}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-5"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId5}}')].name": {
+            "equals": [
+              "Node 5"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId5}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId5}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId5}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId5}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId6}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId6}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-6"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId6}}')].name": {
+            "equals": [
+              "Node 6"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId6}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId6}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.structId6}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId6}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId7}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId7}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-7"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId7}}')].name": {
+            "equals": [
+              "Node 7"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId7}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureEntityNodeId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId7}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId7}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId7}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId8}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId8}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-8"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId8}}')].name": {
+            "equals": [
+              "Node 8"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId8}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId8}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId8}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId8}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId9}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-9"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')].name": {
+            "equals": [
+              "Node 9"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId10}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId10}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-10"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId10}}')].name": {
+            "equals": [
+              "Node 10"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId10}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId10}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId10}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId10}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId11}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId11}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-11"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId11}}')].name": {
+            "equals": [
+              "Node 11"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId11}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureEntityNodeId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId11}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId11}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId11}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.structId12}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId12}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-12"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId12}}')].name": {
+            "equals": [
+              "Node 12"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId12}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId12}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId12}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId12}}')].entityDefinitionId": {
+            "equals": [
+              "{{vars.defGroupId}}"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "structObj1": {
+          "path": "$[?(@.id=='{{vars.structId1}}')]",
+          "pick": 0
+        },
+        "structObj2": {
+          "path": "$[?(@.id=='{{vars.structId2}}')]",
+          "pick": 0
+        },
+        "structObj3": {
+          "path": "$[?(@.id=='{{vars.structId3}}')]",
+          "pick": 0
+        },
+        "structObj4": {
+          "path": "$[?(@.id=='{{vars.structId4}}')]",
+          "pick": 0
+        },
+        "structObj5": {
+          "path": "$[?(@.id=='{{vars.structId5}}')]",
+          "pick": 0
+        },
+        "structObj6": {
+          "path": "$[?(@.id=='{{vars.structId6}}')]",
+          "pick": 0
+        },
+        "structObj7": {
+          "path": "$[?(@.id=='{{vars.structId7}}')]",
+          "pick": 0
+        },
+        "structObj8": {
+          "path": "$[?(@.id=='{{vars.structId8}}')]",
+          "pick": 0
+        },
+        "structObj9": {
+          "path": "$[?(@.id=='{{vars.structId9}}')]",
+          "pick": 0
+        },
+        "structObj10": {
+          "path": "$[?(@.id=='{{vars.structId10}}')]",
+          "pick": 0
+        },
+        "structObj11": {
+          "path": "$[?(@.id=='{{vars.structId11}}')]",
+          "pick": 0
+        },
+        "structObj12": {
+          "path": "$[?(@.id=='{{vars.structId12}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Edit the name and roundIndependently of two nodes in one command (header X-Lonestar-Cmid)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj1}}",
+                {
+                  "name": "Node 1 Edited",
+                  "roundIndependently": true
+                }
+              ]
+            },
+            {
+              "$merge": [
+                "{{vars.structObj2}}",
+                {
+                  "name": "Node 2 Edited",
+                  "roundIndependently": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "length": 2
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId1}}",
+              "{{vars.structId2}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity updated"
+            }
+          }
+        }
+      },
+      "headers": {
+        "x-lonestar-cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Get reporting structure shows the two edited nodes (name and roundIndependently changed, the rest untouched)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 14
+          },
+          "$[?(@.id=='{{vars.structId1}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId1}}')].name": {
+            "equals": [
+              "Node 1 Edited"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-1"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId1}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId2}}')].name": {
+            "equals": [
+              "Node 2 Edited"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-2"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit only the name of a node (the full object with one value changed)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj3}}",
+                {
+                  "name": "Node 3 Edited"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "length": 1
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId3}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure shows the new name and the other values of that node unchanged",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId3}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId3}}')].name": {
+            "equals": [
+              "Node 3 Edited"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-3"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId3}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit with only id and name resets the other values (roundIndependently goes back to false)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "id": "{{vars.structId2}}",
+              "name": "Node 2 minimal"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "length": 1
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId2}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure shows node 2 with the new name and roundIndependently false again",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId2}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId2}}')].name": {
+            "equals": [
+              "Node 2 minimal"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-2"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId2}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structureRootId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Add a node below another node (a child of node 6)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-C1",
+              "name": "Child of node 6",
+              "parentEntityId": "{{vars.structId6}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[0].Message": "Entity Created"
+        }
+      },
+      "extract": {
+        "structIdC1": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get reporting structure shows the child below its parent node",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structIdC1}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structIdC1}}')].parentEntityId": {
+            "equals": [
+              "{{vars.structId6}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structIdC1}}')].name": {
+            "equals": [
+              "Child of node 6"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit that moves a node below another node is refused (Entity could not be updated); only the same parent is accepted",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj5}}",
+                {
+                  "parentEntityId": "{{vars.structId6}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity could not be updated"
+        }
+      }
+    },
+    {
+      "name": "Edit that puts a node below itself is refused (Entity could not be updated)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj5}}",
+                {
+                  "parentEntityId": "{{vars.structId5}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity could not be updated"
+        }
+      }
+    },
+    {
+      "name": "Edit changes the code of a node",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj7}}",
+                {
+                  "code": "AS-{{vars.structTag}}-7R"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "length": 1
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId7}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure shows the new code",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId7}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId7}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-7R"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId7}}')].name": {
+            "equals": [
+              "Node 7"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit clears the entity definition of a node (entityDefinitionId null)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj4}}",
+                {
+                  "entityDefinitionId": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "length": 1
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId4}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure shows the node without an entity definition",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId4}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId4}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit gives the cleared node its entity definition back (Company)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj4}}",
+                {
+                  "entityDefinitionId": "{{vars.defCompanyId}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "length": 1
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId4}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure shows the entity definition Company on that node again",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId4}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId4}}')].entityDefinitionId": {
+            "equals": [
+              "{{vars.defCompanyId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit that changes the entity definition from Company to Group is refused (Incorrect entity definition id)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj4}}",
+                {
+                  "entityDefinitionId": "{{vars.defGroupId}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect entity definition id"
+        }
+      }
+    },
+    {
+      "name": "Edit that gives an entity definition to a node that has none is refused (Incorrect entity definition id)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj8}}",
+                {
+                  "entityDefinitionId": "{{vars.defGroupId}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect entity definition id"
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure shows that the refused definition edits changed nothing",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId4}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId4}}')].entityDefinitionId": {
+            "equals": [
+              "{{vars.defCompanyId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId8}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId8}}')].entityDefinitionId": {
+            "equals": [
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete two nodes in one command",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structId1}}"
+            },
+            {
+              "id": "{{vars.structId2}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[0].command": "delete",
+          "$[0].parameters": {
+            "length": 2
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId1}}",
+              "{{vars.structId2}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity deleted"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure no longer shows the two deleted nodes and keeps the others",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 13
+          },
+          "$[?(@.id=='{{vars.structId1}}')]": {
+            "length": 0
+          },
+          "$[?(@.id=='{{vars.structId2}}')]": {
+            "length": 0
+          },
+          "$[?(@.id=='{{vars.structId3}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId4}}')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the same nodes again is rejected (Entity not found.)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structId1}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity not found."
+        }
+      }
+    },
+    {
+      "name": "Delete a node that has a child deletes the child as well",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structId6}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].command": "delete",
+          "$[0].parameters": {
+            "length": 1
+          },
+          "$[0].parameters[*].id": {
+            "equals": [
+              "{{vars.structId6}}"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity deleted"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure shows neither the deleted node nor its child",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 11
+          },
+          "$[?(@.id=='{{vars.structId6}}')]": {
+            "length": 0
+          },
+          "$[?(@.id=='{{vars.structIdC1}}')]": {
+            "length": 0
+          },
+          "$[?(@.id=='{{vars.structId5}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId3}}')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "Add, edit and delete in one request (response keeps the request order)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-AO1",
+              "name": "All in one 1",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": true,
+              "entityGroup": false
+            }
+          ]
+        },
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj9}}",
+                {
+                  "name": "Node 9 Edited",
+                  "roundIndependently": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structId10}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 3
+          },
+          "$[*].command": {
+            "equals": [
+              "add",
+              "edit",
+              "delete"
+            ]
+          },
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[0].Message": "Entity Created",
+          "$[0].parameters[0].code": "AS-{{vars.structTag}}-AO1",
+          "$[1].parameters[0].message": "Entity updated",
+          "$[2].parameters[0].message": "Entity deleted",
+          "$[2].parameters[0].id": "{{vars.structId10}}"
+        }
+      },
+      "extract": {
+        "structIdAo1": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get reporting structure shows the added, the edited and the deleted node of that request",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 11
+          },
+          "$[?(@.id=='{{vars.structIdAo1}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structIdAo1}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-AO1"
+            ]
+          },
+          "$[?(@.id=='{{vars.structIdAo1}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId9}}')].name": {
+            "equals": [
+              "Node 9 Edited"
+            ]
+          },
+          "$[?(@.id=='{{vars.structId9}}')].roundIndependently": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.structId10}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete, edit and add in one request (any order of commands works)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structId11}}"
+            }
+          ]
+        },
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj12}}",
+                {
+                  "name": "Node 12 Edited"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-AO2",
+              "name": "All in one 2",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].command": {
+            "equals": [
+              "delete",
+              "edit",
+              "add"
+            ]
+          },
+          "$[0].parameters[0].message": "Entity deleted",
+          "$[1].parameters[0].message": "Entity updated",
+          "$[2].parameters[0].Message": "Entity Created"
+        }
+      },
+      "extract": {
+        "structIdAo2": "$[2].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get reporting structure shows the result of the delete, edit and add request",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 11
+          },
+          "$[?(@.id=='{{vars.structId11}}')]": {
+            "length": 0
+          },
+          "$[?(@.id=='{{vars.structId12}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId12}}')].name": {
+            "equals": [
+              "Node 12 Edited"
+            ]
+          },
+          "$[?(@.id=='{{vars.structIdAo2}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structIdAo2}}')].code": {
+            "equals": [
+              "AS-{{vars.structTag}}-AO2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Add, edit and delete with failures in it answers 207 and applies what is valid",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-AO3",
+              "name": "Node AS-{{vars.structTag}}-AO3",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-AO3X",
+              "name": "Node AS-{{vars.structTag}}-AO3X",
+              "parentEntityId": "{{$uuid}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        },
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "id": "{{$uuid}}",
+              "name": "ghost"
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[1].isSuccess": "false",
+          "$[0].parameters[1].message": "Incorrect parameters, please check parent entity id",
+          "$[1].parameters[0].message": "Entity not found.",
+          "$[2].parameters[0].message": "Entity not found."
+        }
+      },
+      "extract": {
+        "structIdAo3": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get reporting structure shows the valid add of that request and not the rejected one",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structIdAo3}}')]": {
+            "length": 1
+          },
+          "$[*].code": {
+            "containsAll": [
+              "AS-{{vars.structTag}}-AO3"
+            ],
+            "notContains": "AS-{{vars.structTag}}-AO3X"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add, edit and delete that all fail answer 400",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        },
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "id": "{{$uuid}}",
+              "name": "ghost"
+            }
+          ]
+        },
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-AO4",
+              "name": "Node AS-{{vars.structTag}}-AO4",
+              "parentEntityId": "{{$uuid}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[*].command": {
+            "equals": [
+              "delete",
+              "edit",
+              "add"
+            ]
+          },
+          "$[0].parameters[0].isSuccess": "false",
+          "$[1].parameters[0].isSuccess": "false",
+          "$[2].parameters[0].isSuccess": "false"
+        }
+      }
+    },
+    {
+      "name": "Edit and delete the same node in one request: both are reported as done and the node is gone",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj9}}",
+                {
+                  "name": "edit then delete"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structId9}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].command": {
+            "equals": [
+              "edit",
+              "delete"
+            ]
+          },
+          "$[0].parameters[0].message": "Entity updated",
+          "$[1].parameters[0].message": "Entity deleted"
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure no longer shows the node that was edited and deleted together",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId9}}')]": {
+            "length": 0
+          },
+          "$[?(@.id=='{{vars.structId12}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structId12}}')].name": {
+            "equals": [
+              "Node 12 Edited"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with a code that is already used is rejected (Entity code already used)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-3",
+              "name": "Node AS-{{vars.structTag}}-3",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity code already used"
+        }
+      }
+    },
+    {
+      "name": "Add with a code that differs only in letter case is rejected too",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "as-{{vars.structTag}}-3",
+              "name": "Node as-{{vars.structTag}}-3",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].Message": {
+            "contains": "Unable to save the entity structure for entity code"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with a blank code is rejected (validate Name and Code length)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "",
+              "name": "Node ",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect parameters, validate Name and Code length"
+        }
+      }
+    },
+    {
+      "name": "Add with a name of only spaces is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-SP",
+              "name": "   ",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect parameters, validate Name and Code length"
+        }
+      }
+    },
+    {
+      "name": "Add without a name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-NN",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect parameters, validate Name and Code length"
+        }
+      }
+    },
+    {
+      "name": "Add with a code of 65 characters is rejected (the limit is 64)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+              "name": "Node CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect parameters, validate Name and Code length"
+        }
+      }
+    },
+    {
+      "name": "Add with a name of 250 characters is rejected (the limit is 249)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-LN",
+              "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect parameters, validate Name and Code length"
+        }
+      }
+    },
+    {
+      "name": "Add with a code of 64 and a name of 249 characters is accepted (the limits)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "B{{vars.structTag}}bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "name": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[0].Message": "Entity Created"
+        }
+      }
+    },
+    {
+      "name": "Add without a parent is rejected (please check parent entity id)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-NP",
+              "name": "No parent",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect parameters, please check parent entity id"
+        }
+      }
+    },
+    {
+      "name": "Add below an unknown parent is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-UP",
+              "name": "Node AS-{{vars.structTag}}-UP",
+              "parentEntityId": "{{$uuid}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Incorrect parameters, please check parent entity id"
+        }
+      }
+    },
+    {
+      "name": "Add below a malformed parent id is a client error (API answers \"No requests found ...\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-MP",
+              "name": "Node AS-{{vars.structTag}}-MP",
+              "parentEntityId": "{{$badGuid}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "No requests found for the given entityId: {{vars.entityId}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with an unknown entity definition is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-UD",
+              "name": "Node AS-{{vars.structTag}}-UD",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false,
+              "entityDefinitionId": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].Message": {
+            "contains": "Unable to save the entity structure for entity code"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add a group node (entityGroup true)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-GR",
+              "name": "Node AS-{{vars.structTag}}-GR",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": true
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true",
+          "$[0].parameters[0].Message": "Entity Group Created"
+        }
+      }
+    },
+    {
+      "name": "Add without roundIndependently and entityGroup uses false for both",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-DF",
+              "name": "Defaults",
+              "parentEntityId": "{{vars.structureRootId}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters[0].isSuccess": "true"
+        }
+      },
+      "extract": {
+        "structIdDf": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Get reporting structure shows the group node and the node with defaults",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.code=='AS-{{vars.structTag}}-GR')].entityGroup": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.structIdDf}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.structIdDf}}')].roundIndependently": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.structIdDf}}')].entityGroup": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Add without a code is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "No code",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 \"Value cannot be null. (Parameter 'key')\" when an add item has no code (expected 400; a blank code is correctly answered with 400)"
+    },
+    {
+      "name": "Add with an unknown command is rejected (Invalid command)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "frobnicate",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-XC",
+              "name": "Node AS-{{vars.structTag}}-XC",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Invalid command"
+        }
+      }
+    },
+    {
+      "name": "Add command without parameters is rejected (Invalid parameters)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": "Invalid parameters"
+        }
+      }
+    },
+    {
+      "name": "Add with an empty list is a client error (No requests found)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "No requests found for the given entityId: {{vars.entityId}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with a body that is not a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": {
+        "code": "AS-{{vars.structTag}}-OB",
+        "name": "Node AS-{{vars.structTag}}-OB",
+        "parentEntityId": "{{vars.structureRootId}}",
+        "roundIndependently": false,
+        "entityGroup": false
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "No requests found for the given entityId"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with a body that is not JSON (text/plain) is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "headers": {
+        "content-type": "text/plain"
+      },
+      "rawBody": "[]"
+    },
+    {
+      "name": "Add without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-NT",
+              "name": "Node AS-{{vars.structTag}}-NT",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Add in an unknown financial period is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-UF",
+              "name": "Node AS-{{vars.structTag}}-UF",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Edit an unknown node is rejected (Entity not found.)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "id": "{{$uuid}}",
+              "name": "ghost"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity not found."
+        }
+      }
+    },
+    {
+      "name": "Edit without an id is rejected (Entity not found.)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "name": "no id",
+              "code": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity not found."
+        }
+      }
+    },
+    {
+      "name": "Edit with a malformed id is a client error (API answers \"No requests found ...\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "id": "{{$badGuid}}",
+              "name": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "No requests found for the given entityId"
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit with a code that another node uses is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj4}}",
+                {
+                  "code": "AS-{{vars.structTag}}-3"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Code sent already exists, please verify"
+        }
+      }
+    },
+    {
+      "name": "Edit below an unknown parent is rejected (Parent Entity not found.)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj4}}",
+                {
+                  "parentEntityId": "{{$uuid}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Parent Entity not found."
+        }
+      }
+    },
+    {
+      "name": "Edit with a blank name is rejected like the add does",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj4}}",
+                {
+                  "name": ""
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400
+      },
+      "issue": "Edit answers 200 \"Entity updated\" for a blank name, a null name and a name longer than 249 characters, which the add rejects with 400 (expected 400)"
+    },
+    {
+      "name": "Edit with a name of 250 characters is rejected like the add does",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.structObj4}}",
+                {
+                  "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400
+      },
+      "issue": "Edit answers 200 \"Entity updated\" for a blank name, a null name and a name longer than 249 characters, which the add rejects with 400 (expected 400)"
+    },
+    {
+      "name": "Delete an unknown node is rejected (Entity not found.)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Entity not found."
+        }
+      }
+    },
+    {
+      "name": "Delete without an id is rejected (Entity not found.)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {}
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": "Entity not found."
+        }
+      }
+    },
+    {
+      "name": "Delete with a malformed id is a client error (API answers \"No requests found ...\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{$badGuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "No requests found for the given entityId"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the group (root) node is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structureRootId}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": "Root entity cannot be deleted"
+        }
+      }
+    },
+    {
+      "name": "Delete one valid and one unknown node answers 207 and deletes the valid one",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "delete",
+          "parameters": [
+            {
+              "id": "{{vars.structId4}}"
+            },
+            {
+              "id": "{{$uuid}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "body": {
+          "$[0].parameters[0].message": "Entity deleted",
+          "$[0].parameters[1].message": "Entity not found."
+        }
+      }
+    },
+    {
+      "name": "Get reporting structure no longer shows the node of the partial delete",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.id=='{{vars.structId4}}')]": {
+            "length": 0
+          }
+        }
+      }
+    }
+  ],
+  "setVars": {
+    "structTag": "{{$randomString}}"
+  }
+}

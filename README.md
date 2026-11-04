@@ -90,7 +90,7 @@ Environment overrides (used by the self-tests and CI): `API_APIS_DIR`, `API_CONF
 | `name`, `description` | Names must be unique within the file |
 | `method`, `path` (or absolute `url`), `query`, `headers` | The request |
 | `body` / `form` / `rawBody` | JSON body, urlencoded body, raw text |
-| `expect` | `status` (number or list), `maxTimeMs`, `headers`, `body {"$.path": value-or-rule}`, `bodyContains`, `bodyEmpty`, `schema` (JSON Schema) |
+| `expect` | `status` (number or list), `maxTimeMs`, `headers`, `body {"$.path": value-or-rule}`, `bodyContains` (text or a list of texts), `bodyEmpty`, `bytes` (size of the body in bytes: a number or a rule such as `{"gt": 1000}`, for downloads), `schema` (JSON Schema) |
 | `extract` | `{ var: "$.path" \| "header:Name" \| "status" \| {path, pick} }` stored for all later tests and APIs |
 | `setVars` | Values generated once before the request (`{{$uuid}}`, `{{$randomString}}`, ...) and shared like extracted ones |
 | `poll` | GET only: `{until:{"$.status":"Success"}, abortOn?, intervalMs:2000, maxAttempts:30}` repeats the request until `until` holds, then checks `expect` |
@@ -102,7 +102,7 @@ Environment overrides (used by the self-tests and CI): `API_APIS_DIR`, `API_CONF
 
 ### Variables and templates
 `{{vars.x}}` (shared, from `extract`/`setVars`), `{{env.NAME}}` (from `.env`), `{{config.x}}` (the environment's `vars`), and
-`{{$uuid}} {{$timestamp}} {{$isoDate}} {{$randomInt}} {{$randomString}} {{$badGuid}}` (`$badGuid` = a GUID-shaped id with one invalid character, for realistic "malformed id" tests; a new value on every use - use `setVars` when a value must be the same in several places).
+`{{$uuid}} {{$timestamp}} {{$isoDate}} {{$randomInt}} {{$randomString}} {{$randomDate}} {{$randomBoolean}} {{$badGuid}}` (`$randomDate` = a real date as text `YYYY-MM-DD` between 2000 and 2040, `$randomBoolean` = the text `true` or `false`; a whole-string placeholder keeps its type, so `{{$randomInt}}` is a NUMBER: write `{{$randomInt}}.25` when the API needs text; (`$badGuid` = a GUID-shaped id with one invalid character, for realistic "malformed id" tests; a new value on every use - use `setVars` when a value must be the same in several places).
 A value that is exactly one placeholder keeps its type (numbers stay numbers, lists stay lists). Placeholders also work inside `expect.body` keys.
 `{"$merge": ["{{vars.obj}}", {"name": "new"}]}` copies a saved object and overrides some fields: the "take the object from a GET, change fields, send it back" pattern.
 
@@ -164,3 +164,6 @@ The viewer's top bar has **Export HTML** and **CSV** (shown for a finished run);
 * `Unresolved variable {{env.X}}`: add `X` to `.env`. `Unresolved variable {{vars.x}}`: run the API that defines it (`dependsOn`) - `npm run validate` points at the missing link.
 * A whole run turns red from the first test: check the token call (`OSR Auth - Token Generation`) and `.env`.
 * `Port 4173 is in use`: `npm run ui -- --port 4174`.
+
+## Binary responses (downloads)
+A response whose Content-Type is a file type (PDF, image, audio, video, zip, octet-stream, office documents) is read as bytes, not text: `expect.bodyContains` can look for markers in it (`%PDF-`, `%%EOF`: the body is compared as latin1, one character per byte), `expect.bytes` checks its size, and the report keeps a summary (`{binary: true, bytes, contentType, startsWith}`) instead of unreadable text. See the "Reports" API for a PDF download.
