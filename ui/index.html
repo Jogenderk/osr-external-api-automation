@@ -677,6 +677,32 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
 
 /* ---------- APIs tab ---------- */
 #viewApis { display: flex; flex-direction: column; }
+/* the tabs of the APIs view: All APIs + one tab per group (Reporting Entity APIs, Template Entity APIs, ...) */
+.gtabs { flex: none; display: flex; gap: 4px; padding: 10px 22px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.gtab { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-2); font-weight: 650; font-size: 13.5px; white-space: nowrap; transition: color .15s, border-color .15s; }
+.gtab:hover { color: var(--text); }
+.gtab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.gtab:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 8px; }
+.gtab .cnt { min-width: 22px; height: 19px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--s3); color: var(--muted); font: 700 11px var(--sans); font-variant-numeric: tabular-nums; }
+.gtab.on .cnt { background: var(--accent-soft); color: var(--accent); }
+.gtab.blank .cnt { background: transparent; box-shadow: inset 0 0 0 1px var(--border-2); }
+.gempty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 24px; text-align: center; color: var(--text-2); }
+.gempty .art { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.gempty h3 { margin: 6px 0 0; font-size: 18px; color: var(--text); }
+.gempty p { margin: 0; max-width: 520px; line-height: 1.5; }
+.gempty .next { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 7px 14px; border-radius: 999px; border: 1px dashed var(--accent-line); background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; }
+.gempty code { padding: 1px 6px; border-radius: 6px; background: var(--s3); font: 600 12.5px var(--mono); }
+/* sample request and response of an API */
+.scard { margin: 0 0 18px; padding: 16px 18px 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-1); }
+.sc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+.sc-head h3 { margin: 0; font-size: 15px; }
+.sc-head .src { color: var(--muted); font-size: 12.5px; }
+.sc-head .spacer { flex: 1; }
+.sc-head select { max-width: min(520px, 100%); height: 32px; padding: 0 28px 0 10px; border: 1px solid var(--border-2); border-radius: 9px; background: var(--surface); color: var(--text); font: 600 12.5px var(--sans); }
+.sgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.sgrid > div { min-width: 0; }
+.sgrid h4 { margin: 0 0 10px; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 1180px) { .sgrid { grid-template-columns: minmax(0, 1fr); } }
 .av-strip { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 12px; padding: 16px 22px 0; }
 .av-strip { grid-template-columns: minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.5fr) minmax(0, 1fr); }
 .astat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 11px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-1); }
@@ -862,6 +888,8 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
 
           <section class="livebar" id="livebar" hidden aria-live="polite"></section>
 
+          <div class="gtabs run" id="runGroups" role="tablist" aria-label="API groups" hidden></div>
+
           <section class="controls" id="controls" hidden>
             <div class="seg" id="scnSeg" role="tablist" aria-label="Scenario"></div>
             <div class="seg sm" id="stSeg" role="group" aria-label="Status filter"></div>
@@ -875,6 +903,7 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
     </section>
 
     <section class="view" id="viewApis" role="tabpanel" aria-labelledby="tabApis" hidden>
+      <div class="gtabs" id="apiGroups" role="tablist" aria-label="API groups" hidden></div>
       <div class="av-strip" id="apisStrip" hidden></div>
       <div class="av-body">
         <aside class="av-list" aria-label="APIs of the suite">
@@ -1092,6 +1121,7 @@ function commonPrefix(apis) {
    ===================================================================================================== */
 const S = {
   top: 'runs',                                        // runs | apis
+  group: 'all',                                       // the group tab (all | a tag of config.groups): narrows the run view AND the APIs view to the APIs of that group
   runs: [], runsErr: null, runFilter: '', runsAll: false, newRuns: 0,
   runId: null, loading: true, loadErr: null,
   scn: 'positive', st: 'all', q: '', sort: store.get('viewer.sort') || 'flow', view: store.get('viewer.view') || 'cards',
@@ -1107,7 +1137,8 @@ const S = {
 /** What the server allows (from /api/info). An exported report talks to no server, so nothing is allowed there. */
 const can = { run: false, apis: false, known: false };
 /** The APIs tab. */
-const A = { list: null, loading: false, err: null, sel: null, q: '', filter: 'all', tScn: 'all', tq: '', onlyIssues: false, onlySkipped: false, descOpen: false, open: new Set(), at: 0 };
+const A = { list: null, groups: [], loading: false, err: null, sel: null, q: '', filter: 'all', tScn: 'all', tq: '', onlyIssues: false, onlySkipped: false, descOpen: false, open: new Set(), at: 0 };
+Object.defineProperty(A, 'group', { get: () => S.group, set: (v) => { S.group = v; }, enumerable: true });   // one group tab for both views: choose it in Runs and it is still chosen in APIs
 let D = null;                              // prepared run data
 let loadToken = 0;
 const copyStore = new Map();
@@ -1141,10 +1172,11 @@ const tally = (tests) => {
 };
 
 function prepare(raw) {
-  const apis = raw.apis || [];
-  apis.forEach((a, ai) => { a.name = String(a.name ?? `API ${ai + 1}`); });
+  const everyApi = raw.apis || [];                       // ALL APIs of the run: steps and flow numbers are counted over all of them, whatever the group tab
+  everyApi.forEach((a, ai) => { a.name = String(a.name ?? `API ${ai + 1}`); });
   // meta.plan = every API the engine intends to run (while a run executes): used for "waiting" placeholders and the role of each API
-  const plan = Array.isArray(raw.meta?.plan) ? raw.meta.plan.map((p) => ({ ...p, name: String(p.name), file: String(p.file ?? ''), total: nn(p.total), setup: nn(p.setup), role: String(p.role ?? '') })) : [];
+  const everyPlan = Array.isArray(raw.meta?.plan) ? raw.meta.plan.map((p) => ({ ...p, name: String(p.name), file: String(p.file ?? ''), total: nn(p.total), setup: nn(p.setup), role: String(p.role ?? '') })) : [];
+  const plan = everyPlan, apis = everyApi;               // (narrowed to the selected group below, after the numbering)
   const planBy = new Map(plan.map((p) => [p.name, p]));
   const prefix = commonPrefix([...new Map([...plan, ...apis].map((x) => [x.name, x])).values()]);
   let step = 0;
@@ -1167,17 +1199,37 @@ function prepare(raw) {
     const sum = (l) => l.reduce((s, t) => s + nn(t.durationMs), 0);
     a._dur = { all: a.durationMs != null ? nn(a.durationMs) : sum(a._sc.all), positive: sum(a._sc.positive), negative: sum(a._sc.negative) };
   });
-  const flat = (k) => apis.flatMap((a) => a._sc[k]);
-  const byName = new Map(apis.map((a) => [a.name, a]));
+  // The group tab (Reporting Entity APIs / Template Entity APIs): an API belongs to the group whose tag it carries. The plan of a run started by an older
+  // engine has no tags: the API's own results, or the APIs list, say which tags it has.
+  // Which group an API belongs to is a property of the API as it is NOW (the tags of its definition), not of the day the run was made: a run saved before
+  // the group tags existed still lands in the right tab. The tags the run itself saved (plan or results) are added for APIs that no longer exist.
+  const tagsOf = (x) => [...new Set([...(x.tags ?? []), ...(everyApi.find((a) => a.name === x.name)?.tags ?? []), ...(A.list?.find((a) => a.name === x.name)?.tags ?? [])])];
+  const inSel = (x) => S.group === 'all' || tagsOf(x).includes(S.group);
+  const startedBy = new Map(everyApi.map((a) => [a.name, a]));
+  const known = new Map(everyPlan.map((p) => [p.name, p]));
+  everyApi.forEach((a) => known.set(a.name, a));
+  const groupCounts = { all: known.size };
+  for (const g of A.groups) groupCounts[g.tag] = [...known.values()].filter((x) => tagsOf(x).includes(g.tag)).length;
+  const shown = everyApi.filter(inSel), shownPlan = everyPlan.filter(inSel);
+  const flat = (k) => shown.flatMap((a) => a._sc[k]);
+  const byName = new Map(shown.map((a) => [a.name, a]));
   const status = raw.meta?.status ?? 'finished';          // running | finished | stopped | aborted | interrupted (old runs: finished)
   const all = flat('all');
   return {
-    raw, apis, prefix, byName, plan, planBy, status, running: status === 'running', pending: plan.filter((p) => !byName.has(p.name)),
+    raw, apis: shown, allApis: everyApi, prefix, byName, plan: shownPlan, planBy, status, running: status === 'running', group: S.group, groupCounts,
+    pending: shownPlan.filter((p) => !startedBy.has(p.name)), pendingAll: everyPlan.filter((p) => !startedBy.has(p.name)),
     tl: { all: tally(all), positive: tally(flat('positive')), negative: tally(flat('negative')) },
     setupCount: all.filter((t) => t._setup).length,
-    setupErrors: apis.filter((a) => a.setupError).length,
+    setupErrors: shown.filter((a) => a.setupError).length,
   };
 }
+/** Pull a loaded run into line with the selected group tab (the group can be changed from the APIs view or by a link). */
+function syncGroup() {
+  if (!D || D.group === S.group) return;
+  D = prepare(D.raw);
+  if (S.api && !D.byName.has(S.api)) S.api = S.test = null;
+}
+const pendStep = (p) => (D._flowTotal ?? D.apis.length) + D.pendingAll.indexOf(p) + 1;   // the run step a waiting API will get (counted over all groups)
 
 /* =====================================================================================================
    filtering + models
@@ -1191,8 +1243,11 @@ const isFiltering = () => Boolean(qOf()) || S.st !== 'all' || S.cause != null;
 
 function ovModel() {
   const q = qOf(), filtering = isFiltering();
-  const nodes = D.apis.filter((a) => a._sc[S.scn].length || (a.setupError && S.scn !== 'negative') || isActiveApi(a));
-  nodes.forEach((a, i) => { a._flow = i + 1; });
+  const shows = (a) => a._sc[S.scn].length || (a.setupError && S.scn !== 'negative') || isActiveApi(a);
+  let step = 0;
+  D.allApis.forEach((a) => { if (shows(a)) a._flow = ++step; });   // the step number is the place in the WHOLE run order, whatever the group tab
+  D._flowTotal = step;
+  const nodes = D.apis.filter(shows);
   let rows = nodes.map((a) => {
     const sc = a._sc[S.scn], t = a._tl[S.scn];
     const apiHit = Boolean(q) && a._hay.includes(q);
@@ -1253,11 +1308,13 @@ function writeHash(push) {
   const p = new URLSearchParams();
   if (S.top === 'apis') {
     p.set('tab', 'apis');
+    if (A.group !== 'all') p.set('g', A.group);
     if (A.sel) p.set('api', A.sel);
     if (A.q) p.set('q', A.q);
     if (A.filter !== 'all') p.set('f', A.filter);
   } else {
     if (S.runId) p.set('run', S.runId);
+    if (S.group !== 'all') p.set('g', S.group);
     if (S.scn !== defScn()) p.set('scn', S.scn);
     if (S.st !== 'all') p.set('st', S.st);
     if (S.q) p.set('q', S.q);
@@ -1277,7 +1334,7 @@ async function applyHash() {
   applied = location.hash;
   const h = readHash();
   if (h.tab === 'apis' && can.apis && !EXPORT) {
-    A.sel = h.api || null; A.q = h.q || ''; A.filter = h.f || 'all';
+    A.sel = h.api || null; A.q = h.q || ''; A.filter = h.f || 'all'; A.group = h.g || 'all';
     $('#apiQ') && ($('#apiQ').value = A.q);
     S.top = 'apis'; showTop(); ensureApis(); renderApis();
     return;
@@ -1288,6 +1345,7 @@ async function applyHash() {
   S.st = ST_FILTERS.includes(h.st) ? h.st : 'all';
   S.q = h.q || '';
   S.cause = h.cause ?? null;
+  S.group = h.g || 'all';
   S.feed = h.feed === '1';
   S.feedAuto = !Object.keys(h).some((k) => k !== 'run');       // a bare #run=... (or no hash) means "just show me the run": a running run opens on its responses
   $('#q').value = S.q; $('#searchField').classList.toggle('has-text', Boolean(S.q));
@@ -1375,7 +1433,7 @@ function selectRun(id) {
 /* =====================================================================================================
    rendering: navigation, run list, run header, live bar, controls
    ===================================================================================================== */
-function renderAll() { renderNav(); renderRail(); renderRunHead(); renderLive(); renderControls(); renderStage(); writeHash(false); }
+function renderAll() { syncGroup(); renderNav(); renderRail(); renderRunHead(); renderLive(); renderControls(); renderStage(); writeHash(false); }
 
 /** Top bar: the two tabs and the New run button (its state depends on what the server allows and on whether a run executes). */
 function renderNav() {
@@ -1557,7 +1615,25 @@ function renderRunHead() {
   }
 }
 
+/** The group tabs above the run: All APIs + one per group; each counts the APIs of THIS run (the waiting ones included). */
+function renderRunGroups() {
+  const el = $('#runGroups');
+  if (!el) return;
+  if (S.group !== 'all' && !groupOf(S.group) && A.groups.length) { S.group = 'all'; syncGroup(); }   // a link to a group that does not exist (any more)
+  el.hidden = !D || EXPORT || !A.groups.length;
+  if (el.hidden) return;
+  const n = D.groupCounts;
+  const tab = (key, label, c) => `<button class="gtab${S.group === key ? ' on' : ''}${c ? '' : ' blank'}" role="tab" aria-selected="${S.group === key}" data-rgroup="${esc(key)}" title="${c ? '' : 'No API of this group in this run'}">${esc(label)}<span class="cnt">${c}</span></button>`;
+  setHtml(el, tab('all', 'All APIs', n.all) + A.groups.map((g) => tab(g.tag, g.name, n[g.tag] ?? 0)).join(''));
+}
+function setGroup(tag) {
+  if (S.group === tag) return;
+  S.group = tag; S.cause = null;
+  syncGroup();                                      // the run data is rebuilt for this group: cards, counts, ring and tiles follow it
+  renderAll();
+}
 function renderControls() {
+  renderRunGroups();
   const ctl = $('#controls');
   if (!D) { ctl.hidden = true; return; }
   ctl.hidden = false;
@@ -1738,35 +1814,40 @@ function ringSvg(segs, total, label) {
 function heroHtml(c, errs) {
   const run = entryOf(S.runId), meta = D.raw.meta, scnLbl = SCN_LABEL[S.scn];
   const ran = c.total, executed = ran - c.skipped, rate = executed > 0 ? c.passed / executed : null;
-  const liveDone = D.running ? S.live?.progress?.done ?? 0 : 0;
+  const wholeRun = S.group === 'all';                    // the live counters of the server are for the whole run: a group tab counts only its own APIs
+  const liveDone = D.running && wholeRun ? S.live?.progress?.done ?? 0 : 0;
   const doneAll = Math.max(D.tl.all.total, liveDone);
-  const planned = Math.max(D.plan.reduce((n, p) => n + p.total, 0), D.running ? S.live?.progress?.total ?? 0 : 0, doneAll);
-  const pending = D.running ? Math.max(0, planned - doneAll) : 0;
+  const planned = Math.max(D.plan.reduce((n, p) => n + p.total, 0), D.running && wholeRun ? S.live?.progress?.total ?? 0 : 0, doneAll);
+  // The summary follows the selected tab (Positive / Negative / All), also while the run executes: the planned tests of that scenario come from the
+  // plan (positive / negative counts per API); a run saved without them falls back to the whole run. The live bar above always shows the whole run.
+  const scnPlan = S.scn === 'all' ? null : D.plan.reduce((n, p) => (n == null || p[S.scn] == null ? null : n + nn(p[S.scn])), 0);
+  const scnPlanned = S.scn === 'all' || scnPlan == null ? planned : Math.max(scnPlan, c.total);
+  const scnDone = S.scn === 'all' ? doneAll : c.total;
+  const pending = D.running ? Math.max(0, scnPlanned - scnDone) : 0;
   const pct = (n) => (ran ? `${Math.round((n / ran) * 1000) / 10}% of ${D.running ? 'finished tests' : 'tests'}` : '—');
   const pctOf = (r) => (r == null ? '—' : `${Math.round(r * 1000) / 10}`);
   const rateTxt = pctOf(rate);
   const failedOnly = c.failed;
-  // While the run executes the ring is its PROGRESS (the whole run, whatever tab is selected): it fills as tests finish and the number in the
-  // middle counts up from 0 %. "Passing so far" is the pass rate of what has finished. When the run is over the ring shows the final pass rate.
-  const all = D.tl.all, allErrs = all.error + D.setupErrors, allExec = all.total - all.skipped, allRate = allExec > 0 ? all.passed / allExec : null;
-  const progress = D.running ? (planned > 0 ? Math.min(1, doneAll / planned) : 0) : null;
+  // While the run executes the ring is the PROGRESS of the selected tab's tests: it fills as they finish and the number in the middle counts up
+  // from 0 %. "Passing so far" is the pass rate of what has finished in that tab. When the run is over the ring shows the final pass rate.
+  const progress = D.running ? (scnPlanned > 0 ? Math.min(1, scnDone / scnPlanned) : 0) : null;
   const paused = D.running && S.live?.status === 'paused';
   const ring = D.running
     ? ringSvg([
-      { n: all.passed, cls: 'pass', label: 'Passed' }, { n: all.failed, cls: 'fail', label: 'Failed' }, { n: allErrs, cls: 'err', label: 'Errors' }, { n: all.skipped, cls: 'skip', label: 'Skipped' },
-    ], planned, `${paused ? 'Paused' : 'Running'}: ${Math.round(progress * 100)} percent of the tests are finished (${doneAll} of ${planned}); ${pctOf(allRate)} percent of them pass`)
+      { n: c.passed, cls: 'pass', label: 'Passed' }, { n: failedOnly, cls: 'fail', label: 'Failed' }, { n: errs, cls: 'err', label: 'Errors' }, { n: c.skipped, cls: 'skip', label: 'Skipped' },
+    ], scnPlanned, `${paused ? 'Paused' : 'Running'}: ${Math.round(progress * 100)} percent of the ${scnLbl.toLowerCase()} tests are finished (${scnDone} of ${scnPlanned}); ${pctOf(rate)} percent of them pass`)
     : ringSvg([
       { n: c.passed, cls: 'pass', label: 'Passed' }, { n: failedOnly, cls: 'fail', label: 'Failed' }, { n: errs, cls: 'err', label: 'Errors' }, { n: c.skipped, cls: 'skip', label: 'Skipped' },
     ], ran, `Pass rate ${rate == null ? 'not available' : `${rateTxt} percent`}: ${c.passed} passed, ${failedOnly} failed, ${errs} errors, ${c.skipped} skipped`);
   const ringNum = D.running ? String(Math.round(progress * 100)) : rateTxt;
   const ringLbl = D.running ? (paused ? 'paused' : 'complete') : 'pass rate';
   const ringCap = D.running
-    ? `${allRate == null ? 'no result yet' : `${pctOf(allRate)}% passing so far`} · ${plural(pending, 'test')} to go`
+    ? `${S.scn === 'all' ? '' : `${esc(scnLbl)} · `}${rate == null ? 'no result yet' : `${pctOf(rate)}% passing so far`} · ${plural(pending, 'test')} to go`
     : esc(scnLbl);
   const tile = (cls, label, value, sub, attrs = '', tag = 'button') => `<${tag} class="tile ${cls}" ${attrs}><span class="t-l"><i class="sw"></i>${label}</span><b class="t-v">${value}</b><span class="t-s">${sub}</span></${tag}>`;
   const started = run?.startedAt ?? meta?.startedAt, dur = run?.durationMs ?? meta?.durationMs;
   const tiles = [
-    tile('total', D.running ? 'Finished' : 'Total', D.running ? `${fmtNum(S.scn === 'all' ? Math.max(c.total, doneAll) : c.total)}<small> / ${fmtNum(planned)}</small>` : fmtNum(c.total), D.running ? `${esc(scnLbl)} · ${plural(pending, 'test')} to go` : esc(scnLbl), 'data-st="all" title="Show every status"'),
+    tile('total', D.running ? 'Finished' : 'Total', D.running ? `${fmtNum(scnDone)}<small> / ${fmtNum(scnPlanned)}</small>` : fmtNum(c.total), D.running ? `${esc(scnLbl)} · ${plural(pending, 'test')} to go` : esc(scnLbl), 'data-st="all" title="Show every status"'),
     tile('pass', 'Passed', fmtNum(c.passed), pct(c.passed), 'data-st="passed" title="Filter: passed"'),
     tile(`fail${failedOnly ? ' hot' : ''}`, 'Failed', fmtNum(failedOnly), pct(failedOnly), 'data-st="failed" title="Filter: failed"'),
     tile(`err${errs ? ' hot' : ''}`, 'Errors', fmtNum(errs), errs ? 'request or setup could not complete' : 'none', 'data-st="failed" title="Errors count as failing: they are shown with the failed tests"'),
@@ -1775,11 +1856,12 @@ function heroHtml(c, errs) {
     tile('time', 'Duration', D.running ? `<span data-live-el="${esc(started)}"></span>` : esc(fmtDur(dur) || '—'), D.running ? 'elapsed' : 'wall-clock time', '', 'div'),
   ].join('');
   const nodes = D.apis.filter((a) => a._sc.positive.length || isActiveApi(a));
-  const pipe = S.scn === 'positive' && nodes.length + D.pending.length > 1
+  const waiting = waitingApis();
+  const pipe = S.scn === 'positive' && nodes.length + waiting.length > 1
     ? `<div class="pipe" aria-label="Flow health, one segment per API in execution order"><span class="lbl">Flow</span>${nodes.map((a, i) => {
       const t = a._tl.positive, bad = t.failed + t.error + (a.setupError ? 1 : 0), act = D.running && isActiveApi(a);
       return `<button class="pseg ${bad ? 'bad' : act ? 'run' : t.passed === t.total ? 'good' : ''}" data-open="${esc(a.name)}" title="Step ${i + 1}: ${esc(a.name)}${bad ? ` — ${bad} failing` : act ? ' — running' : ''}" aria-label="Step ${i + 1}: ${esc(a._short)}"></button>`;
-    }).join('')}${D.pending.map((p, i) => `<span class="pseg wait" title="Step ${nodes.length + i + 1}: ${esc(p.name)} — ${D.running ? 'waiting' : 'not run'}"></span>`).join('')}</div>` : '';
+    }).join('')}${waiting.map((p) => `<span class="pseg wait" title="Step ${pendStep(p)}:${esc(p.name)} — ${D.running ? 'waiting' : 'not run'}"></span>`).join('')}</div>` : '';
   return `<section class="hero" aria-label="Run summary">
     <div class="hero-ring"><div class="ring-wrap">${ring}<div class="ring-mid"><b>${ringNum}${ringNum === '—' ? '' : '<small>%</small>'}</b><span>${ringLbl}</span></div></div>
       <div class="ring-cap">${ringCap}</div></div>
@@ -1801,11 +1883,19 @@ function refreshHero() {
 }
 
 function renderOverview(el) {
+  const grp = groupOf(S.group);
+  if (grp && !D.apis.length && !D.pending.length) {      // a group tab with no API in this run
+    const exists = A.list?.some((a) => a.tags.includes(grp.tag));
+    el.innerHTML = `<div class="ov fade"><div class="ov-body">${exists
+      ? `<div class="gempty"><div class="art">${ic('layers', 26)}</div><h3>No ${esc(grp.name)} in this run</h3><p>This run did not include any API of this group. Pick another tab, or start a run that selects them.</p></div>`
+      : emptyGroupHtml(grp)}</div></div>`;
+    return;
+  }
   const { nodes, rows } = ovModel();
   const c = D.tl[S.scn], errs = c.error + (S.scn !== 'negative' ? D.setupErrors : 0);
   const ff = firstFailure(nodes);
   const filtering = isFiltering();
-  const pend = filtering ? [] : D.pending;
+  const pend = filtering ? [] : waitingApis();
   const progressBanner = `<div class="banner live"><span class="spin"></span><span>Run in progress — ${nodes.length} of ${D.plan.length || nodes.length} APIs started${S.scn === 'positive' ? ', no failure so far' : ''}. Results appear here as each test finishes.</span></div>`;
   const endWord = D.status === 'stopped' ? 'stopped by the user' : D.status === 'aborted' ? 'aborted' : 'interrupted';
   let banner = '';
@@ -1828,7 +1918,7 @@ function renderOverview(el) {
   const ctl = `<div class="ov-ctl"><label class="select"><select id="sort" aria-label="Sort APIs">${[['flow', 'Flow order'], ['failures', 'Failures first'], ['slowest', 'Slowest first']].map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>${ic('down', 14)}</label>
     <div class="seg sm" role="group" aria-label="Layout">${[['cards', 'grid', 'Cards'], ['list', 'list', 'List']].map(([k, i, l]) => `<button data-view="${k}" class="${S.view === k ? 'on' : ''}" aria-pressed="${S.view === k}" title="${l} layout" aria-label="${l} layout">${ic(i, 15)}</button>`).join('')}</div></div>`;
   const body = rows.length || pend.length
-    ? (S.view === 'list' ? listView(rows, pend, nodes.length) : `<div class="grid">${rows.map(cardHtml).join('')}${pend.map((p, i) => pendingCard(p, nodes.length + i + 1)).join('')}</div>`)
+    ? (S.view === 'list' ? listView(rows, pend, nodes.length) : `<div class="grid">${rows.map(cardHtml).join('')}${pend.map((p) => pendingCard(p, pendStep(p))).join('')}</div>`)
     : `<div class="empty"><div class="art">${ic('search', 26)}</div><h3>No APIs match</h3><p>${filtering ? 'Nothing matches the current search or filters.' : D.running ? 'The first test is still running…' : 'This scenario has no tests in the run.'}</p>${filtering ? '<button class="btn" data-clear>Clear filters</button>' : ''}</div>`;
   el.innerHTML = `<div class="ov fade"><div class="ov-body" id="ovBody">
     ${heroHtml(c, errs)}
@@ -1840,9 +1930,19 @@ function renderOverview(el) {
 }
 
 const apiTitle = (a) => `${a.name}\n${a.file}${a.order != null ? ` · order ${a.order}` : ''}${a.description ? `\n${a.description}` : ''}`;
+/** The selected tab's numbers for one API while the run executes: its finished tests of that scenario and how many tests the plan holds for it
+ *  (a run saved without the positive / negative counts of the plan falls back to the API's total). */
+function apiProgress(a) {
+  const c = a._tl[S.scn], p = D.planBy.get(a.name);
+  const planned = S.scn === 'all' || p?.[S.scn] == null ? a._planTotal : nn(p[S.scn]);
+  return { c, planned: Math.max(planned, c.total) };
+}
+/** The APIs that are planned but have not started yet and have tests in the selected tab (a "waiting" card in Positive for an API that has only negative tests would be wrong). */
+const waitingApis = () => D.pending.filter((p) => S.scn === 'all' || p[S.scn] == null || nn(p[S.scn]) > 0);
 function cardHtml(r) {
   const { a, sc, t, hits, fail } = r;
   const liveNow = D.running && isActiveApi(a);
+  const lp = liveNow ? apiProgress(a) : null;
   const cls = fail ? 'bad' : liveNow ? '' : t.passed || !t.total ? 'good' : '';
   const failing = sc.filter(isBad), first = failing[0], causes = new Set(failing.map((x) => x.issue).filter(Boolean));
   const setup = a.setupError && S.scn !== 'negative';
@@ -1860,9 +1960,9 @@ function cardHtml(r) {
     !D.running && D.status !== 'finished' && a._planTotal > a.tests.length ? `<span class="chip" title="The run stopped before these tests started">${a._planTotal - a.tests.length} not run</span>` : '',
     filtering ? `<span class="chip acc">${plural(hits.length, 'match').replace('matchs', 'matches')}</span>` : '',
   ].join('');
-  const barCounts = liveNow ? { ...a._tl.all, failed: a._tl.all.failed + a._tl.all.error, total: a._planTotal } : { total: t.total, passed: t.passed, failed: t.failed + t.error, skipped: t.skipped };
+  const barCounts = liveNow ? { ...lp.c, failed: lp.c.failed + lp.c.error, total: lp.planned } : { total: t.total, passed: t.passed, failed: t.failed + t.error, skipped: t.skipped };
   const foot = liveNow
-    ? `<span class="cnt"><b>${a.tests.length}</b>/${a._planTotal} tests</span><span class="chip acc"><i class="pdot"></i>${S.live?.status === 'paused' ? 'paused' : 'running'}</span>`
+    ? `<span class="cnt"><b>${lp.c.total}</b>/${lp.planned} tests</span><span class="chip acc"><i class="pdot"></i>${S.live?.status === 'paused' ? 'paused' : 'running'}</span>`
     : `<span class="cnt"><b>${t.passed}</b>/${t.total} passed</span>`;
   return `<button class="acard ${cls}${liveNow ? ' live' : ''}" data-open="${esc(a.name)}" title="${esc(apiTitle(a))}">
     <span class="ac-top">${badge}<span class="ac-name">${esc(a._short)}</span><span class="ac-dur">${esc(fmtDur(r.dur))}</span></span>
@@ -1871,13 +1971,13 @@ function cardHtml(r) {
 }
 function listView(rows, pend = [], base = 0) {
   return `<div class="ltable"><div class="lhead"><span>${S.scn === 'positive' ? 'Step' : ''}</span><span>API</span><span>Progress</span><span class="r">Passed</span><span class="r">Status</span><span class="r">Time</span></div>${rows.map((r) => {
-    const { a, t, fail } = r, liveNow = D.running && isActiveApi(a);
-    const bc = liveNow ? { ...a._tl.all, failed: a._tl.all.failed + a._tl.all.error, total: a._planTotal } : { total: t.total, passed: t.passed, failed: t.failed + t.error, skipped: t.skipped };
+    const { a, t, fail } = r, liveNow = D.running && isActiveApi(a), lp = liveNow ? apiProgress(a) : null;
+    const bc = liveNow ? { ...lp.c, failed: lp.c.failed + lp.c.error, total: lp.planned } : { total: t.total, passed: t.passed, failed: t.failed + t.error, skipped: t.skipped };
     return `<button class="lrow${fail ? ' bad' : ''}${liveNow ? ' live' : ''}" data-open="${esc(a.name)}" title="${esc(apiTitle(a))}">
       ${S.scn === 'positive' ? `<span class="stepb">${a._flow}</span>` : `<span class="stepb file">${ic('file', 12)}</span>`}
       <span class="nm"><b>${esc(a._short)}</b><small>${esc(a.file)}</small></span>${barHtml(bc, `${t.passed} passed, ${t.failed + t.error} failed, ${t.skipped} skipped`)}
-      <span class="num r">${liveNow ? `${a.tests.length}/${a._planTotal}` : `${t.passed}/${t.total}`}</span><span class="chips">${roleChip(a)}${liveNow ? '<span class="chip acc"><i class="pdot"></i>running</span>' : ''}${fail ? `<span class="chip bad">${fail} failing</span>` : ''}${!fail && !liveNow && !a._role ? '<span class="faint">—</span>' : ''}</span><span class="num r">${esc(fmtDur(r.dur))}</span></button>`;
-  }).join('')}${pend.map((p, i) => pendingRow(p, base + i + 1)).join('')}</div>`;
+      <span class="num r">${liveNow ? `${lp.c.total}/${lp.planned}` : `${t.passed}/${t.total}`}</span><span class="chips">${roleChip(a)}${liveNow ? '<span class="chip acc"><i class="pdot"></i>running</span>' : ''}${fail ? `<span class="chip bad">${fail} failing</span>` : ''}${!fail && !liveNow && !a._role ? '<span class="faint">—</span>' : ''}</span><span class="num r">${esc(fmtDur(r.dur))}</span></button>`;
+  }).join('')}${pend.map((p) => pendingRow(p, pendStep(p))).join('')}</div>`;
 }
 const shortName = (name) => (D?.prefix && name.startsWith(D.prefix) && name.length > D.prefix.length ? name.slice(D.prefix.length) : name);
 function pendingCard(p, n) {
@@ -1930,8 +2030,10 @@ const setupChip = '<span class="chip setup sm" title="Setup step: it ran only be
 /** The test being executed right now (spinner) and a dimmed row for the tests that have not started yet, below the finished ones of the API that is running. */
 function liveRowsHtml(a) {
   if (!D.running || !isActiveApi(a) || qOf() || S.st !== 'all' || S.cause != null) return '';
-  const cur = S.live?.current, running = Boolean(cur?.test && cur.api === a.name);
-  const pending = a._planTotal - a.tests.length - (running ? 1 : 0);
+  // only the tests of the selected tab: the running test shows in its own tab (and in All), the pending count is the plan of that tab minus what finished
+  const cur = S.live?.current, running = Boolean(cur?.test && cur.api === a.name && (S.scn === 'all' || !cur.scenario || cur.scenario === S.scn));
+  const lp = apiProgress(a);
+  const pending = lp.planned - lp.c.total - (running ? 1 : 0);
   return `${running ? `<div class="trow running" title="${esc(cur.test)}"><span class="sico"><span class="spin"></span></span><span class="tmain"><span class="tname">${esc(cur.test)}</span><span class="tsub"><span class="tpath">running now…</span></span></span><span class="tright"><span class="tdur" data-live-el="${esc(cur.startedAt)}"></span></span></div>` : ''}`
     + `${pending > 0 ? `<div class="trow pendingrow"><span class="sico">${ic('minus', 13)}</span><span class="tmain"><span class="tname">${plural(pending, 'more test')} pending</span><span class="tsub"><span class="tpath">not started yet</span></span></span><span class="tright"></span></div>` : ''}`;
 }
@@ -2843,14 +2945,36 @@ async function ensureApis(force) {
   A.loading = true;
   if (!A.list) A.err = null;
   renderApis();
-  try { A.list = prepareApis(await callOk('GET', '/api/apis')); A.err = null; A.at = Date.now(); }
+  try {
+    // the groups are optional: an older server (or a config without groups) answers nothing and the tab strip simply is not shown
+    const [list, groups] = await Promise.all([callOk('GET', '/api/apis'), callOk('GET', '/api/groups').catch(() => [])]);
+    A.list = prepareApis(list); A.groups = Array.isArray(groups) ? groups : []; A.err = null; A.at = Date.now(); A.sampleFor = null;   // the samples come from the newest runs: ask again
+    if (D) { D = prepare(D.raw); if (S.api && !D.byName.has(S.api)) S.api = S.test = null; }     // the counts of the group tabs of the run need the groups
+    if (S.top === 'runs' && D) { renderControls(); renderStage(); }
+  }
   catch (e) { A.err = e.message || String(e); }
   A.loading = false;
   renderApis(); renderNav();
 }
+/* The tabs of the APIs view: "All APIs" (the default) and one tab per group of config.groups. An API belongs to the group whose tag it carries;
+   its step number is its place in the whole run order, so the steps of a group continue where the previous group ended. */
+const groupOf = (tag) => A.groups.find((g) => g.tag === tag) ?? null;
+const inGroup = (a, tag = A.group) => tag === 'all' || a.tags.includes(tag);
+const groupApis = () => (A.list ?? []).filter((a) => inGroup(a));
+function renderGroups() {
+  const el = $('#apiGroups');
+  if (A.group !== 'all' && !groupOf(A.group) && A.groups.length) A.group = 'all';   // a link to a group that does not exist (any more)
+  el.hidden = !A.list || !A.groups.length;
+  if (el.hidden) return;
+  const tab = (key, label, n) => `<button class="gtab${A.group === key ? ' on' : ''}${n ? '' : ' blank'}" role="tab" aria-selected="${A.group === key}" data-agroup="${esc(key)}" title="${n ? '' : 'No API in this group yet'}">${esc(label)}<span class="cnt">${n}</span></button>`;
+  setHtml(el, tab('all', 'All APIs', A.list.length) + A.groups.map((g) => tab(g.tag, g.name, A.list.filter((a) => inGroup(a, g.tag)).length)).join(''));
+}
+/** A group without APIs: a blank tab that says what to do and which run step its first API will get. */
+const emptyGroupHtml = (g) => `<div class="gempty fade"><div class="art">${ic('layers', 26)}</div><h3>No ${esc(g.name)} yet</h3><p>This tab is ready and still blank. Send the first API of this group: it appears here with its tests and results as soon as its file carries the tag <code>${esc(g.tag)}</code>.</p><span class="next">${ic('play', 13)}Next run step: ${(A.list?.length ?? D?.allApis.length ?? 0) + 1}</span></div>`;
 function apiFiltered() {
   const q = A.q.trim().toLowerCase();
   return (A.list ?? []).filter((a) => {
+    if (!inGroup(a)) return false;
     if (q && !a._hay.includes(q)) return false;
     if (A.filter === 'issues') return a.counts.withIssue > 0;
     if (A.filter === 'skipped') return a.counts.skipped > 0;
@@ -2862,6 +2986,7 @@ function apiFiltered() {
 function renderApis() {
   if (S.top !== 'apis') return;
   const strip = $('#apisStrip'), rows = $('#apiList'), det = $('#apiDetail'), chips = $('#apiChips');
+  renderGroups();
   $('#apiTools').hidden = !A.list?.length;
   if (!A.list) {
     strip.hidden = true; chips.innerHTML = '';
@@ -2879,20 +3004,31 @@ function renderApis() {
     det.innerHTML = emptyState('layers', 'No APIs defined yet', 'Each API is one JSON file in the apis folder. Add one and it shows up here with its tests.', '<code>apis/&lt;name&gt;.json</code>');
     return;
   }
+  const base = groupApis();                                  // the APIs of the selected tab (All APIs = every API)
+  if (!base.length) {                                        // a blank group: nothing to list yet
+    const g = groupOf(A.group);
+    $('#apiTools').hidden = true; strip.hidden = true;
+    setHtml(chips, '');                                      // setHtml, not innerHTML: it remembers what it wrote, so the list comes back when the group changes
+    setHtml(rows, '<div class="empty sm"><p>No API in this group yet.</p></div>');
+    det._key = null; det.innerHTML = g ? emptyGroupHtml(g) : '';
+    return;
+  }
+  $('#apiTools').hidden = false;
   // selection: the one named by the link, else the first API of the list
   const shown = apiFiltered();
-  if (!curApiDef()) A.sel = (shown[0] ?? A.list[0]).file;
+  const curDef = curApiDef();
+  if (!curDef || !inGroup(curDef)) A.sel = (shown[0] ?? base[0]).file;
   // header strip
-  const sum = (k) => A.list.reduce((n, a) => n + nn(a.counts[k]), 0);
-  const tot = sum('total'), pos = sum('positive'), neg = sum('negative'), bad = A.list.filter((a) => !a.valid).length;
+  const sum = (k) => base.reduce((n, a) => n + nn(a.counts[k]), 0);
+  const tot = sum('total'), pos = sum('positive'), neg = sum('negative'), bad = base.filter((a) => !a.valid).length;
   strip.hidden = false;
-  setHtml(strip, `<div class="astat"><span class="al-l">APIs</span><b>${A.list.length}</b>${bad ? `<span class="chip bad">${bad} invalid</span>` : '<span class="al-s">in the suite</span>'}</div>
+  setHtml(strip, `<div class="astat"><span class="al-l">APIs</span><b>${base.length}</b>${bad ? `<span class="chip bad">${bad} invalid</span>` : '<span class="al-s">in the suite</span>'}</div>
     <div class="astat"><span class="al-l">Tests</span><b>${fmtNum(tot)}</b><span class="al-s">${sum('skipped') ? `${sum('skipped')} skipped` : 'none skipped'}</span></div>
     <div class="astat wide"><span class="al-l">Positive vs negative</span><span class="split-nums"><b class="posn">${fmtNum(pos)}</b><i>/</i><b class="negn">${fmtNum(neg)}</b></span><span class="pnbar big" title="${pos} positive, ${neg} negative"><i class="pos" style="width:${tot ? (pos / tot) * 100 : 0}%"></i><i class="neg" style="width:${tot ? (neg / tot) * 100 : 0}%"></i></span></div>
     <div class="astat"><span class="al-l">With root cause</span><b>${sum('withIssue')}</b><span class="al-s">documented API defects</span></div>`);
   // filter chips + tag select
-  const tags = [...new Set(A.list.flatMap((a) => a.tags))].sort();
-  const n = { all: A.list.length, issues: A.list.filter((a) => a.counts.withIssue).length, skipped: A.list.filter((a) => a.counts.skipped).length };
+  const tags = [...new Set(base.flatMap((a) => a.tags))].sort();
+  const n = { all: base.length, issues: base.filter((a) => a.counts.withIssue).length, skipped: base.filter((a) => a.counts.skipped).length };
   const chip = (k, l, c) => `<button class="fchip${A.filter === k ? ' on' : ''}" data-afilter="${k}" aria-pressed="${A.filter === k}">${l}<span class="cnt">${c}</span></button>`;
   setHtml(chips, `${chip('all', 'All', n.all)}${chip('issues', 'With issues', n.issues)}${chip('skipped', 'Has skipped', n.skipped)}${tags.length ? `<label class="select sm"><select id="apiTag" aria-label="Filter by tag"><option value="">Tag: any</option>${tags.map((t) => `<option value="${esc(t)}"${A.filter === `tag:${t}` ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${ic('down', 13)}</label>` : ''}`);
   // list
@@ -2937,6 +3073,7 @@ function renderApiDetail() {
     ${!a.valid ? `<div class="note warn big">${ic('alert', 16)}<div><b>This definition is invalid.</b> It cannot be run until it is fixed.<ul>${a.errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div></div>` : ''}
     ${a.description ? `<div class="ad-desc${A.descOpen || !longDesc ? '' : ' clamp'}" id="adDesc">${esc(a.description)}</div>${longDesc ? `<button class="link ad-more" data-adesc>${A.descOpen ? 'Show less' : 'Show more'}</button>` : ''}` : ''}
     <div class="ctiles">${tile('tests', c.total)}${tile('positive', c.positive, 'pos')}${tile('negative', c.negative, 'neg')}${tile('skipped', c.skipped)}${tile('with root cause', c.withIssue, c.withIssue ? 'hot' : '')}</div>
+    <section class="scard" id="apiSample" aria-label="Sample request and response"></section>
     <section class="tcard" aria-label="Tests of this API">
       <div class="tc-tools">
         <div class="seg sm" role="group" aria-label="Scenario">${['all', 'positive', 'negative'].map((k) => `<button data-ascn="${k}" class="${A.tScn === k ? 'on' : ''}" aria-pressed="${A.tScn === k}">${cap(k)}</button>`).join('')}</div>
@@ -2948,6 +3085,7 @@ function renderApiDetail() {
       <div class="tc-scroll"><table class="atable"><thead><tr><th class="c-n">#</th><th>Test</th><th class="c-m">Method</th><th>Path</th><th class="c-s">Scenario</th><th class="c-e">Expect</th><th class="c-l">Last result</th><th class="c-f">Flags</th></tr></thead><tbody id="aTable"></tbody></table></div>
     </section></div>`;
   updateApiTests();
+  ensureSamples(a.file);
 }
 function apiTestsFiltered(a) {
   const q = A.tq.trim().toLowerCase();
@@ -2985,6 +3123,7 @@ function apiTestRow(a, t) {
       ${t.skip ? `<div class="note">${ic('minus', 15)}<span><b>Skipped:</b> ${esc(t.skip)}</span></div>` : ''}
       ${t.extracts?.length ? `<div class="xl"><span>Extracts</span>${t.extracts.map((v) => `<code>${esc(v)}</code>`).join('')}</div>` : ''}
       ${t.setsVars?.length ? `<div class="xl"><span>Sets</span>${t.setsVars.map((v) => `<code>${esc(v)}</code>`).join('')}</div>` : ''}
+      <div class="xl"><button class="btn sm" data-sample-test="${esc(t.name)}">${ic('code', 12)}Show sample request and response</button></div>
     </div></td></tr>` : '';
   return `<tr class="atr${open ? ' open' : ''}${t.skip ? ' skipped' : ''}${t.issue ? ' hasissue' : ''}" data-atest="${esc(key)}" tabindex="0" aria-expanded="${open}">
     <td class="c-n mono">${t.index}</td><td class="c-t"><span class="tn-name" title="${esc(`${t.name}${t.description ? `\n${t.description}` : ''}`)}">${esc(t.name)}</span></td>
@@ -2993,6 +3132,46 @@ function apiTestRow(a, t) {
     <td class="c-e">${exp ? `<span class="hpill ${httpCls(Number(exp))}">${esc(exp)}</span>` : '<span class="faint">—</span>'}</td>
     <td class="c-l">${last}</td><td class="c-f"><span class="flags">${flags}</span></td></tr>${x}`;
 }
+/* ---------- the sample request and response of the selected API: what a test really sent and received in the newest run that executed it ---------- */
+async function ensureSamples(file) {
+  if (EXPORT || !can.apis) return;
+  if (A.sampleFor === file && (A.samples || A.sampleLoad)) { renderSample(); return; }
+  A.sampleFor = file; A.samples = null; A.sampleErr = null; A.sampleLoad = true;
+  renderSample();
+  try {
+    const data = await callOk('GET', `/api/apis/${enc(file)}/samples`);
+    if (A.sampleFor !== file) return;
+    A.samples = data;
+  } catch (e) { if (A.sampleFor !== file) return; A.sampleErr = e.message || String(e); }
+  A.sampleLoad = false;
+  const list = A.samples?.samples ?? [];
+  if (!list.some((x) => x.test === A.sampleTest)) A.sampleTest = (list.find((x) => x.sample && x.scenario === 'positive') ?? list.find((x) => x.sample) ?? list[0])?.test ?? null;   // the first positive call with a real answer explains the API best
+  renderSample();
+}
+/** The request of the definition, for a test that no recent run has executed (the {{vars.x}} placeholders are filled in when it runs). */
+function sampleTemplatePane(a, cur) {
+  const d = cur.definition, q = d.query ? Object.entries(d.query) : [];
+  return `<div class="kvrow"><span class="mth m-${methodOf(d.method)}">${methodOf(d.method)}</span><span class="mono" style="word-break:break-all;font-size:12.5px">${esc(d.path)}${q.length ? `?${esc(q.map(([k, v]) => `${k}=${v}`).join('&'))}` : ''}</span></div>
+    ${headersBlock(d.headers, 'Request headers (set by this test)', false)}${d.body != null ? bodyBlock(d.body, 'Request body (template)', `${a.name}|${cur.test}|tpl`) : '<div class="empty-note">No request body</div>'}`;
+}
+function renderSample() {
+  const el = $('#apiSample'), a = curApiDef();
+  if (!el || !a || A.sampleFor !== a.file) return;
+  const head = (extra = '') => `<div class="sc-head"><h3>Sample request and response</h3>${extra}</div>`;
+  if (A.sampleLoad) { setHtml(el, head() + '<div class="sk" style="height:110px;margin-bottom:12px"></div>'); return; }
+  if (A.sampleErr) { setHtml(el, head() + `<div class="note warn" style="margin-bottom:12px">${ic('alert', 15)}<span>The samples could not be loaded: ${esc(A.sampleErr)} <button class="link" data-sample-retry>Try again</button></span></div>`); return; }
+  const list = A.samples?.samples ?? [];
+  if (!list.length) { setHtml(el, head() + '<div class="empty-note" style="margin-bottom:12px">This API has no tests, so there is nothing to show.</div>'); return; }
+  const cur = list.find((x) => x.test === A.sampleTest) ?? list[0], smp = cur.sample;
+  const opts = list.map((x) => `<option value="${esc(x.test)}"${x === cur ? ' selected' : ''}>${x.index}. ${esc(x.test.length > 100 ? `${x.test.slice(0, 99)}…` : x.test)}${x.sample ? '' : '   (not run yet)'}</option>`).join('');
+  let when = '';
+  try { when = smp?.at ? new Date(smp.at).toLocaleString() : ''; } catch { /* ignore */ }
+  const src = smp ? `from run “${esc(smp.runName)}”${when ? ` · ${esc(when)}` : ''}` : 'request template of the definition: no recent run has executed this test yet';
+  const pseudo = smp ? { name: cur.test, _a: { name: a.name }, _st: smp.status === 'passed' ? 'passed' : 'failed', _scn: cur.scenario, request: smp.request, response: smp.response, assertions: [] } : null;
+  const exp = apiExpect(cur.expectStatus);
+  setHtml(el, head(`<span class="tag ${cur.scenario === 'negative' ? 'negative' : 'positive'}">${cur.scenario === 'negative' ? 'NEG' : 'POS'}</span><span class="src">${src}</span><span class="spacer"></span><label class="select sm"><select id="sampleTest" aria-label="Choose the test whose sample is shown">${opts}</select>${ic('down', 13)}</label>`)
+    + `<div class="sgrid"><div><h4>Request</h4>${smp ? requestTab(pseudo) : sampleTemplatePane(a, cur)}</div><div><h4>Response</h4>${smp ? responseTab(pseudo) : `<div class="empty-note">No response to show yet${exp ? `: this test expects HTTP ${esc(exp)}` : ''}. Run this API and the real request and response appear here.</div>`}</div></div>`);
+}
 function toggleApiTest(key) {
   if (A.open.has(key)) A.open.delete(key); else A.open.add(key);
   const y = $('.tc-scroll')?.scrollTop;
@@ -3000,8 +3179,10 @@ function toggleApiTest(key) {
   if (y != null && $('.tc-scroll')) $('.tc-scroll').scrollTop = y;
 }
 function selectApiDef(file, push = true) {
-  if (!apiByFile(file)) return;
-  A.sel = file; A.open.clear(); A.descOpen = false; A.tq = ''; A.tScn = 'all'; A.onlyIssues = A.onlySkipped = false;
+  const def = apiByFile(file);
+  if (!def) return;
+  if (!inGroup(def)) A.group = 'all';                      // a link to an API of another group (e.g. "Runs after") shows it among all APIs
+  A.sampleFor = null; A.sampleTest = null; A.sel = file; A.open.clear(); A.descOpen = false; A.tq = ''; A.tScn = 'all'; A.onlyIssues = A.onlySkipped = false;
   $('#apiDetail')._key = null;
   renderApis(); writeHash(push);
   $(`#apiList [data-apisel="${CSS.escape(file)}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -3067,6 +3248,10 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-force]')) return void forceStop();
   // APIs tab
   if ((n = t.closest('[data-openrun]'))) return void openRunTest(n.dataset.openrun, n.dataset.oapi, n.dataset.otest, n.dataset.oscn);
+  if ((n = t.closest('[data-sample-test]'))) { A.sampleTest = n.dataset.sampleTest; renderSample(); return void $('#apiSample')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  if (t.closest('[data-sample-retry]')) { const f = A.sampleFor; A.sampleFor = null; return void ensureSamples(f); }
+  if ((n = t.closest('[data-rgroup]'))) return void setGroup(n.dataset.rgroup);
+  if ((n = t.closest('[data-agroup]'))) { if (A.group === n.dataset.agroup) return; A.group = n.dataset.agroup; A.filter = 'all'; A.sel = null; $('#apiDetail')._key = null; renderApis(); return void writeHash(true); }
   if ((n = t.closest('[data-apisel]'))) return void selectApiDef(n.dataset.apisel);
   if ((n = t.closest('[data-afilter]'))) { A.filter = A.filter === n.dataset.afilter ? 'all' : n.dataset.afilter; renderApis(); return void writeHash(false); }
   if ((n = t.closest('[data-apirun]'))) return void openComposer({ apis: [n.dataset.apirun] });
@@ -3133,6 +3318,7 @@ document.addEventListener('change', (e) => {
   else if (id === 'apiSwitch') { S.api = e.target.value; S.test = null; S.tab = null; S.detailOpen = true; renderControls(); renderStage(); writeHash(false); }
   else if (id === 'failOnly') { S.failOnly = e.target.checked; renderDetail(); }
   else if (id === 'cmpEnvSel') { C.env = e.target.value; C.confirm = ''; C.serr = null; cmpEnv(); cmpPreview(); }
+  else if (id === 'sampleTest') { A.sampleTest = e.target.value; renderSample(); }
   else if (id === 'apiTag') { A.filter = e.target.value ? `tag:${e.target.value}` : 'all'; renderApis(); writeHash(false); }
   else if (e.target.matches?.('[data-cmp-sel]')) cmpToggle(e.target.dataset.cmpSel, e.target.checked);
 });
@@ -3223,7 +3409,9 @@ async function init() {
   try { S.runs = await fetchRuns(); } catch (e) { S.runsErr = e.message || String(e); S.runs = []; }
   seenIds = new Set(S.runs.map((r) => r.id)); S.newRuns = 0;
   S.loading = false;
+  const apisLoaded = ensureApis();                         // the group tabs need the groups (and the API list): the run view redraws when they arrive
   await applyHash();
+  void apisLoaded;
 }
 document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = ic(el.dataset.icon, Number(el.dataset.size) || 17); });
 S.listW = Number(store.get('viewer.listW')) ? clamp(Number(store.get('viewer.listW')), 280, 900) : null;

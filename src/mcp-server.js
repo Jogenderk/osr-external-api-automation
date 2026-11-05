@@ -50,8 +50,8 @@ const testSchema = z.object({
   auth: z.any().optional().describe('Override API-level auth, or "none"'),
   expect: z.object({ status: z.union([z.number(), z.array(z.number())]) }).passthrough()
     .describe('{status, maxTimeMs?, headers?, body?: {"$.path": rule}, bodyContains?, bodyEmpty?, schema?}'),
-  extract: z.record(z.union([z.string(), z.object({ path: z.string(), pick: z.number().optional() })])).optional()
-    .describe('{var: "$.json.path" | "header:Name" | "status" | {path, pick}}; shared with every later test and API'),
+  extract: z.record(z.union([z.string(), z.object({ path: z.string(), pick: z.union([z.number(), z.literal('random')]).optional() })])).optional()
+    .describe('{var: "$.json.path" | "header:Name" | "status" | {path, pick}}; pick = list index or "random" (a random element of the list); shared with every later test and API'),
   setVars: z.record(z.any()).optional().describe('Globals generated once before the request'),
   poll: z.object({ until: z.record(z.any()) }).passthrough().optional().describe('GET only: repeat until the body rules in `until` hold'),
   scenario: z.enum(['positive', 'negative']).optional().describe('Inferred from expect.status when omitted'),

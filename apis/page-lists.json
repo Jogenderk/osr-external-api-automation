@@ -1,0 +1,3570 @@
+{
+  "name": "Statutory Reporting - Page Lists",
+  "description": "POST /statutory-reporting/v1/reporting-entities/{entityId}/financial-periods/{fpId}/non-transactional-data with entries {path | url, action: add | edit | delete, parameters: [{pageListItemId, pageListItemLabel}]} changes the items of a PAGE LIST (a repeatable section of the data collection); the sibling commands CreateRow / DeleteRow of the same endpoint (tables) are in \"Table Rows\". The flow uses the page list Disclosure > General > ShareCapital > RightsPreferencesRestrictions (path as in the Postman requests) and, for the request with two page lists, RedeemablePreferenceShares. ANSWER: [{command: \"Add\" | \"Edit\" | \"Delete\" (\"not set\" when a property is missing, \"update pagelist\" for an unknown action), result: [{status Success | Failed, commandParams: [{path}], commandResponse: {items: [{message}]}}]}] with messages \"Pagelist entry <id> added.\" / \"modified.\" / \"deleted.\", \"key <id> already exists\", \"Unable to find  element: <id> on PageList: <name>\" (two spaces), \"Key cannot be null or empty for field with label <label>\", \"Label cannot be null or empty for field with key <id>\", \"Unable to find matching path or URL\", \"Element type 'page list' failed with 'Action not supported ' from command 'update pagelist'.\". HTTP 200 when every item succeeded AND when every item failed; 207 when some succeeded and some failed. All items of one entry (same path) come back as ONE result with one message per item (the status of that result is Failed when any item failed); entries of different page lists are separate results; commands of the same name are grouped in one entry of the answer. SEVERAL ACTIONS IN ONE REQUEST: the entries are APPLIED in the order of the request (add 1,2,3 + edit 1 + delete 3 leaves 1 and 2; an edit sent before the add of the same id fails), but the answer lists the commands in a varying order (Delete, Add, Edit in the clean runs; Delete, Edit, Add when the add partly failed), so the tests find them by command name. THE DATA: GET v2 bulk/data with the path of the page list as filter returns the pagelist element (type List, description \"Path to perform operations over a PageList\", value = the name of the list) plus 4 elements per item (Description \"Share description\", RightsPreferencesRestriction, XBRLShareType, XBRLShareClass; path segment 5 = the item id; url /templates/<t>/pagelist/<new guid>/elements/<e>). A list without items holds the BLANK TEMPLATE item (path segment 5 = the list name, url without pagelist guid): the first add replaces it, deleting the last item brings it back. THE LABEL IS NOT PART OF THE DATA: no GET returned it (v1 and v2 bulk/data are identical, there is no pagelist endpoint), so an edit can only be checked through its response message and by the item staying in the data. RULES FOUND: ids are case sensitive, unique per list (labels are not), any text works (spaces, / ? # &, unicode, 300 characters; labels of 3000 characters), the action is not case sensitive, `url` (the commented property of the Postman request) works instead of `path`, the label is NOT checked by delete (a wrong or missing label still deletes), extra properties are ignored, X-Lonestar-Cmid is not needed. Errors: path unknown / not a page list / too short / too long / other case -> Failed \"Unable to find matching path or URL\"; missing or non-list path, missing/null action, missing/object parameters, an entry {}, a body that is not a list, an empty or unreadable body, numbers as id or label -> HTTP 500 NullReference (issue); [] and parameters [] -> 200 []; no token 401; unknown period/entity 401; malformed period id 500 with no body (issue); malformed entity id 400; GET 404. DEFECT: an id of only spaces is accepted although a blank one is rejected (the test keeps the strict expectation). The items live in the throw-away period of the suite and are deleted at the end of the flow. Globals used: {{vars.entityId}}, {{vars.financialPeriodId}}; extracted: plUrl (the url of the pagelist element).",
+  "tags": [
+    "statutory-reporting",
+    "reporting-entity-apis",
+    "dc-data",
+    "page-lists"
+  ],
+  "order": 165,
+  "dependsOn": [
+    "Statutory Reporting - Financial Periods"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "headers": {
+    "X-Lonestar-Cmid": "{{config.cmid}}"
+  },
+  "tests": [
+    {
+      "name": "Get DC data of the page list before any item is added: the pagelist element and the 4 elements of the blank template item",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 5
+          },
+          "$[?(@.type=='List')]": {
+            "length": 1
+          },
+          "$[?(@.type=='List')].value": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[?(@.type=='List')].path": {
+            "equals": [
+              [
+                "Disclosure",
+                "General",
+                "ShareCapital",
+                "RightsPreferencesRestrictions"
+              ]
+            ]
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "plUrl": {
+          "path": "$[?(@.type=='List')].url",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Add a page list item (the Postman request: path, action add, pageListItemId and pageListItemLabel)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 added."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the add: the blank template item is replaced by the item PageListId1 (4 elements)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 5
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ],
+            "length": 1
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit the page list item (the Postman request: action edit, a new pageListItemLabel)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1 Edited"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Edit",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 modified."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the edit: the item is still there (the label is not part of the DC data, no API returns it)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 5
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ],
+            "length": 1
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the page list item (the Postman request: action delete)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1 Edited"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 deleted."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the delete: the item is gone and the blank template item is back",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 5
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[*].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the page list item again fails with \"Unable to find element\" (HTTP 200, status Failed)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1 Edited"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find  element: PageListId1 on PageList: RightsPreferencesRestrictions"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add three items, edit the first and delete the third in ONE request: every command is answered (the order of the answers varies)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1"
+            },
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": "PageList Item label 2"
+            },
+            {
+              "pageListItemId": "PageListId3",
+              "pageListItemLabel": "PageList Item label 3"
+            }
+          ]
+        },
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "Edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1 Edited"
+            }
+          ]
+        },
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId3",
+              "pageListItemLabel": "PageList Item label 3"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 3
+          },
+          "$[*].command": {
+            "containsAll": [
+              "Add",
+              "Edit",
+              "Delete"
+            ],
+            "length": 3
+          },
+          "$[*].result[0].status": {
+            "equals": [
+              "Success",
+              "Success",
+              "Success"
+            ]
+          },
+          "$[?(@.command=='Add')].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 added.",
+              "Pagelist entry PageListId2 added.",
+              "Pagelist entry PageListId3 added."
+            ]
+          },
+          "$[?(@.command=='Edit')].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 modified."
+            ]
+          },
+          "$[?(@.command=='Delete')].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId3 deleted."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the combined request: PageListId1 and PageListId2 are there, PageListId3 (added, then deleted) is not",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 9
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "length": 2
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PageListId3"
+          }
+        }
+      }
+    },
+    {
+      "name": "Send the same combined request again: the add of the existing ids fails (207), the rest is applied",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1"
+            },
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": "PageList Item label 2"
+            },
+            {
+              "pageListItemId": "PageListId3",
+              "pageListItemLabel": "PageList Item label 3"
+            }
+          ]
+        },
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "Edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1 Edited"
+            }
+          ]
+        },
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId3",
+              "pageListItemLabel": "PageList Item label 3"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 3
+          },
+          "$[?(@.command=='Add')].result[0].status": {
+            "equals": [
+              "Failed"
+            ]
+          },
+          "$[?(@.command=='Add')].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "key PageListId1 already exists",
+              "key PageListId2 already exists",
+              "Pagelist entry PageListId3 added."
+            ]
+          },
+          "$[?(@.command=='Edit')].result[0].status": {
+            "equals": [
+              "Success"
+            ]
+          },
+          "$[?(@.command=='Delete')].result[0].status": {
+            "equals": [
+              "Success"
+            ]
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Get DC data after the repeated combined request: still PageListId1 and PageListId2 (PageListId3 was added and deleted again)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 9
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "length": 2
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PageListId3"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add two items in one entry: one result lists both messages",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId4",
+              "pageListItemLabel": "PageList Item label 4"
+            },
+            {
+              "pageListItemId": "PageListId5",
+              "pageListItemLabel": "PageList Item label 5"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId4 added.",
+              "Pagelist entry PageListId5 added."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the two items added in one entry (4 elements each)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 17
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5"
+            ],
+            "length": 4
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Add an item to two different page lists in one request: one result per page list",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId6",
+              "pageListItemLabel": "PageList Item label 6"
+            }
+          ]
+        },
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RedeemablePreferenceShares"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "RedeemId1",
+              "pageListItemLabel": "Redeem label 1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result": {
+            "length": 2
+          },
+          "$[0].result[*].status": {
+            "equals": [
+              "Success",
+              "Success"
+            ]
+          },
+          "$[0].result[*].commandParams[0].path": {
+            "containsAll": [
+              [
+                "Disclosure",
+                "General",
+                "ShareCapital",
+                "RightsPreferencesRestrictions"
+              ],
+              [
+                "Disclosure",
+                "General",
+                "ShareCapital",
+                "RedeemablePreferenceShares"
+              ]
+            ]
+          },
+          "$[0].result[*].commandResponse.items[*].message": {
+            "containsAll": [
+              "Pagelist entry PageListId6 added.",
+              "Pagelist entry RedeemId1 added."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the first page list shows PageListId6",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 21
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5",
+              "PageListId6"
+            ],
+            "length": 5
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5",
+              "PageListId6"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the second page list (RedeemablePreferenceShares) shows RedeemId1",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RedeemablePreferenceShares"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].path[5]": {
+            "containsAll": [
+              "RedeemId1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit two items in one entry: one result lists both messages",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": "Edited label"
+            },
+            {
+              "pageListItemId": "PageListId4",
+              "pageListItemLabel": "Edited label"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Edit",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId2 modified.",
+              "Pagelist entry PageListId4 modified."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit one existing and one unknown item in one entry: partial result (207), the existing item is modified",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1"
+            },
+            {
+              "pageListItemId": "NoSuchItem",
+              "pageListItemLabel": "PageList Item label NoSuchItem"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[0].command": "Edit",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 modified.",
+              "Unable to find  element: NoSuchItem on PageList: RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Delete two items in one entry: one result lists both messages",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId4",
+              "pageListItemLabel": "PageList Item label 4"
+            },
+            {
+              "pageListItemId": "PageListId5",
+              "pageListItemLabel": "PageList Item label 5"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId4 deleted.",
+              "Pagelist entry PageListId5 deleted."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after deleting two items: only PageListId1, PageListId2 and PageListId6 are left",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 13
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId6"
+            ],
+            "length": 3
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId6"
+            ],
+            "notContains": "PageListId4"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete one existing and one unknown item in one entry: partial result (207), the existing item is deleted",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId6",
+              "pageListItemLabel": "PageList Item label 6"
+            },
+            {
+              "pageListItemId": "NoSuchItem",
+              "pageListItemLabel": "PageList Item label NoSuchItem"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 207,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[0].command": "Delete",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId6 deleted.",
+              "Unable to find  element: NoSuchItem on PageList: RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Get DC data after the partial delete: PageListId6 is gone",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 9
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "length": 2
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PageListId6"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add an item with the url of the page list instead of its path (the commented url of the Postman request)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "url": "{{vars.plUrl}}",
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "ViaUrl",
+              "pageListItemLabel": "Label via url"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry ViaUrl added."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the item added by url",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 13
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "ViaUrl"
+            ],
+            "length": 3
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "ViaUrl"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the item with the url of the page list",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "url": "{{vars.plUrl}}",
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "ViaUrl",
+              "pageListItemLabel": "PageList Item label ViaUrl"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry ViaUrl deleted."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the delete by url: ViaUrl is gone",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 9
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "length": 2
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "ViaUrl"
+          }
+        }
+      }
+    },
+    {
+      "name": "The action is not case sensitive: ADD adds an item",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "ADD",
+          "parameters": [
+            {
+              "pageListItemId": "UpperCaseAdd",
+              "pageListItemLabel": "PageList Item label UpperCaseAdd"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry UpperCaseAdd added."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "The action is not case sensitive: DELETE deletes the item",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "DELETE",
+          "parameters": [
+            {
+              "pageListItemId": "UpperCaseAdd",
+              "pageListItemLabel": "PageList Item label UpperCaseAdd"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry UpperCaseAdd deleted."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after ADD and DELETE: back to PageListId1 and PageListId2",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 9
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "length": 2
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "UpperCaseAdd"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add items whose ids hold spaces, URL characters and unicode",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "Id with spaces",
+              "pageListItemLabel": "Odd label"
+            },
+            {
+              "pageListItemId": "a/b?c#d&e",
+              "pageListItemLabel": "Odd label"
+            },
+            {
+              "pageListItemId": "Ünï-€-日本",
+              "pageListItemLabel": "Odd label"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry Id with spaces added.",
+              "Pagelist entry a/b?c#d&e added.",
+              "Pagelist entry Ünï-€-日本 added."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the items with spaces, URL characters and unicode in their ids",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 21
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "Id with spaces",
+              "a/b?c#d&e",
+              "Ünï-€-日本"
+            ],
+            "length": 5
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "Id with spaces",
+              "a/b?c#d&e",
+              "Ünï-€-日本"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the items with unusual ids",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "Id with spaces",
+              "pageListItemLabel": "PageList Item label Id with spaces"
+            },
+            {
+              "pageListItemId": "a/b?c#d&e",
+              "pageListItemLabel": "PageList Item label a/b?c#d&e"
+            },
+            {
+              "pageListItemId": "Ünï-€-日本",
+              "pageListItemLabel": "PageList Item label Ünï-€-日本"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry Id with spaces deleted.",
+              "Pagelist entry a/b?c#d&e deleted.",
+              "Pagelist entry Ünï-€-日本 deleted."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after deleting the unusual ids: PageListId1 and PageListId2 only",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 9
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "length": 2
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "a/b?c#d&e"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add an item with an existing id fails with \"key PageListId1 already exists\" (HTTP 200, status Failed)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "key PageListId1 already exists"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item with an existing id and another label fails the same way (the label does not matter)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "Another label"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "key PageListId1 already exists"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item with a blank id fails with \"Key cannot be null or empty\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "",
+              "pageListItemLabel": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Key cannot be null or empty for field with label x"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item with a blank label fails with \"Label cannot be null or empty\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "BlankLabel",
+              "pageListItemLabel": ""
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Label cannot be null or empty for field with key BlankLabel"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item without pageListItemId fails with \"missing property\" (the command is named \"not set\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemLabel": "No id"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "not set",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "missing property to create page list item"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item without pageListItemLabel fails with \"missing property\" (the command is named \"not set\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "NoLabel"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "not set",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "missing property to create page list item"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item with a null pageListItemId fails with \"missing property\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": null,
+              "pageListItemLabel": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "not set",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "missing property to create page list item"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item with a null pageListItemLabel fails with \"missing property\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "NullLabel",
+              "pageListItemLabel": null
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "not set",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "missing property to create page list item"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add an item whose id is only spaces is rejected like a blank id",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RedeemablePreferenceShares"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "   ",
+              "pageListItemLabel": "Spaces"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[0].result[0].status": "Failed"
+        }
+      },
+      "scenario": "negative",
+      "issue": "A page list item id that consists only of spaces is accepted by add, although a blank id is rejected (\"Key cannot be null or empty for field with label ...\")"
+    },
+    {
+      "name": "Add an item with a number as id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": 123,
+              "pageListItemLabel": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Add an item with a number as label is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "NumLabel",
+              "pageListItemLabel": 456
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Edit an unknown item fails with \"Unable to find element\" (HTTP 200, status Failed)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "NoSuchItem",
+              "pageListItemLabel": "PageList Item label NoSuchItem"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Edit",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find  element: NoSuchItem on PageList: RightsPreferencesRestrictions"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Edit an item with a blank label fails with \"Label cannot be null or empty\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": ""
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Edit",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Label cannot be null or empty for field with key PageListId2"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Edit an item with another letter case in its id fails (ids are case sensitive)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "pagelistid2",
+              "pageListItemLabel": "PageList Item label pagelistid2"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Edit",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find  element: pagelistid2 on PageList: RightsPreferencesRestrictions"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Edit an item with a blank id fails with \"Unable to find element\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "",
+              "pageListItemLabel": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Edit",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find  element:  on PageList: RightsPreferencesRestrictions"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Edit an item without pageListItemLabel fails with \"missing property\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId2"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "not set",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "missing property to create page list item"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Edit an item without pageListItemId fails with \"missing property\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemLabel": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "not set",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "missing property to create page list item"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Edit an item with a number as label is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": 5
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Delete an unknown item fails with \"Unable to find element\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "NoSuchItem",
+              "pageListItemLabel": "PageList Item label NoSuchItem"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find  element: NoSuchItem on PageList: RightsPreferencesRestrictions"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Delete an item with a blank id fails with \"Unable to find element\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "",
+              "pageListItemLabel": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find  element:  on PageList: RightsPreferencesRestrictions"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Delete an item without pageListItemId fails with \"missing property\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemLabel": "x"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "not set",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "missing property to create page list item"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add to an unknown page list path fails with \"Unable to find matching path or URL\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "NoSuchList"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add to the path of an element that is not a page list fails with \"Unable to find matching path or URL\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "AllottedShareCapital"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add with a path that is too short fails with \"Unable to find matching path or URL\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add with a path with an extra segment fails with \"Unable to find matching path or URL\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions",
+            "Extra"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add with a path in other letter case fails (path segments are case sensitive)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "disclosure",
+            "general",
+            "sharecapital",
+            "rightspreferencesrestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add with an empty path list fails with \"Unable to find matching path or URL\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Add without a path is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "Add with a path that is a text instead of a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": "Disclosure/General/ShareCapital/RightsPreferencesRestrictions",
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "An unknown action (remove) fails with \"Action not supported\" (the command is named \"update pagelist\")",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "remove",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "update pagelist",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Action not supported"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "A blank action fails with \"Action not supported\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "update pagelist",
+          "$[0].result[0].status": "Failed",
+          "$[0].result[0].commandResponse.items[0].message": {
+            "contains": "Action not supported"
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "A request without action is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "A request with a null action is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": null,
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "A request with an empty list of parameters answers an empty list",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": []
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 0
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "A request without parameters is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "A request whose parameters are an object instead of a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": {
+            "pageListItemId": "PathTest",
+            "pageListItemLabel": "x"
+          }
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "A request with an empty entry is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {}
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "A request body that is one object instead of a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": {
+        "path": [
+          "Disclosure",
+          "General",
+          "ShareCapital",
+          "RightsPreferencesRestrictions"
+        ],
+        "action": "add",
+        "parameters": [
+          {
+            "pageListItemId": "PathTest",
+            "pageListItemLabel": "PageList Item label PathTest"
+          }
+        ]
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+    },
+    {
+      "name": "An empty list of entries answers an empty list",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 0
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "A request with an empty body is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "rawBody": "",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "name": "A request body that is not valid JSON is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "rawBody": "{not json",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "name": "A request body that is not JSON (text/plain) is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "rawBody": "[]",
+      "headers": {
+        "content-type": "text/plain"
+      }
+    },
+    {
+      "name": "Edit works without the X-Lonestar-Cmid header (the header is not needed)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": "No cmid label"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Edit",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId2 modified."
+            ]
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      }
+    },
+    {
+      "name": "Add without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Add for an unknown financial period is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Add for an unknown reporting entity is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "NonTransactionalDataControlPaths"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with a malformed financial period id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      },
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Add with a malformed reporting entity id is a client error (400, the message names no id)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$badGuid}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PathTest",
+              "pageListItemLabel": "PageList Item label PathTest"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": {
+            "contains": "Reporting Entity is not found for the given ReportingEntityId"
+          }
+        }
+      }
+    },
+    {
+      "name": "Add with GET instead of POST is not found (404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Get DC data after the rejected requests: still PageListId1 and PageListId2 only (nothing was added by a rejected request)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 9
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "length": 2
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PathTest"
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the remaining items in one entry",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "delete",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1"
+            },
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": "PageList Item label 2"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Delete",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 deleted.",
+              "Pagelist entry PageListId2 deleted."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the last item is deleted: the blank template item is back (like the empty row of a table)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 5
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[*].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

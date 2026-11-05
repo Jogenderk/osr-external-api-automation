@@ -18,13 +18,18 @@ const BINARY_PREFIXES = ['image/', 'audio/', 'video/', 'application/pdf', 'appli
 export const isBinaryType = (contentType) => { const ct = String(contentType ?? '').toLowerCase(); return BINARY_PREFIXES.some((p) => ct.startsWith(p)); };
 const printable = (s) => [...s].map((c) => (c >= ' ' && c <= '~' ? c : '.')).join('');
 
-/** spec: "status" | "header:Name" | "$.json.path" | { path, pick } (pick = index to keep from a list result, e.g. a filter match). */
+/**
+ * spec: "status" | "header:Name" | "$.json.path" | { path, pick }
+ * pick = the index to keep from a list result (e.g. a filter match), or "random" for a random element of the list
+ * (an empty list gives undefined, which the runner reports as "value not found").
+ */
 export function extractValue(rawSpec, response) {
   const { path, pick } = typeof rawSpec === 'string' ? { path: rawSpec } : rawSpec;
   if (path === 'status') return response.status;
   if (path.startsWith('header:')) return response.headers[path.slice(7).toLowerCase()];
   if (response.json === undefined) return undefined;
   const { value } = query(response.json, path);
+  if (pick === 'random' && Array.isArray(value)) return value[Math.floor(Math.random() * value.length)];
   return pick !== undefined && Array.isArray(value) ? value[pick] : value;
 }
 

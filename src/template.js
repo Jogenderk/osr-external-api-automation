@@ -23,6 +23,9 @@ const DYNAMIC = {
 };
 
 function lookup(expr, ctx) {
+  // {{vars.n|text}}: the value as TEXT even when the placeholder is the whole string (a lone placeholder otherwise keeps its type: 1 stays a number)
+  const cast = expr.match(/^(.+?)\s*\|\s*text$/);
+  if (cast) return String(lookup(cast[1], ctx));
   if (expr.startsWith('$')) {
     const fn = DYNAMIC[expr];
     if (!fn) throw new Error(`Unknown dynamic variable {{${expr}}}`);

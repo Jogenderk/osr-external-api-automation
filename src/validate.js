@@ -13,7 +13,7 @@ const AUTH_REQUIRED = {
 const API_KEYS = new Set(['name', 'description', 'tags', 'order', 'baseUrl', 'baseUrls', 'auth', 'headers', 'query', 'timeoutMs', 'retries', 'dependsOn', 'setVars', 'tests']);
 const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'followRedirects', 'issue']);
 const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'bytes', 'schema']);
-const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts']);
+const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts', 'readOnly']);
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -65,10 +65,14 @@ export function validateApi(api) {
       if (!isPlainObject(t.poll) || !isPlainObject(t.poll.until) || !Object.keys(t.poll.until).length) {
         errors.push(`${where}: poll.until is required, e.g. {"$.status": "Success"}`);
       }
-      if (t.method && String(t.method).toUpperCase() !== 'GET') errors.push(`${where}: poll is only allowed on GET tests`);
+      const verb = String(t.method ?? '').toUpperCase();
+      if (verb && verb !== 'GET' && !(verb === 'POST' && t.poll?.readOnly === true)) {
+        errors.push(`${where}: poll is only allowed on GET tests (or on a POST that only reads, e.g. a status query, with "readOnly": true in poll): repeating a write would repeat the change`);
+      }
     }
     for (const [k, v] of Object.entries(t.extract ?? {})) {
       if (typeof v !== 'string' && typeof v?.path !== 'string') errors.push(`${where}: extract.${k} must be a string ($.path, header:Name or status) or {path, pick}`);
+      else if (typeof v === 'object' && v.pick !== undefined && !(Number.isInteger(v.pick) || v.pick === 'random')) errors.push(`${where}: extract.${k}.pick must be an index (a whole number) or "random"`);
     }
     validateAuth(t.auth, where, errors);
   });
@@ -84,7 +88,7 @@ function* strings(value) {
   else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) { yield k; yield* strings(v); }
 }
 
-const REF = /\{\{\s*(vars|env|config)\.([^}\s]+?)\s*\}\}/g;
+const REF = /\{\{\s*(vars|env|config)\.([^}\s|]+?)\s*(?:\|\s*text\s*)?\}\}/g;   // {{vars.x}} and the text cast {{vars.x|text}}
 const rootName = (n) => n.split(/[.[]/)[0];
 function refsOf(value) {
   const out = [];

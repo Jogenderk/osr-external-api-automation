@@ -3,6 +3,7 @@
   "description": "GET /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/bulk/sources - the pick lists (\"sources\") the data collection uses: {sources: [{id, key, label, itemType: EmbeddedList | ListControl, options: [{id, label, value, position}]}]}. About 76 lists (e.g. Signature: None / Report / Balance Sheet / Both, Personal Details: Male / Female, Legal Form, Listing Status, XBRL Currency with ~170 currencies); the label of an option equals its value, positions run 0..n-1 in order, the lists have unique labels, ListControl \"Officers\" has no options. The ids of the lists and options are the same GUIDs in every period of a template, but the ids of the data elements that USE a list (the \"source\" of a ComboBox in the DC data) are not among them. The Postman call sends no Accept header; the answer is the same with Accept: application/json. Read-only. Globals used: {{vars.entityId}}, {{vars.financialPeriodId}}; extracted: {{vars.sourceCount}}.",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "data"
   ],
   "order": 134,

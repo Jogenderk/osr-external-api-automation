@@ -3,6 +3,7 @@
   "description": "GET /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/categories?level=N - report categories of a financial period (a new UK IFRS period has 8 at level 1). Saved: {{vars.level1CategoryIds}}.",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "categories"
   ],
   "order": 116,

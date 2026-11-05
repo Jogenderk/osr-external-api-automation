@@ -3,6 +3,7 @@
   "description": "Data-driven combinations. 12 accounts with varied codes and names (spaces, symbols, unicode, long, numeric) and 20 journals created one by one: entry counts from 2 to 10, decimals, very large amounts, every classification, currency conversion with several rates and narratives, period start and end dates, flag combinations, unusual cases (same account twice, zero amounts, unicode and 200-character text). Each journal is verified with a Get journals read-back, then 5 more are created with one bulk request. These journals use only the accounts created here; entry descriptions equal the account names (a description is stored as the account name).",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "journals",
     "scenarios"
   ],

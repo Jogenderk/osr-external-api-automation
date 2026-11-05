@@ -3,6 +3,7 @@
   "description": "POST /statutory-reporting/v1/reporting-entities. Header X-Lonestar-Cmid comes from config.environments.<env>.vars.cmid. Globals set by the create test: {{vars.entityCode}}, {{vars.entityName}} (generated once, same value in request and later tests), {{vars.entityId}} (from response).",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "reporting-entity"
   ],
   "order": 100,

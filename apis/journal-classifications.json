@@ -3,6 +3,7 @@
   "description": "GET /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/journal-classifications",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "journals"
   ],
   "order": 118,

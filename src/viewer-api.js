@@ -155,6 +155,18 @@ export function renameRunApi(id, name) {
 
 const keysOf = (x) => (x && typeof x === 'object' ? Object.keys(x) : []);
 
+/**
+ * The API groups of the APIs tab, in tab order: config.groups = [{ tag, name }]. An API belongs to a group when it carries the group's tag
+ * (a group without APIs is a blank tab, waiting for its first API).
+ */
+export function getApiGroups() {
+  const groups = loadConfig().groups;
+  if (!Array.isArray(groups)) return [];
+  const seen = new Set();
+  return groups.filter((g) => g && typeof g.tag === 'string' && g.tag.trim() && typeof g.name === 'string' && g.name.trim() && !seen.has(g.tag) && seen.add(g.tag))
+    .map((g) => ({ tag: g.tag.trim(), name: g.name.trim() }));
+}
+
 /** Every API with its tests in a form the APIs tab can show (nothing is sent anywhere): definition summary + the last result of each test. */
 export function getApiDetails() {
   const config = loadConfig();
@@ -185,4 +197,72 @@ export function getApiDefinition(file) {
   const entry = loadApis().find((e) => e.file === file);
   if (!entry?.def) throw httpError(404, 'API definition not found');
   return entry.def;
+}
+
+// ---- samples: what a test really sent and received, taken from the recent runs (the APIs tab shows them to explain an API) ----
+const SAMPLE_BODY_CHARS = 8000;
+const SAMPLE_RUNS = 12;
+const isTruncated = (b) => Boolean(b) && typeof b === 'object' && b._truncated === true;
+/** A body for display: kept as it is when short, else { _truncated, originalChars, preview } (the format the reports use for a body they cut). */
+export function capSampleBody(body, max = SAMPLE_BODY_CHARS) {
+  if (body === undefined || body === null || body === '') return body;
+  if (isTruncated(body)) return { _truncated: true, originalChars: body.originalChars ?? String(body.preview ?? '').length, preview: String(body.preview ?? '').slice(0, max) };
+  const text = typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+  return text.length > max ? { _truncated: true, originalChars: text.length, preview: text.slice(0, max) } : body;
+}
+// One run file is parsed ONCE: its samples (apiName -> testName -> capped request/response) stay in memory for the newest runs only.
+const runSamples = new Map();   // runId -> Map(apiName -> Map(testName -> sample))
+function indexRunSamples(r) {
+  let byApi = runSamples.get(r.id);
+  if (byApi) return byApi;
+  byApi = new Map();
+  for (const a of readRun(r.id)?.apis ?? []) {
+    const byTest = new Map();
+    for (const t of a.tests ?? []) {
+      if (!t.request || !t.response) continue;
+      byTest.set(t.name, {
+        runId: r.id, runName: r.name ?? r.id, at: r.startedAt ?? null, status: t.status, durationMs: t.durationMs ?? null, attempts: t.attempts ?? null,
+        request: { ...t.request, body: capSampleBody(t.request.body) }, response: { ...t.response, body: capSampleBody(t.response.body) },
+      });
+    }
+    byApi.set(a.name, byTest);
+  }
+  runSamples.set(r.id, byApi);
+  return byApi;
+}
+const sampleRuns = () => {
+  const runs = listRuns().filter((r) => r.status !== 'running').slice(0, SAMPLE_RUNS);
+  const keep = new Set(runs.map((r) => r.id));
+  for (const id of runSamples.keys()) if (!keep.has(id)) runSamples.delete(id);   // a run that left the newest ones (or was deleted) frees its memory
+  return runs;
+};
+/** Index the newest runs in the background, one file per turn of the event loop, so the first APIs-tab request does not wait for it. */
+export function warmSamples() {
+  let todo;
+  try { todo = sampleRuns().filter((r) => !runSamples.has(r.id)); } catch { return; }
+  const next = () => { const r = todo.shift(); if (!r) return; try { indexRunSamples(r); } catch { /* an unreadable run is skipped */ } setImmediate(next); };
+  setImmediate(next);
+}
+/**
+ * For every test of one API: its latest real request and response (from the newest runs that executed it, bodies capped for display) and the request
+ * template of the definition (what a test that no run has executed yet will send).
+ */
+export function getApiSamples(file) {
+  const entry = loadApis().find((e) => e.file === file);
+  if (!entry?.def) throw httpError(404, 'API definition not found');
+  const def = entry.def, name = def.name ?? entry.file, tests = def.tests ?? [];
+  const runs = sampleRuns();
+  const found = new Map();
+  for (const r of runs) {                                   // newest first: the first run that has a test wins
+    if (found.size >= tests.length) break;
+    for (const [testName, sample] of indexRunSamples(r).get(name) ?? []) if (!found.has(testName)) found.set(testName, sample);
+  }
+  return {
+    api: name, file: entry.file, runsLooked: runs.length,
+    samples: tests.map((t, i) => ({
+      index: i + 1, test: t.name, scenario: scenarioOf(t), expectStatus: t.expect?.status ?? null,
+      definition: { method: String(t.method ?? '').toUpperCase(), path: t.path ?? t.url ?? '', query: t.query ?? null, headers: t.headers ?? null, body: capSampleBody(t.body ?? t.form ?? (t.rawBody !== undefined ? t.rawBody : undefined)) ?? null },
+      sample: found.get(t.name) ?? null,
+    })),
+  };
 }

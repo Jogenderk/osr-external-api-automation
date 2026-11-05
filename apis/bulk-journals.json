@@ -3,6 +3,7 @@
   "description": "POST /statutory-reporting/v4/.../bulk/journals - a list of {command, parameters[]} with the commands create, edit and delete. Request bodies are built from the other APIs: classification from Journal Classifications, entity code from the created entity, accounts and conversion account ids from Get accounts, and the objects to edit from Get journals. Every change is verified in Get journals (and Get accounts for accounts created on the fly). The response lists the commands in the fixed order edit, create, delete, whatever the request order was.",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "journals",
     "bulk"
   ],

@@ -3,6 +3,7 @@
   "description": "GET /statutory-reporting/v1/reporting-entities/{id}/template-versions - published templates available to a reporting entity. A new entity has none (404); templates appear once a financial period has been created for the entity, so this API runs after Financial Periods.",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "template"
   ],
   "order": 120,

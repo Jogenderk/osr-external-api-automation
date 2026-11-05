@@ -3,6 +3,7 @@
   "description": "GET/POST /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/bulk/accounts. A new period has two default accounts; the suite bulk-creates 6 more and verifies them with a read-back. Globals: {{vars.bulkAccounts}}, {{vars.bulkAccountCodes}}, {{vars.bulkAccountNames}}; saved: {{vars.createdAccountIds}}. Update: PUT on the same path with the account objects (id, code, name, roundIndependently, lastModified) taken from the Get response; each change is verified by a Get read-back. Delete: DELETE on the same path with [{id, code, name}]; each delete is verified by a Get read-back. Delete tests run last because earlier tests rely on the created accounts. KEPT for later APIs and never deleted: the default accounts (Rounding differences, suspense) plus api-tests-acc0, acc1, acc2. Delete tests only target acc3, acc4, acc5 and throw-away accounts (dup, blank code).",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "accounts"
   ],
   "order": 115,

@@ -60,6 +60,14 @@ describe('template', () => {
       assert.doesNotMatch(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     }
   });
+  test('{{x|text}} makes a lone placeholder text (the API wants "1", the saved value is the number 1)', () => {
+    assert.equal(resolve('{{vars.n|text}}', ctx), '5');
+    assert.equal(resolve('{{ vars.n | text }}', ctx), '5');
+    assert.equal(resolve('{{config.cmid|text}}', ctx), '9');
+    assert.equal(typeof resolve('{{$randomInt|text}}', ctx), 'string');
+    assert.deepEqual(resolve({ a: '{{vars.n|text}}', b: '{{vars.n}}', c: 'v{{vars.n|text}}' }, ctx), { a: '5', b: 5, c: 'v5' });
+    assert.throws(() => resolve('{{vars.missing|text}}', ctx), /Unresolved variable \{\{vars\.missing\}\}/);
+  });
   test('unresolved variables fail loudly', () => assert.throws(() => resolve('{{vars.missing}}', ctx), /Unresolved variable/));
   test('unknown scopes fail loudly', () => assert.throws(() => resolve('{{foo.x}}', ctx), /Unknown variable scope/));
   test('placeholders inside object keys are resolved', () => assert.deepEqual(resolve({ '$[?(@.id==\'{{vars.s}}\')]': 1 }, ctx), { "$[?(@.id=='x')]": 1 }));
@@ -131,6 +139,11 @@ describe('validate + lint', () => {
     const msgs = lintSuite([a, b]).map((i) => i.message).join('\n');
     assert.match(msgs, /accessToken\}\} is defined by "Auth".*dependsOn/);
     assert.match(msgs, /ghost\}\} is never defined/);
+    // the text cast does not hide a variable from the check, and a defined one is found through it
+    const castUser = entry({ name: 'C', order: 3, dependsOn: ['Auth'], tests: [{ name: 'use', method: 'GET', path: '/{{vars.accessToken|text}}/{{vars.spook|text}}', expect: { status: 200 } }] });
+    const msgsC = lintSuite([a, castUser]).map((i) => i.message).join('\n');
+    assert.match(msgsC, /spook\}\} is never defined/);
+    assert.doesNotMatch(msgsC, /accessToken/);
     const c = entry({ name: 'C', order: 0, dependsOn: ['Auth'], tests: [{ name: 'x', method: 'GET', path: '/x', expect: { status: 200 } }] });
     assert.match(lintSuite([c, a]).map((i) => i.message).join('\n'), /runs BEFORE it/);
   });
@@ -536,6 +549,18 @@ describe('run scope, names and control', () => {
     assert.ok(planRun({ apis: ['Second'] }).total > second.total, 'dependencies: full runs all of them');
     assert.throws(() => planRun({ scenario: 'weird' }), /Unknown scenario/);
     assert.throws(() => planRun({ dependencies: 'some' }), /Unknown dependencies/);
+
+    // the viewer shows progress per scenario tab, so every planned API says how many of its tests are positive and negative
+    for (const run of [full, positive, negative, second]) {
+      for (const a of run.plan) {
+        assert.equal(a.positive + a.negative, a.total, `${a.name}: positive + negative = total`);
+        assert.ok(Array.isArray(a.tags), `${a.name}: the plan carries the tags of the API (the viewer groups the APIs of a run by them)`);
+      }
+    }
+    assert.equal(names(full.plan, 'Items').negative > 0 && names(full.plan, 'Items').positive > 0, true, 'a full run holds both kinds');
+    assert.equal(names(positive.plan, 'Items').negative, 0, 'a positive run plans no negative test');
+    assert.equal(names(negative.plan, 'Items').negative > 0, true);
+    assert.equal(names(negative.plan, 'Items').positive, names(negative.plan, 'Items').setup, 'in a negative run the positive tests are the setup steps');
   });
 
   test('a single API runs on its own: its setup steps provide the variables', async () => {
@@ -617,7 +642,8 @@ describe('run scope, names and control', () => {
     const { writeControl } = await import('../src/control.js');
     const dir = path.join(process.env.API_REPORTS_DIR, '2026-02-05T00-00-00-000Z');
     const run = runSuite({ apis: ['Pollstop'], dependencies: 'setup', live: { dir } });
-    await waitLive(dir, (l) => l.current?.test === 'Poll forever', 'the polling test is running');
+    const running = await waitLive(dir, (l) => l.current?.test === 'Poll forever', 'the polling test is running');
+    assert.equal(running.current.scenario, 'positive', 'the live status says which scenario the running test belongs to (the viewer shows the right tab)');
     await sleepMs(500);
     writeControl(dir, 'stop');
     const result = await run;
@@ -699,6 +725,42 @@ describe('binary responses and random values', () => {
     assert.deepEqual([...seen].sort(), ['false', 'true']);
     assert.equal(resolve('x-{{$randomBoolean}}-{{$randomDate}}', { vars: {}, env: {}, config: {} }).startsWith('x-'), true);
   });
+
+  test('poll works on a POST that only reads (a status query) when the test says so; a plain POST cannot poll', async () => {
+    const withPoll = (poll) => ({ name: 'S', tests: [{ name: 'Status', method: 'POST', path: '/op', body: { id: 1 }, expect: { status: 200 }, poll }] });
+    assert.match(validateApi(withPoll({ until: { '$.status': 'Success' } })).join(), /poll is only allowed on GET tests \(or on a POST that only reads/);
+    assert.deepEqual(validateApi(withPoll({ until: { '$.status': 'Success' }, readOnly: true })), []);
+    assert.match(validateApi({ name: 'S', tests: [{ name: 'Write', method: 'PUT', path: '/op', expect: { status: 200 }, poll: { until: { '$.a': 1 }, readOnly: true } }] }).join(), /poll is only allowed on GET tests/, 'a PUT never polls');
+    const f = path.join(process.env.API_APIS_DIR, 'postpoll.json');
+    fs.writeFileSync(f, JSON.stringify({ name: 'Postpoll', order: 90, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
+      { name: 'Status by POST until Success', method: 'POST', path: '/op', body: { operationId: 'x' }, poll: { until: { '$.status': 'Success' }, intervalMs: 10, maxAttempts: 10, readOnly: true }, expect: { status: 200, body: { '$.status': 'Success' } } },
+    ] }));
+    try {
+      state.polls = 0;
+      const r = await runSuite({ apis: ['Postpoll'], dependencies: 'setup', live: false });
+      const t = find(r, 'Postpoll', 'Status by POST until Success');
+      assert.equal(t.status, 'passed');
+      assert.equal(t.assertions[0].polls, 3, 'the same POST was sent three times');
+    } finally { fs.rmSync(f, { force: true }); }
+  });
+
+  test('extract with pick "random" keeps one random element of a list result (an index still works, an empty list gives nothing)', async () => {
+    const { extractValue } = await import('../src/execute.js');
+    const response = { status: 200, headers: {}, json: { names: [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }], none: [], one: 'x' } };
+    const seen = new Set();
+    for (let i = 0; i < 300; i++) seen.add(extractValue({ path: '$.names[*].name', pick: 'random' }, response));
+    assert.deepEqual([...seen].sort(), ['a', 'b', 'c', 'd'], 'every element can be picked and nothing else');
+    assert.equal(extractValue({ path: '$.names[*].name', pick: 2 }, response), 'c', 'a numeric pick is unchanged');
+    assert.deepEqual(extractValue({ path: '$.names[*].name' }, response), ['a', 'b', 'c', 'd'], 'no pick keeps the list');
+    assert.equal(extractValue({ path: '$.none', pick: 'random' }, response), undefined, 'an empty list gives no value');
+    assert.equal(extractValue({ path: '$.one', pick: 'random' }, response), 'x', 'a value that is not a list is kept as it is');
+    const errors = validateApi({ name: 'P', tests: [
+      { name: 'ok', method: 'GET', path: '/x', expect: { status: 200 }, extract: { a: { path: '$.l', pick: 'random' }, b: { path: '$.l', pick: 1 } } },
+      { name: 'bad', method: 'GET', path: '/x', expect: { status: 200 }, extract: { c: { path: '$.l', pick: 'first' } } },
+    ] }, 'p.json');
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /extract\.c\.pick must be an index .* or "random"/);
+  });
 });
 
 describe('the viewer can start and control runs', () => {
@@ -748,6 +810,56 @@ describe('the viewer can start and control runs', () => {
     assert.equal(getApiDefinition('items.json').name, 'Items');
     assert.throws(() => getApiDefinition('../config.json'), (e) => e.status === 404);
     assert.throws(() => getApiDefinition('nope.json'), (e) => e.status === 404);
+  });
+
+  test('samples: the latest real request and response of every test (from the newest runs, bodies capped) plus the definition\'s request template', async () => {
+    const { getApiSamples, capSampleBody, getApiDefinition } = await import('../src/viewer-api.js');
+    // capping: short bodies stay as they are, long ones become the report's truncated format, an already truncated preview is cut too
+    assert.deepEqual(capSampleBody({ a: 1 }), { a: 1 });
+    assert.equal(capSampleBody(''), '');
+    const longText = capSampleBody('x'.repeat(20000));
+    assert.deepEqual([longText._truncated, longText.originalChars, longText.preview.length], [true, 20000, 8000]);
+    const longJson = capSampleBody({ rows: 'y'.repeat(30000) });
+    assert.equal(longJson._truncated, true);
+    assert.equal(capSampleBody({ _truncated: true, originalChars: 99999, preview: 'z'.repeat(20000) }).preview.length, 8000);
+    assert.equal(capSampleBody({ _truncated: true, originalChars: 99999, preview: 'z'.repeat(20000) }).originalChars, 99999);
+
+    const id = '2026-03-01T00-00-00-000Z', dir = path.join(process.env.API_REPORTS_DIR, id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify({
+      meta: { status: 'finished', startedAt: '2026-03-01T00:00:00.000Z', name: 'Sample run', plan: [] }, summary: { total: 2, passed: 2 },
+      apis: [{ name: 'Items', file: 'items.json', tests: [
+        { name: 'Create item', scenario: 'positive', status: 'passed', durationMs: 12, request: { method: 'POST', url: 'http://stub/items', headers: { authorization: '***' }, body: { name: 'a' } }, response: { status: 201, headers: {}, body: { id: 1 } } },
+        { name: 'List shows the item', scenario: 'positive', status: 'passed', durationMs: 5, request: { method: 'GET', url: 'http://stub/items' }, response: { status: 200, headers: {}, body: [{ big: 'q'.repeat(30000) }] } },
+        { name: 'Skipped test', scenario: 'positive', status: 'skipped', durationMs: 0 },
+      ] }],
+    }));
+    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({ name: 'Sample run', auto: false, updatedAt: '2026-03-01T00:00:00.000Z' }));   // the name of a run lives in run.json
+    try {
+      const out = getApiSamples('items.json');
+      const by = Object.fromEntries(out.samples.map((s) => [s.test, s]));
+      assert.equal(out.api, 'Items');
+      assert.equal(out.samples.length, getApiDefinition('items.json').tests.length, 'every test of the definition is listed');
+      assert.deepEqual([by['Create item'].sample.runName, by['Create item'].sample.request.method, by['Create item'].sample.response.status, by['Create item'].sample.request.headers.authorization], ['Sample run', 'POST', 201, '***']);
+      assert.equal(by['List shows the item'].sample.response.body._truncated, true, 'a long response body is capped');
+      assert.equal(by['Skipped test'].sample, null, 'a test that sent nothing has no sample');
+      assert.equal(by['Create item'].definition.method, 'POST', 'the definition\'s request template is always there');
+      assert.equal(by['Create item'].scenario, 'positive');
+      assert.throws(() => getApiSamples('nope.json'), (e) => e.status === 404);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  test('API groups (the tabs of the APIs view) come from config.groups: tag + name in tab order, junk and repeated tags are dropped, none = no tabs', async () => {
+    const { getApiGroups } = await import('../src/viewer-api.js');
+    const file = process.env.API_CONFIG_FILE, before = fs.readFileSync(file, 'utf8');
+    try {
+      assert.deepEqual(getApiGroups(), [], 'no groups configured: the viewer shows no tab strip');
+      const cfg = JSON.parse(before);
+      fs.writeFileSync(file, JSON.stringify({ ...cfg, groups: [{ tag: 'reporting-entity-apis', name: 'Reporting Entity APIs' }, { tag: 'template-entity-apis', name: ' Template Entity APIs ' }, { tag: 'reporting-entity-apis', name: 'Again' }, { tag: '', name: 'No tag' }, { tag: 'x' }, null, 'junk'] }));
+      assert.deepEqual(getApiGroups(), [{ tag: 'reporting-entity-apis', name: 'Reporting Entity APIs' }, { tag: 'template-entity-apis', name: 'Template Entity APIs' }]);
+      fs.writeFileSync(file, JSON.stringify({ ...cfg, groups: 'not a list' }));
+      assert.deepEqual(getApiGroups(), []);
+    } finally { fs.writeFileSync(file, before); }
   });
 
   test('startRun runs in its own process; only one run at a time; pause, resume, stop and rename work', async () => {
@@ -806,6 +918,11 @@ describe('the viewer can start and control runs', () => {
       assert.ok(info.features.includes('apis'));
       assert.equal((await call('/api/apis')).body.find((a) => a.file === 'items.json').tests.length > 5, true);
       assert.equal((await call('/api/apis/items.json')).body.name, 'Items');
+      assert.deepEqual((await call('/api/groups')).body, [], 'the test workspace configures no group');
+      const samples = (await call('/api/apis/items.json/samples')).body;
+      assert.equal(samples.api, 'Items');
+      assert.equal(samples.samples.length > 5, true);
+      assert.equal((await call('/api/apis/nope.json/samples')).status, 404);
       assert.equal((await call('/api/apis/nope.json')).status, 404);
       const preview = (await call('/api/plan/preview?api=Second&scenario=negative')).body;
       assert.match(preview.name, /^Second · Negative/);

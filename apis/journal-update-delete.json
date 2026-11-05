@@ -3,6 +3,7 @@
   "description": "PUT /statutory-reporting/v3/.../journals/{id} (update one journal: shortDescription, yearToDate, included, referenceId, currency conversion, conversion account, entry rates, or everything at once) and DELETE /statutory-reporting/v1/.../journals/{id} (delete one journal, 204 empty body). Self-contained: it first creates its own 6 accounts and 8 journals (one per case, so the cases are independent), takes each journal object from Get journals, and verifies every change and deletion with a Get journals read-back. Enabling conversion adds a zero entry for the conversion account; disabling removes it and resets the rates to 1.",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "journals",
     "update",
     "delete"

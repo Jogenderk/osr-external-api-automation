@@ -130,6 +130,9 @@ export function planRun(options = {}) {
     const items = e.errors.length ? [] : testsFor(e);
     return {
       name: e.def?.name ?? e.file, file: e.file, total: items.length, setup: items.filter((i) => i.setup).length,
+      // how many of the planned tests count as positive / negative (the viewer shows progress per scenario tab; positive + negative = total)
+      positive: items.filter((i) => scenarioOf(i.test) === 'positive').length, negative: items.filter((i) => scenarioOf(i.test) === 'negative').length,
+      tags: e.def?.tags ?? [],   // the viewer groups the APIs of a run by their group tag (Reporting Entity APIs, Template Entity APIs, ...), also those that have not started yet
       role: e.file === preTest?.file ? 'pre-test' : requested.has(e.file) ? 'selected' : 'dependency',
     };
   });
@@ -246,7 +249,7 @@ export async function runSuite(options = {}) {
       const apiStart = performance.now();
       for (const { test, setup } of testsFor(entry)) {
         if (await control.gate(pauseHooks) === 'stop') { stopped = true; break; }   // waits here while the run is paused
-        live?.testStart(apiResult.name, test.name);
+        live?.testStart(apiResult.name, test.name, scenarioOf(test));
         const r = await runTest(api, test, ctx, baseUrl, settings, control);
         if (setup) r.setup = true;   // ran only because other tests need its values (negative run / prerequisite API)
         if (entry.file === preTestFile && test.extract && ['failed', 'error'].includes(r.status)) preTestFailure ??= { test: test.name, why: r.error ?? r.assertions.filter((a) => !a.pass).map((a) => a.message).join('; ') };

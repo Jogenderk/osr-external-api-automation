@@ -3,6 +3,7 @@
   "description": "POST /statutory-reporting/v3/.../journals (create, with and without currency conversion) and GET /statutory-reporting/v2/.../journals. Classification comes from the Journal Classifications response, the entity code from the created entity, entries use the kept accounts (descriptions equal account names) and sum to 0; every create is verified by a Get journals read-back. Journals that use NEW account codes also create the accounts, checked with Get accounts.",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "journals"
   ],
   "order": 119,

@@ -12,6 +12,10 @@
     "api": "OSR Auth - Token Generation",
     "test": "Generate token with valid client credentials"
   },
+  "groups": [
+    { "tag": "reporting-entity-apis", "name": "Reporting Entity APIs" },
+    { "tag": "template-entity-apis", "name": "Template Entity APIs" }
+  ],
   "environments": {
     "sat": {
       "baseUrl": "https://api-cloud-sat.onesourcetax.com",

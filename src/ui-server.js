@@ -9,7 +9,7 @@ import { exec } from 'node:child_process';
 import { ROOT } from './paths.js';
 import { listRuns, readLive, runFile, runStat } from './runs.js';
 import { exportContent } from './export.js';
-import { getCatalog, previewPlan, startRun, controlRun, renameRunApi, getApiDetails, getApiDefinition } from './viewer-api.js';
+import { getCatalog, previewPlan, startRun, controlRun, renameRunApi, getApiDetails, getApiDefinition, getApiGroups, getApiSamples, warmSamples } from './viewer-api.js';
 
 const { values } = parseArgs({ options: { port: { type: 'string', short: 'p' }, host: { type: 'string' }, 'no-open': { type: 'boolean' } } });
 const PORT = Number(values.port ?? process.env.UI_PORT ?? 4173);
@@ -108,6 +108,13 @@ const server = http.createServer((req, res) => {
     if (url.pathname === '/api/plan') return send(req, res, 200, getCatalog());
     // the APIs tab: every API with its tests and their last result; /api/apis/<file> is the whole definition file
     if (url.pathname === '/api/apis') return send(req, res, 200, getApiDetails());
+    // the tabs of the APIs tab ("Reporting Entity APIs", "Template Entity APIs"): config.groups, an API belongs to the group whose tag it carries
+    if (url.pathname === '/api/groups') return send(req, res, 200, getApiGroups());
+    // sample request + response of every test of one API: from the newest runs that executed it, plus the definition's request template
+    const apiSamples = url.pathname.match(/^\/api\/apis\/([^/]+)\/samples$/);
+    if (apiSamples) {
+      try { return send(req, res, 200, getApiSamples(decodeURIComponent(apiSamples[1]))); } catch (e) { return send(req, res, e.status ?? 500, { error: e.message }); }
+    }
     const apiFile = url.pathname.match(/^\/api\/apis\/([^/]+)$/);
     if (apiFile) {
       try { return send(req, res, 200, getApiDefinition(decodeURIComponent(apiFile[1]))); } catch (e) { return send(req, res, e.status ?? 500, { error: e.message }); }
@@ -153,6 +160,7 @@ server.on('error', (e) => {
 server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
   console.log(`API run viewer: ${url}  (Ctrl+C to stop)`);
+  warmSamples();   // the sample request/response of the APIs tab: index the newest runs in the background
   if (!values['no-open']) {
     const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
     exec(cmd, () => {}); // best effort: failing to open a browser is not an error

@@ -44,8 +44,9 @@ export class LiveRun {
 
   apiStart() { this.writeFull(); }
 
-  testStart(api, test) {
-    this.current = { api, test, startedAt: new Date().toISOString() };
+  testStart(api, test, scenario) {
+    // the scenario (positive | negative) of the running test lets the viewer show the right tab's progress while the run executes
+    this.current = { api, test, ...(scenario ? { scenario } : {}), startedAt: new Date().toISOString() };
     this.writeLive();
   }
 

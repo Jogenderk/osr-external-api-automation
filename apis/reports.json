@@ -3,6 +3,7 @@
   "description": "The report chain of a financial period: GET .../financial-periods/{fpId}/report-attributes (the reports of the period: [{name, reportId}], 15 for UK IFRS), POST .../financial-periods/{fpId}/reports {reportId} (-> {reportRequestId, statusCode: 200}; the Postman call sends X-Lonestar-Cmid, the API does not need it), GET .../reports/{reportRequestId}/status (-> {reportingEntityId, message, status: InProgress | Success | Failed, reportType: pdf}; polled every 2 s until Success) and GET .../reports/{reportRequestId} (the file: 202 and no body while it is not ready, then 200 application/pdf with Content-Disposition attachment). The report asked for is {{vars.reportName}} (default \"Blank Report\", ready in ~10 s). Which reports work depends on the data of the period: for a period created by this suite 10 of the 15 reach Success (the Lead Schedule / Group / Format 2 reports and, requested alone, FRS 101 Accounts end as Failed \"GetFileRequested method failed.\" after up to ~80 s, a burst of requests is answered with 429), and a big one takes 90-120 s; change reportName at the top of this file to try another. The attributes call answers the same for Accept: application/pdf and application/json. Globals: {{vars.reportName}}, {{vars.reportId}} (extracted by name), {{vars.reportCount}}, {{vars.reportRequestId}}.",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "reports"
   ],
   "order": 140,

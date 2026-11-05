@@ -3,6 +3,7 @@
   "description": "GET /statutory-reporting/v1/reporting-entities/{id}/financial-periods/{fpId}/categories/{categoryId}/assignments - accounts assigned to a category. The category id comes from the Get Categories response ({{vars.balanceCategoryId}} etc.). A brand-new period has no assignments (404); positive checks need an assign API (not added yet).",
   "tags": [
     "statutory-reporting",
+    "reporting-entity-apis",
     "assignments"
   ],
   "order": 117,

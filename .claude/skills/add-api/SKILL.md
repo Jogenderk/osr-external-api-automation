@@ -34,16 +34,18 @@ For each endpoint write, in flow order (create -> read -> update -> read -> dele
 * **Positive**: status, content-type, key fields (`body`), exact values you sent (use `{{vars.x}}`), structure (`schema`), `maxTimeMs`, `extract` ids for later steps.
 * **Verify every write with a read** (GET after POST/PUT/DELETE): the created/changed values are present, the deleted ids are gone, the other items are untouched.
 * **Negative**: no token (401 `Invalid token`, `"auth": "none"`), unknown id, malformed id, missing/blank/invalid required fields, wrong types, wrong shape (not a list), duplicate, boundary values. Assert the real status AND message text (`{"contains": "..."}`) - a bare 400 can come from an unrelated rule.
-* **Stateful/asynchronous APIs**: run validation (negative) tests BEFORE the successful create if success changes state so that later calls fail for a different reason; for 202/operation-id APIs add a `poll` GET.
+* **Stateful/asynchronous APIs**: run validation (negative) tests BEFORE the successful create if success changes state so that later calls fail for a different reason; for 202/operation-id APIs add a `poll` GET (a status call that is a POST, e.g. `osr-template-update-result`, may poll too with `"readOnly": true` in `poll`).
 * **Lists/bulk**: `containsAll` + `length` + `sum`; find one item with a filter `$[?(@.code=='x')]`; several items in one request; partial success (207); empty list; wrong shape.
 * **Several actions on one endpoint (add / edit / delete / all-in-one):** create the objects the cases need ONCE at the start of the API in one request (12 nodes, 10 definitions...), keep their ids in variables and use a different object for every case, so the cases never depend on each other; follow EVERY write with a read; test the combined request (the response order and the 207 partial result) as its own case; probe in a CLEAN period (a probe that deleted or broke data of a throw-away period gives wrong answers later).
 * **Scenarios and setup steps:** a test is positive when it expects a success status, negative when it expects 4xx/5xx (override with `scenario`). The viewer can run only the negative tests: it then also runs, as **setup steps**, every positive test that stores values (`extract`/`setVars`) or changes data (POST/PUT/PATCH/DELETE) - pure GET verifications are skipped. So write a negative test so that it depends only on variables and data created by such tests (a "duplicate" test needs the create to be a write; an "already deleted" test needs the delete to be a write), never on a verification read.
 * **Names** state the expectation: "Create journal without name is rejected", "Get x of unknown id is denied (API returns 401, not 404)".
 
+**Group tag:** every API carries the tag of its group next to its own tags (the groups are the tabs of the viewer's APIs view, listed in `config.groups`): `reporting-entity-apis` = Reporting Entity APIs (everything so far, token API included), `template-entity-apis` = Template Entity APIs (the user sends these next: tag them `template-entity-apis`). A new group needs an entry in `config.groups` (`{tag, name}`) and its tag on the API files; tell the user.
+
 ## 5. Definition format (essentials; full reference in README.md)
 ```json
 {
-  "name": "Statutory Reporting - Things", "tags": ["statutory-reporting"], "order": 130,
+  "name": "Statutory Reporting - Things", "tags": ["statutory-reporting", "reporting-entity-apis"], "order": 130,
   "dependsOn": ["Statutory Reporting - Financial Periods"],
   "auth": { "type": "bearer", "token": "{{vars.accessToken}}" },
   "setVars": { "thingName": "api-tests-thing-{{$randomString}}" },
@@ -59,8 +61,8 @@ For each endpoint write, in flow order (create -> read -> update -> read -> dele
   ]
 }
 ```
-Engine features to use: `setVars`, `extract` (`{path, pick}` to keep one item of a list), `poll`, `$merge` (take an object from a GET, change fields, send it back: `"body": [{"$merge": ["{{vars.obj}}", {"name": "new"}]}]`),
-filters in paths and in assertion keys, `bodyEmpty`, `bytes` + `bodyContains: [..markers..]` for a file download (PDF), `{{$randomDate}}` / `{{$randomBoolean}}` for typed values (a whole-string placeholder keeps its type: `{{$randomInt}}` is a number, write `{{$randomInt}}.25` for text), rule operators (`containsAll`, `sum`, `every`, ...), header `null` to drop an inherited header, `scenario` override (normally inferred), `skip` with a reason, `retries: 1` on GETs only, `timeoutMs` for slow endpoints.
+Engine features to use: `setVars`, `extract` (`{path, pick}` to keep one item of a list; `pick: "random"` takes a random element, e.g. one random value of a reference list for the next request), `poll`, `$merge` (take an object from a GET, change fields, send it back: `"body": [{"$merge": ["{{vars.obj}}", {"name": "new"}]}]`),
+filters in paths and in assertion keys, `bodyEmpty`, `bytes` + `bodyContains: [..markers..]` for a file download (PDF), `{{$randomDate}}` / `{{$randomBoolean}}` for typed values (a whole-string placeholder keeps its type: `{{$randomInt}}` is a number, write `{{$randomInt}}.25` for text, or cast a saved value with `{{vars.x|text}}`), rule operators (`containsAll`, `sum`, `every`, ...), header `null` to drop an inherited header, `scenario` override (normally inferred), `skip` with a reason, `retries: 1` on GETs only, `timeoutMs` for slow endpoints.
 
 ## 6. Write, validate, run, read
 1. Create the file with `add_api` (validates structure) or the Write tool; extend with `add_test`. Use the Write/Edit tools, not shell here-documents, for anything with regexes or backslashes.
