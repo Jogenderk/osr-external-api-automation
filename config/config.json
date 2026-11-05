@@ -20,7 +20,11 @@
     "sat": {
       "baseUrl": "https://api-cloud-sat.onesourcetax.com",
       "vars": {
-        "cmid": "5"
+        "cmid": "1",
+        "cmEnabled": true
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     }
   }

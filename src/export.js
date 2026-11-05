@@ -77,11 +77,12 @@ function cell(value) {
 }
 
 export function toCsv(run) {
-  const head = ['API', 'Step', 'Scenario', 'Test', 'Status', 'Method', 'URL', 'HTTP status', 'Duration ms', 'Failed checks', 'Error', 'Root cause (issue)', 'Skip reason', 'Request body', 'Response body'];
+  const head = ['API', 'Step', 'Scenario', 'Test', 'Status', 'Method', 'URL', 'HTTP status', 'Duration ms', 'Slower than the previous run (warning)', 'Failed checks', 'Error', 'Root cause (issue)', 'Skip reason', 'Request body', 'Response body'];
   const rows = [head];
   for (const api of run.apis) {
     api.tests.forEach((t, i) => rows.push([
       api.name, i + 1, t.scenario, t.name, t.status, t.request?.method, t.request?.url, t.response?.status, t.durationMs,
+      t.perf ? `${t.perf.ms} ms against ${t.perf.previousMs} ms (+${t.perf.percent}%)` : '',
       (t.assertions ?? []).filter((a) => !a.pass).map((a) => `${a.desc} (${a.message})`).join('; '),
       t.error, t.issue, t.reason, t.request?.body, t.response?.body,
     ]));

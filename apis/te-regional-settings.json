@@ -1,0 +1,1859 @@
+{
+  "name": "Statutory Reporting - Regional Settings (Template)",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET: the same calls as \"Statutory Reporting - Regional Settings\" (apis/regional-settings.json) with /template-entities/ in the path. Every expectation (status, messages, bodies) was taken from the reporting-entity API and has to be confirmed on template entities with a first run; the root-cause texts (\"issue\") of the reporting-entity API were not copied. GET /statutory-reporting/v1/template-entities/regional-settings/reference (the pick lists, no entity or period) and GET .../template-entities/{id}/financial-periods/{fpId}/regional-settings (the settings of a period). Both calls need only the bearer token (no X-Lonestar-Cmid; the header is accepted). REFERENCE: {culutureFormats [{name, displayName}] (the property name really is spelled \"culutureFormats\"), dateFormats [string], locales [string], negativecurrencyformats, negativenumberformats, positivecurrencyformats [string], usenativedigits [{name, value}]}; 546 cultures (BCP-47 names such as en-GB, az-Cyrl-AZ, es-419, ar-001; the locales list is the same names in the same order), 49 date formats, 20 negative currency / 5 negative number / 5 positive currency formats, 4 native-digit options (None 0, Native National 1, Native Digits for Notes 2, Native Digits for Numbers 3). The answer ignores Accept (always JSON) and query parameters. The date format list repeats entries (49 entries, 41 distinct: yyyy-MM-dd three times, six formats twice) and holds odd patterns such as \"D MMMM YYYY\", \"d.MonthnaMe yyyy\" (documented, the uniqueness test fails). SETTINGS: {id, languageFormat, decimalSeparator, digitGroupingSymbol, currencySymbol, negativeNumberFormat, negativeCurrencyFormat, positiveCurrencyFormat, dateFormat, useNativeDigitsOption (text \"0\"..\"3\")}; a new period of the suite has the defaults en-GB, \".\", \",\", pound sign, \"-n\", \"-$n\", \"$n\", dd/MM/yyyy, \"0\", and every value is one of the reference values (the currency formats use the placeholder $ for the currency symbol). Errors: no token 401 \"Invalid token\", an invalid token 401 problem+json \"Invalid Access Token\" (gateway), unknown period 401 \"The user does not have access to the requested object\", unknown entity 401 (GetRegionalSettings ... Downstream service returned 401), malformed period id 500 with an empty body and a malformed entity id 200 with the data (known issues), POST / PATCH / DELETE 404. UPDATE: PUT .../regional-settings with the whole settings object (the Postman sample sends id, languageFormat, decimalSeparator, digitGroupingSymbol, currencySymbol, negativeNumberFormat, negativeCurrencyFormat, positiveCurrencyFormat, dateFormat, useNativeDigitsOption as text) answers 200 with the stored object, but the response names the last property UseNativeDigitsOption (capital U; GET and the request use useNativeDigitsOption: issue). The flow sends the sample of the Postman request, reads the settings back, then takes ONE RANDOM value of each reference list (extract with pick random: culture name, date format, negative / positive currency format, negative number format, native digits cast with |text), updates, reads back, runs the validation cases, reads again and finally restores the defaults. A probe tried EVERY value of the lists (546 cultures, 41 distinct date formats, 20 + 5 + 5 formats, 4 digit options, one at a time): all were accepted and stored as sent, so a random pick never fails by itself. Required: languageFormat, negativeNumberFormat, negativeCurrencyFormat, positiveCurrencyFormat (400 \"<name> is required and cannot be empty.\"), dateFormat (blank -> 400 \"DateFormat: InvalidFormat\"), useNativeDigitsOption (missing -> 400 \"Please enter valid parameter useNativeDigitsOption\"); invalid values -> 400 \"Please enter valid parameter languageFormat\" / \"NegativeNumberFormat: InvalidFormat\" ...; wrong JSON types and an unreadable body -> 400 \"Invalid culture settings\"; a null useNativeDigitsOption -> 500; a currencySymbol of 50 characters -> HTTP 400 after about 15 s, with \"statusCode\":500 inside the body. The id of the body is IGNORED (a missing or unknown id updates the period of the URL; only a malformed one is rejected: issue). Left out because the expected behaviour is unclear (ask the product owner): decimalSeparator / digitGroupingSymbol / currencySymbol accept anything (letters, digits, several characters, the same symbol twice, blank or missing -> stored as empty), a dateFormat that is not in the reference list (DD/MM/YYYY, dd-mm-yyyy) is accepted, languageFormat is matched case-insensitively (en-gb is stored as en-GB), a blank useNativeDigitsOption is stored as 0. The period keeps its settings after the run: the last two tests restore the defaults. Globals used: {{vars.entityId}}, {{vars.financialPeriodId}}; extracted from the reference: rsCultureCount, rsCultureNames, rsDateFormats, rsNegNumber, rsNegCurrency, rsPosCurrency; regionalSettingsId.",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "regional-settings"
+  ],
+  "order": 270,
+  "dependsOn": [
+    "Statutory Reporting - Template Entities"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "tests": [
+    {
+      "name": "Get regional settings reference returns the seven lists (cultures, locales, date formats, number and currency formats, native digits)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "culutureFormats",
+            "dateFormats",
+            "locales",
+            "negativecurrencyformats",
+            "negativenumberformats",
+            "positivecurrencyformats",
+            "usenativedigits"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "culutureFormats": {
+              "type": "array",
+              "minItems": 100,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "displayName"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})+$"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "dateFormats": {
+              "type": "array",
+              "minItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "locales": {
+              "type": "array",
+              "minItems": 100,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})+$"
+              }
+            },
+            "negativecurrencyformats": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "negativenumberformats": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "positivecurrencyformats": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "usenativedigits": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "body": {
+          "$.culutureFormats[?(@.name=='en-GB')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='en-GB')].displayName": {
+            "equals": [
+              "English (United Kingdom)"
+            ]
+          },
+          "$.culutureFormats[?(@.name=='en-US')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='en-US')].displayName": {
+            "equals": [
+              "English (United States)"
+            ]
+          },
+          "$.culutureFormats[?(@.name=='fr-FR')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='fr-FR')].displayName": {
+            "equals": [
+              "French (France)"
+            ]
+          },
+          "$.culutureFormats[?(@.name=='de-DE')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='de-DE')].displayName": {
+            "equals": [
+              "German (Germany)"
+            ]
+          },
+          "$.dateFormats": {
+            "containsAll": [
+              "dd/MM/yyyy",
+              "MM/dd/yyyy",
+              "yyyy-MM-dd",
+              "dd.MM.yyyy"
+            ]
+          },
+          "$.negativenumberformats": {
+            "equals": [
+              "(n)",
+              "-n",
+              "- n",
+              "n-",
+              "n -"
+            ]
+          },
+          "$.positivecurrencyformats": {
+            "equals": [
+              "$n",
+              "n$",
+              "$ n",
+              "n $",
+              "£n"
+            ]
+          },
+          "$.negativecurrencyformats": {
+            "equals": [
+              "($n)",
+              "$-n",
+              "-$n",
+              "$n-",
+              "(n$)",
+              "-n$",
+              "n-$",
+              "n$-",
+              "-n $",
+              "-$ n",
+              "n $-",
+              "$ n-",
+              "n- $",
+              "$ -n",
+              "(n $)",
+              "($ n)",
+              "-£n",
+              "(£n)",
+              "£n-",
+              "£-n"
+            ]
+          },
+          "$.usenativedigits": {
+            "equals": [
+              {
+                "name": "None",
+                "value": 0
+              },
+              {
+                "name": "Native National",
+                "value": 1
+              },
+              {
+                "name": "Native Digits for Notes",
+                "value": 2
+              },
+              {
+                "name": "Native Digits for Numbers",
+                "value": 3
+              }
+            ]
+          }
+        }
+      },
+      "extract": {
+        "rsCultureCount": "$.culutureFormats.length",
+        "rsCultureNames": "$.culutureFormats[*].name",
+        "rsDateFormats": "$.dateFormats",
+        "rsNegNumber": "$.negativenumberformats",
+        "rsNegCurrency": "$.negativecurrencyformats",
+        "rsPosCurrency": "$.positivecurrencyformats"
+      }
+    },
+    {
+      "name": "Get regional settings reference again: the cultures and the locales are the same list (same names, same order)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.culutureFormats": {
+            "length": "{{vars.rsCultureCount}}"
+          },
+          "$.locales": {
+            "length": "{{vars.rsCultureCount}}",
+            "equals": "{{vars.rsCultureNames}}"
+          },
+          "$.culutureFormats[*].name": {
+            "equals": "{{vars.rsCultureNames}}"
+          },
+          "$.dateFormats": {
+            "equals": "{{vars.rsDateFormats}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get regional settings reference with an X-Lonestar-Cmid header returns the same lists",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.culutureFormats": {
+            "length": "{{vars.rsCultureCount}}"
+          },
+          "$.locales": {
+            "equals": "{{vars.rsCultureNames}}"
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Get regional settings reference without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get regional settings reference with an invalid token is rejected (gateway answer)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.title": "Invalid Access Token"
+        }
+      },
+      "auth": {
+        "type": "bearer",
+        "token": "not-a-valid-token"
+      }
+    },
+    {
+      "name": "Post to the regional settings reference is not found (404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "body": {},
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Put to the regional settings reference is not found (404)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "body": {},
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Get regional settings reference with a trailing slash is not found (404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference/",
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Get regional settings of the period returns the defaults (en-GB, dd/MM/yyyy, pound sign)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "languageFormat",
+            "decimalSeparator",
+            "digitGroupingSymbol",
+            "currencySymbol",
+            "negativeNumberFormat",
+            "negativeCurrencyFormat",
+            "positiveCurrencyFormat",
+            "dateFormat",
+            "useNativeDigitsOption"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "languageFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decimalSeparator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "digitGroupingSymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "currencySymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeNumberFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "positiveCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dateFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "useNativeDigitsOption": {
+              "type": "string",
+              "pattern": "^[0-3]$"
+            }
+          }
+        },
+        "body": {
+          "$.languageFormat": "en-GB",
+          "$.decimalSeparator": ".",
+          "$.digitGroupingSymbol": ",",
+          "$.currencySymbol": "£",
+          "$.negativeNumberFormat": "-n",
+          "$.negativeCurrencyFormat": "-$n",
+          "$.positiveCurrencyFormat": "$n",
+          "$.dateFormat": "dd/MM/yyyy",
+          "$.useNativeDigitsOption": "0"
+        }
+      },
+      "extract": {
+        "regionalSettingsId": "$.id"
+      }
+    },
+    {
+      "name": "Every regional setting of the period is a value of the reference lists",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": {
+            "in": "{{vars.rsCultureNames}}"
+          },
+          "$.dateFormat": {
+            "in": "{{vars.rsDateFormats}}"
+          },
+          "$.negativeNumberFormat": {
+            "in": "{{vars.rsNegNumber}}"
+          },
+          "$.negativeCurrencyFormat": {
+            "in": "{{vars.rsNegCurrency}}"
+          },
+          "$.positiveCurrencyFormat": {
+            "in": "{{vars.rsPosCurrency}}"
+          },
+          "$.useNativeDigitsOption": {
+            "in": [
+              "0",
+              "1",
+              "2",
+              "3"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get regional settings of the period with an X-Lonestar-Cmid header returns the same settings",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "en-GB"
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Get regional settings of the period without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get regional settings of an unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get regional settings of an unknown template entity is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "GetRegionalSettings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get regional settings with a malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Get regional settings with a malformed template entity id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$badGuid}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Post to the regional settings of the period is not found (404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {},
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Patch the regional settings of the period is not found (404)",
+      "method": "PATCH",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {},
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Delete the regional settings of the period is not found (404)",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Update regional settings with the Postman sample (af-NA, comma / dot / #, d/M/y): the response echoes every value",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "af-NA",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "(n)",
+        "negativeCurrencyFormat": "n-$",
+        "positiveCurrencyFormat": "£n",
+        "dateFormat": "d/M/y",
+        "useNativeDigitsOption": "1"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "af-NA",
+          "$.decimalSeparator": ",",
+          "$.digitGroupingSymbol": ".",
+          "$.currencySymbol": "#",
+          "$.negativeNumberFormat": "(n)",
+          "$.negativeCurrencyFormat": "n-$",
+          "$.positiveCurrencyFormat": "£n",
+          "$.dateFormat": "d/M/y",
+          "$.UseNativeDigitsOption": "1"
+        }
+      }
+    },
+    {
+      "name": "Get regional settings after the update shows the sample values (the id is unchanged)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "af-NA",
+          "$.decimalSeparator": ",",
+          "$.digitGroupingSymbol": ".",
+          "$.currencySymbol": "#",
+          "$.negativeNumberFormat": "(n)",
+          "$.negativeCurrencyFormat": "n-$",
+          "$.positiveCurrencyFormat": "£n",
+          "$.dateFormat": "d/M/y",
+          "$.useNativeDigitsOption": "1"
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "languageFormat",
+            "decimalSeparator",
+            "digitGroupingSymbol",
+            "currencySymbol",
+            "negativeNumberFormat",
+            "negativeCurrencyFormat",
+            "positiveCurrencyFormat",
+            "dateFormat",
+            "useNativeDigitsOption"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "languageFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decimalSeparator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "digitGroupingSymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "currencySymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeNumberFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "positiveCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dateFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "useNativeDigitsOption": {
+              "type": "string",
+              "pattern": "^[0-3]$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get regional settings reference and pick one random value of each list (culture name, date format, negative currency, negative number, positive currency, native digits)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.culutureFormats": {
+            "minLength": 100
+          },
+          "$.dateFormats": {
+            "minLength": 10
+          },
+          "$.usenativedigits": {
+            "minLength": 1
+          }
+        }
+      },
+      "extract": {
+        "rsPickLanguage": {
+          "path": "$.culutureFormats[*].name",
+          "pick": "random"
+        },
+        "rsPickDate": {
+          "path": "$.dateFormats",
+          "pick": "random"
+        },
+        "rsPickNegCurrency": {
+          "path": "$.negativecurrencyformats",
+          "pick": "random"
+        },
+        "rsPickNegNumber": {
+          "path": "$.negativenumberformats",
+          "pick": "random"
+        },
+        "rsPickPosCurrency": {
+          "path": "$.positivecurrencyformats",
+          "pick": "random"
+        },
+        "rsPickDigits": {
+          "path": "$.usenativedigits[*].value",
+          "pick": "random"
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with one random value of every reference list: the response echoes the picked values",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "{{vars.rsPickLanguage}}",
+          "$.decimalSeparator": ",",
+          "$.digitGroupingSymbol": ".",
+          "$.currencySymbol": "#",
+          "$.negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+          "$.negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+          "$.positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+          "$.dateFormat": "{{vars.rsPickDate}}",
+          "$.UseNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+        }
+      }
+    },
+    {
+      "name": "Get regional settings after the update shows the randomly picked values",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "{{vars.rsPickLanguage}}",
+          "$.decimalSeparator": ",",
+          "$.digitGroupingSymbol": ".",
+          "$.currencySymbol": "#",
+          "$.negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+          "$.negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+          "$.positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+          "$.dateFormat": "{{vars.rsPickDate}}",
+          "$.useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "languageFormat",
+            "decimalSeparator",
+            "digitGroupingSymbol",
+            "currencySymbol",
+            "negativeNumberFormat",
+            "negativeCurrencyFormat",
+            "positiveCurrencyFormat",
+            "dateFormat",
+            "useNativeDigitsOption"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "languageFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decimalSeparator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "digitGroupingSymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "currencySymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeNumberFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "positiveCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dateFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "useNativeDigitsOption": {
+              "type": "string",
+              "pattern": "^[0-3]$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings without languageFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "language Format is required and cannot be empty."
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a blank languageFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "language Format is required and cannot be empty."
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with an unknown languageFormat (xx-YY) is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "xx-YY",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid parameter languageFormat"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a neutral culture (en) as languageFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "en",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid parameter languageFormat"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a number as languageFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": 5,
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Invalid culture settings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings without negativeNumberFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "negative Number Format is required and cannot be empty."
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings without negativeCurrencyFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "negative Currency Format is required and cannot be empty."
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings without positiveCurrencyFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "positive Currency Format is required and cannot be empty."
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with an invalid negativeNumberFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "x",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "NegativeNumberFormat: InvalidFormat"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with an invalid negativeCurrencyFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "x",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "NegativeCurrencyFormat: InvalidFormat"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with an invalid positiveCurrencyFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "x",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "PositiveCurrencyFormat: InvalidFormat"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with an invalid dateFormat (zzzz) is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "zzzz",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "DateFormat: InvalidFormat"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a blank dateFormat is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "DateFormat: InvalidFormat"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings without useNativeDigitsOption is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid parameter useNativeDigitsOption"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a useNativeDigitsOption outside 0-3 is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "9"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid parameter useNativeDigitsOption"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a useNativeDigitsOption that is not a number is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "abc"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid parameter useNativeDigitsOption"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with useNativeDigitsOption as a JSON number (not text) is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": 1
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Invalid culture settings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a null useNativeDigitsOption is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": null
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Update regional settings with a currencySymbol of 50 characters is rejected (HTTP 400, slow: about 15 s; the error body says statusCode 500)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "maxTimeMs": 40000,
+        "body": {
+          "$.message": {
+            "contains": "UpdateCultureSettings"
+          }
+        }
+      },
+      "timeoutMs": 40000
+    },
+    {
+      "name": "Update regional settings with a number as currencySymbol is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": 5,
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Invalid culture settings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a number as decimalSeparator is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": 5,
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Invalid culture settings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a malformed settings id is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "abc",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Invalid culture settings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a blank settings id is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Invalid culture settings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings without a settings id is a client error (the id of the body is ignored)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update regional settings with an unknown settings id is a client error (the id of the body is ignored)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{$uuid}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update regional settings with a list instead of an object is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": [
+        {
+          "id": "{{vars.regionalSettingsId}}",
+          "languageFormat": "{{vars.rsPickLanguage}}",
+          "decimalSeparator": ",",
+          "digitGroupingSymbol": ".",
+          "currencySymbol": "#",
+          "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+          "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+          "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+          "dateFormat": "{{vars.rsPickDate}}",
+          "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "Invalid culture settings"
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with an empty body is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "Invalid culture settings"
+        }
+      },
+      "rawBody": "",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "name": "Update regional settings with a body that is not valid JSON is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "Invalid culture settings"
+        }
+      },
+      "rawBody": "{not json",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "name": "Update regional settings with an empty object is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {},
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "language Format is required and cannot be empty."
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with text/plain is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "rawBody": "{}",
+      "headers": {
+        "content-type": "text/plain"
+      }
+    },
+    {
+      "name": "Update regional settings without auth token is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Update regional settings of an unknown financial period is denied (API returns 401, not 404)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Update regional settings of an unknown template entity is denied (API returns 401, not 404)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "UpdateCultureSettings"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update regional settings with a malformed financial period id is a client error",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update regional settings with a malformed template entity id is a client error (400, the message names no id)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{$badGuid}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "{{vars.rsPickLanguage}}",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+        "dateFormat": "{{vars.rsPickDate}}",
+        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": {
+            "contains": "Reporting Entity is not found for the given ReportingEntityId"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get regional settings after the rejected updates: the randomly picked values are unchanged",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "{{vars.rsPickLanguage}}",
+          "$.decimalSeparator": ",",
+          "$.digitGroupingSymbol": ".",
+          "$.currencySymbol": "#",
+          "$.negativeNumberFormat": "{{vars.rsPickNegNumber}}",
+          "$.negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
+          "$.positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
+          "$.dateFormat": "{{vars.rsPickDate}}",
+          "$.useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
+        }
+      }
+    },
+    {
+      "name": "Update regional settings back to the defaults (en-GB, dot / comma, pound sign, dd/MM/yyyy)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "en-GB",
+        "decimalSeparator": ".",
+        "digitGroupingSymbol": ",",
+        "currencySymbol": "£",
+        "negativeNumberFormat": "-n",
+        "negativeCurrencyFormat": "-$n",
+        "positiveCurrencyFormat": "$n",
+        "dateFormat": "dd/MM/yyyy",
+        "useNativeDigitsOption": "0"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "en-GB",
+          "$.decimalSeparator": ".",
+          "$.digitGroupingSymbol": ",",
+          "$.currencySymbol": "£",
+          "$.negativeNumberFormat": "-n",
+          "$.negativeCurrencyFormat": "-$n",
+          "$.positiveCurrencyFormat": "$n",
+          "$.dateFormat": "dd/MM/yyyy",
+          "$.UseNativeDigitsOption": "0"
+        }
+      }
+    },
+    {
+      "name": "Get regional settings after the restore shows the defaults again",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "en-GB",
+          "$.decimalSeparator": ".",
+          "$.digitGroupingSymbol": ",",
+          "$.currencySymbol": "£",
+          "$.negativeNumberFormat": "-n",
+          "$.negativeCurrencyFormat": "-$n",
+          "$.positiveCurrencyFormat": "$n",
+          "$.dateFormat": "dd/MM/yyyy",
+          "$.useNativeDigitsOption": "0"
+        }
+      }
+    }
+  ]
+}

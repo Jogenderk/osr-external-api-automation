@@ -214,7 +214,35 @@
       "retries": 1
     },
     {
+      "name": "Get by search without X-Lonestar-Cmid header is rejected (401)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "when": {
+        "cmEnabled": true
+      },
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "ClientId is Missing"
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
       "name": "Get by search works without X-Lonestar-Cmid header",
+      "description": "Tenant WITHOUT the client manager: the header is not needed, the call works without it (this is what the first client of the suite, which sent no header, saw). A tenant WITH the client manager refuses the call with 401: see the test before. Runs only where config vars cmEnabled is false.",
+      "when": {
+        "cmEnabled": false
+      },
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities",
       "query": {
@@ -401,7 +429,32 @@
       "retries": 1
     },
     {
+      "name": "Get by id without X-Lonestar-Cmid header is rejected (401)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "when": {
+        "cmEnabled": true
+      },
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}",
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "ClientId is Missing"
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
       "name": "Get by id works without X-Lonestar-Cmid header",
+      "description": "Tenant WITHOUT the client manager: the header is not needed, the call works without it (this is what the first client of the suite, which sent no header, saw). A tenant WITH the client manager refuses the call with 401: see the test before. Runs only where config vars cmEnabled is false.",
+      "when": {
+        "cmEnabled": false
+      },
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}",
       "headers": {

@@ -47,11 +47,17 @@ export function isTokenExpired(res) {
   return /expir/i.test(text);
 }
 
+/**
+ * The headers of a request. Sources, later ones win: the defaults, the environment (config.environments.<env>.headers: sent with EVERY request, e.g.
+ * X-Lonestar-Cmid, which a client of a "CM ON" tenant must send), the API (headers), the test (headers). Names are not case sensitive; a value of null
+ * drops a header that an earlier source set (the token API does not send the environment's headers, a test can check a call without one).
+ */
 function buildHeaders(api, t, ctx) {
-  return Object.fromEntries(
-    Object.entries({ accept: 'application/json', ...resolve(api.headers ?? {}, ctx), ...t.headers })
-      .filter(([, v]) => v !== null) // a test can drop an inherited header by setting it to null
-      .map(([k, v]) => [k.toLowerCase(), String(v)]));
+  const merged = {};
+  for (const source of [{ accept: 'application/json' }, resolve(ctx.headers ?? {}, ctx), resolve(api.headers ?? {}, ctx), t.headers ?? {}]) {
+    for (const [name, value] of Object.entries(source)) merged[name.toLowerCase()] = value;
+  }
+  return Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== null).map(([k, v]) => [k, String(v)]));
 }
 
 function buildBody(t, method, headers) {
@@ -140,12 +146,15 @@ function holds(rules, response) {
   });
 }
 
+/** The rule of the suite (the user): a poll asks every 2000 ms, at most 1000 times (about 33 minutes), then the test FAILS. */
+export const PollDefaults = { intervalMs: 2000, maxAttempts: 1000 };
+
 /**
  * poll: repeat the same request until `until` holds (e.g. an async operation reaches "Success").
  * Stops early when `abortOn` matches (a terminal failure state) or the server answers with an error status.
  */
 async function pollUntil(cfg, first, send, shouldStop) {
-  const { until, abortOn, intervalMs = 2000, maxAttempts = 30 } = cfg;
+  const { until, abortOn, intervalMs = PollDefaults.intervalMs, maxAttempts = PollDefaults.maxAttempts } = cfg;
   let response = first;
   let polls = 1;
   while (!holds(until, response) && !(abortOn && holds(abortOn, response)) && response.status < 400 && polls < maxAttempts) {

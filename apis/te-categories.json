@@ -1,0 +1,338 @@
+{
+  "name": "Statutory Reporting - Categories (Template)",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET: the same calls as \"Statutory Reporting - Categories\" (apis/categories.json) with /template-entities/ in the path. Every expectation (status, messages, bodies) was taken from the reporting-entity API and has to be confirmed on template entities with a first run; the root-cause texts (\"issue\") of the reporting-entity API were not copied. GET /statutory-reporting/v1/template-entities/{id}/financial-periods/{fpId}/categories?level=N - report categories of a financial period (a new UK IFRS period has 8 at level 1). Saved: {{vars.level1CategoryIds}}.",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "categories"
+  ],
+  "order": 216,
+  "dependsOn": [
+    "Statutory Reporting - Template Entities"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "level1CategoryNames": [
+      "Balance",
+      "Changes in equity",
+      "Expenses by function",
+      "Expenses by nature",
+      "Analysis",
+      "iXBRL detailed P&L account format 1",
+      "iXBRL detailed P&L account format 2",
+      "Tax"
+    ],
+    "level1CategoryCodes": [
+      "Balance",
+      "SOCIE",
+      "Function",
+      "Nature",
+      "Analysis",
+      "iXBRL detailed P&L account format 1",
+      "iXBRL detailed P&L account format 2",
+      "Tax"
+    ]
+  },
+  "tests": [
+    {
+      "name": "Get level 1 categories of a new financial period",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 1
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.count": 8,
+          "$.items": {
+            "type": "array",
+            "length": 8
+          },
+          "$.items[*].name": {
+            "containsAll": "{{vars.level1CategoryNames}}"
+          },
+          "$.items[*].code": {
+            "containsAll": "{{vars.level1CategoryCodes}}"
+          },
+          "$.items[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$.items[*].level": {
+            "every": {
+              "equals": 1
+            }
+          },
+          "$.items[*].parentCategoryId": {
+            "every": {
+              "equals": null
+            }
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "items",
+            "count"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name",
+                  "code",
+                  "secondaryCategoryCode",
+                  "lastModified",
+                  "parentCategoryId",
+                  "level"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "lastModified": {
+                    "type": "string"
+                  },
+                  "level": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "count": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "extract": {
+        "level1CategoryIds": "$.items[*].id",
+        "balanceCategoryId": {
+          "path": "$.items[?(@.code=='Balance')].id",
+          "pick": 0
+        },
+        "socieCategoryId": {
+          "path": "$.items[?(@.code=='SOCIE')].id",
+          "pick": 0
+        },
+        "taxCategoryId": {
+          "path": "$.items[?(@.code=='Tax')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Get level 2 categories is rejected (only level=1 is supported)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 2
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Level 1 category structure must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get level 3 categories is rejected (only level=1 is supported)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 3
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Level 1 category structure must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get categories without level is rejected (only level=1 is supported)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Level 1 category structure must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get categories with level 0 is rejected (only level=1 is supported)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 0
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Level 1 category structure must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get categories with a negative level is rejected (only level=1 is supported)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": -1
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Level 1 category structure must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get categories with a non-numeric level is rejected (only level=1 is supported)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": "abc"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Level 1 category structure must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get categories with a very high level is rejected (only level=1 is supported)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 99
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Level 1 category structure must be provided"
+        }
+      }
+    },
+    {
+      "name": "Get categories without auth token",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 1
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get categories of unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/categories",
+      "query": {
+        "level": 1
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get categories of unknown entity is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 1
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "does not have access to the requested object"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get categories using a financial period of another entity returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.otherEntityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 1
+      },
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "FinancialPeriod is not found"
+        }
+      }
+    },
+    {
+      "name": "Get categories with malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/categories",
+      "query": {
+        "level": 1
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    }
+  ]
+}

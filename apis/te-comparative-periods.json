@@ -1,0 +1,1884 @@
+{
+  "name": "Statutory Reporting - Comparative Periods (Template)",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET: the same calls as \"Statutory Reporting - Comparative Periods\" (apis/comparative-periods.json) with /template-entities/ in the path. Every expectation (status, messages, bodies) was taken from the reporting-entity API and has to be confirmed on template entities with a first run; the root-cause texts (\"issue\") of the reporting-entity API were not copied. POST /statutory-reporting/v1/template-entities/bulk/operations (note: no entity id in the URL) with {command, parameters: {list: [{reportingEntityId, financialPeriodId}]}} and the commands osr-get-comparative-periods and osr-create-comparative-periods (the edit and delete commands follow). The answer is {command, result: [{commandParams: [...echo of the item], status: \"Success\" | \"Failed\", reason?, commandResponse: {comparativePeriods: [{id, startDate, endDate, financialPeriodId, roundingAccountCode, lastModified}]} | null}]} with one result per item of the list. A new period has no comparative period; every CREATE adds ONE more period, always the year before the earliest one (for the 2024 period of this suite: 2023-01-01..2023-12-31, then 2022, then 2021), with roundingAccountCode \"Rounding differences\". An unknown financial period is not an HTTP error: that item is reported with status Failed and reason \"Financial Period Not Found\" (HTTP 200); an unknown entity is 404 [{message, entityId}]; malformed ids, a missing command or a body that is not an object -> 400 \"Invalid request. Please provide valid command and parameters.\"; an unknown command -> 200 {command: null, result: []}. The Postman create call sends X-Lonestar-Cmid (the API does not need it). EVERY action is followed by a get of the comparative periods. Globals: {{vars.comparativeId1}} ... {{vars.comparativeId3}} (the ids of the created periods). Read the actions of this API from the tests below in order.",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "comparative"
+  ],
+  "order": 250,
+  "dependsOn": [
+    "Statutory Reporting - Template Entities"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "timeoutMs": 60000,
+  "tests": [
+    {
+      "name": "Get comparative periods of a new financial period returns an empty list",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create comparative periods adds the previous year (header X-Lonestar-Cmid)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-create-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "command",
+            "result"
+          ],
+          "properties": {
+            "result": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "commandResponse": {
+                    "type": "object",
+                    "properties": {
+                      "comparativePeriods": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "startDate",
+                            "endDate",
+                            "financialPeriodId",
+                            "roundingAccountCode",
+                            "lastModified"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "startDate": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00$"
+                            },
+                            "endDate": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00$"
+                            },
+                            "financialPeriodId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "roundingAccountCode": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "lastModified": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "body": {
+          "$.command": "osr-create-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 1
+          },
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2023-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2023-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      },
+      "headers": {
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "extract": {
+        "comparativeId1": "$.result[0].commandResponse.comparativePeriods[0].id"
+      }
+    },
+    {
+      "name": "Get comparative periods shows the created comparative period",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 1
+          },
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2023-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2023-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences",
+          "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId1}}"
+        }
+      }
+    },
+    {
+      "name": "Create comparative periods again adds the year before the earlier one",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-create-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.command": "osr-create-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 1
+          },
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2022-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2022-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      },
+      "headers": {
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "extract": {
+        "comparativeId2": "$.result[0].commandResponse.comparativePeriods[0].id"
+      }
+    },
+    {
+      "name": "Get comparative periods shows both comparative periods (the new one is not a copy of the first)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 2
+          },
+          "$.result[0].commandResponse.comparativePeriods[*].id": {
+            "containsAll": [
+              "{{vars.comparativeId1}}",
+              "{{vars.comparativeId2}}"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[*].startDate": {
+            "containsAll": [
+              "2023-01-01T00:00:00",
+              "2022-01-01T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Create comparative periods without the X-Lonestar-Cmid header works too",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-create-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.command": "osr-create-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 1
+          },
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      },
+      "extract": {
+        "comparativeId3": "$.result[0].commandResponse.comparativePeriods[0].id"
+      }
+    },
+    {
+      "name": "Get comparative periods shows the three comparative periods",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[*].id": {
+            "containsAll": [
+              "{{vars.comparativeId1}}",
+              "{{vars.comparativeId2}}",
+              "{{vars.comparativeId3}}"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[*].startDate": {
+            "containsAll": [
+              "2023-01-01T00:00:00",
+              "2022-01-01T00:00:00",
+              "2021-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[*].financialPeriodId": {
+            "every": {
+              "equals": "{{vars.financialPeriodId}}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods of two financial periods in one request answers one result for each",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            },
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{$uuid}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result": {
+            "length": 2
+          },
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[1].status": "Failed",
+          "$.result[1].reason": "Financial Period Not Found"
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods of an unknown financial period is reported as Failed (200, Financial Period Not Found)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{$uuid}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": "Financial Period Not Found",
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods without a financialPeriodId is reported as Failed (200)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": "Financial Period Not Found",
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods of an unknown entity is not found (404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{$uuid}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$[0].message": {
+            "contains": "was not found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods with a malformed financial period id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{$badGuid}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods with a malformed entity id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{$badGuid}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods with an empty list answers an empty result",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": []
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods without parameters is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "An unknown command is answered with an empty result (command null)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-nope",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.command": null,
+          "$.result": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "A request without a command is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "A request body that is a list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": [
+        {
+          "command": "osr-get-comparative-periods",
+          "parameters": {
+            "list": [
+              {
+                "reportingEntityId": "{{vars.entityId}}",
+                "financialPeriodId": "{{vars.financialPeriodId}}"
+              }
+            ]
+          }
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "A request with an empty body is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      },
+      "rawBody": "",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "name": "A request body that is not JSON (text/plain) is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "headers": {
+        "content-type": "text/plain"
+      },
+      "rawBody": "{}"
+    },
+    {
+      "name": "Get comparative periods without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get comparative periods sent as GET is not found (API returns 404, not 405)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "retries": 0,
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "Edit the start date of the earliest comparative period by +1 day",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result[0].status": "Success",
+          "$.result[0].reason": "",
+          "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId3}}",
+          "$.result[0].commandParams[0].startDate": "2021-01-02T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId3}}",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-02T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods shows the start date one day later (end date and the other periods unchanged)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2021-01-02T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit the start date of the earliest comparative period by -1 day (to 2020-12-31)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2020-12-31T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result[0].status": "Success",
+          "$.result[0].reason": "",
+          "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId3}}",
+          "$.result[0].commandParams[0].startDate": "2020-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId3}}",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2020-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods shows the start date one day before the original",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2020-12-31T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit the start date back to the original date (2021-01-01)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-01T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result[0].status": "Success",
+          "$.result[0].reason": "",
+          "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId3}}",
+          "$.result[0].commandParams[0].startDate": "2021-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId3}}",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods shows the original start date again",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2021-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit with the start date it already has changes nothing and succeeds",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-01T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result[0].status": "Success",
+          "$.result[0].reason": "",
+          "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId3}}",
+          "$.result[0].commandParams[0].startDate": "2021-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId3}}",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      }
+    },
+    {
+      "name": "Edit with a plain date (no time) is accepted",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-05"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result[0].status": "Success",
+          "$.result[0].reason": "",
+          "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId3}}",
+          "$.result[0].commandParams[0].startDate": "2021-01-05T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId3}}",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-05T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods shows the plain date as a date with time 00:00:00",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2021-01-05T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit with a start date that has a time answers the date only (00:00:00), as the get shows",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-06T10:30:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result[0].status": "Success",
+          "$.result[0].reason": "",
+          "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId3}}",
+          "$.result[0].commandParams[0].startDate": "2021-01-06T10:30:00",
+          "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId3}}",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-06T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      },
+      "issue": "Edit answers the start date WITH the time that was sent (10:30:00) although only the date is stored (a get shows 00:00:00)"
+    },
+    {
+      "name": "Get comparative periods shows the start date without the time",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2021-01-06T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit with an endDate ignores it and says so (Warnings: ... do not apply for this API: endDate)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-07T00:00:00",
+              "endDate": "2021-12-30T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Success",
+          "$.result[0].reason": {
+            "contains": "do not apply for this API: endDate"
+          },
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-07T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods shows the new start date and the end date unchanged",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2021-01-07T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit without a startDate succeeds and changes nothing",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-07T00:00:00"
+        }
+      }
+    },
+    {
+      "name": "Edit two comparative periods in one request: the earliest works, the other cannot be changed",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-01T00:00:00"
+            },
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId1}}",
+              "startDate": "2023-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result": {
+            "length": 2
+          },
+          "$.result[0].status": "Success",
+          "$.result[1].status": "Failed",
+          "$.result[1].reason": {
+            "contains": "Start date cannot be modified for this comparative period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get comparative periods shows the earliest changed and the other unchanged after that request",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2021-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit the start date of a comparative period that is not the earliest is refused (2023)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId1}}",
+              "startDate": "2023-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "Start date cannot be modified for this comparative period : {{vars.comparativeId1}}"
+          },
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Edit the start date of the middle comparative period is refused too (2022)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId2}}",
+              "startDate": "2022-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "Start date cannot be modified for this comparative period : {{vars.comparativeId2}}"
+          },
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Edit with a start date after the end date is refused (The start date is incorrect.)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2022-01-01T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "The start date is incorrect."
+          },
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Edit with a start date that overlaps the next comparative period is refused",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2022-06-01T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "The start date is incorrect."
+          },
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Edit with a start date inside the financial period is refused",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2024-03-01T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "The start date is incorrect."
+          },
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Edit an unknown comparative period is reported as Failed (Comparative period not found)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{$uuid}}",
+              "startDate": "2021-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "Comparative period not found"
+          },
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Edit without a comparativePeriodId is reported as Failed (Comparative period not found)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "startDate": "2021-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "Comparative period not found"
+          },
+          "$.result[0].commandResponse": null
+        }
+      }
+    },
+    {
+      "name": "Edit with a malformed comparativePeriodId is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{$badGuid}}",
+              "startDate": "2021-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Edit with a start date that is not a date is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "not a date"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "Edit with a null start date is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": null
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "Edit in an unknown financial period is reported as Failed (Financial Period Not Found), like the get",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{$uuid}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-01T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": {
+            "contains": "Financial Period Not Found"
+          },
+          "$.result[0].commandResponse": null
+        }
+      },
+      "issue": "Edit ignores the financialPeriodId of an item: the comparative period is found by its own id and edited although the financial period is unknown (the get answers Failed \"Financial Period Not Found\"); on a period that is not the earliest it answers Failed \"Start date cannot be modified\" instead"
+    },
+    {
+      "name": "Edit in an unknown entity is not found (404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{$uuid}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$[0].message": {
+            "contains": "was not found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit with an empty list answers an empty result",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": []
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit without parameters is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Edit without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId3}}",
+              "startDate": "2021-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get comparative periods shows that none of the refused edits changed anything",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId1}}')].startDate": {
+            "equals": [
+              "2023-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId2}}')].startDate": {
+            "equals": [
+              "2022-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 3
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].startDate": {
+            "equals": [
+              "2021-01-01T00:00:00"
+            ]
+          },
+          "$.result[0].commandResponse.comparativePeriods[?(@.id=='{{vars.comparativeId3}}')].endDate": {
+            "equals": [
+              "2021-12-31T00:00:00"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

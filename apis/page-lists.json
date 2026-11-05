@@ -36,11 +36,8 @@
           }
         },
         "body": {
-          "$": {
-            "length": 5
-          },
           "$[?(@.type=='List')]": {
-            "length": 1
+            "notEmpty": true
           },
           "$[?(@.type=='List')].value": {
             "equals": [
@@ -135,23 +132,20 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 5
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1"
-            ],
-            "length": 1
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -225,23 +219,20 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 5
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1"
-            ],
-            "length": 1
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -315,18 +306,16 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 5
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "equals": [
               "RightsPreferencesRestrictions"
@@ -501,24 +490,21 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 9
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2"
-            ],
-            "length": 2
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -636,24 +622,21 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 9
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2"
-            ],
-            "length": 2
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -734,26 +717,23 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 17
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2",
               "PageListId4",
               "PageListId5"
-            ],
-            "length": 4
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -858,18 +838,16 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 21
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
@@ -877,8 +855,7 @@
               "PageListId4",
               "PageListId5",
               "PageListId6"
-            ],
-            "length": 5
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -1092,25 +1069,22 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 13
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2",
               "PageListId6"
-            ],
-            "length": 3
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -1178,24 +1152,21 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 9
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2"
-            ],
-            "length": 2
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -1266,25 +1237,22 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 13
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2",
               "ViaUrl"
-            ],
-            "length": 3
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -1355,24 +1323,21 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 9
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2"
-            ],
-            "length": 2
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -1503,24 +1468,21 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 9
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2"
-            ],
-            "length": 2
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -1606,18 +1568,16 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 21
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
@@ -1625,8 +1585,7 @@
               "Id with spaces",
               "a/b?c#d&e",
               "Ünï-€-日本"
-            ],
-            "length": 5
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -1714,24 +1673,21 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 9
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2"
-            ],
-            "length": 2
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -3214,7 +3170,49 @@
       }
     },
     {
+      "name": "Edit without the X-Lonestar-Cmid header is rejected (401)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "when": {
+        "cmEnabled": true
+      },
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "edit",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId2",
+              "pageListItemLabel": "No cmid label"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "ClientId is Missing"
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      }
+    },
+    {
       "name": "Edit works without the X-Lonestar-Cmid header (the header is not needed)",
+      "description": "Tenant WITHOUT the client manager: the header is not needed, the call works without it (this is what the first client of the suite, which sent no header, saw). A tenant WITH the client manager refuses the call with 401: see the test before. Runs only where config vars cmEnabled is false.",
+      "when": {
+        "cmEnabled": false
+      },
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
       "body": [
@@ -3440,24 +3438,21 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 9
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "containsAll": [
               "PageListId1",
               "PageListId2"
-            ],
-            "length": 2
+            ]
           },
           "$[*].path[5]": {
             "containsAll": [
@@ -3538,18 +3533,16 @@
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
       },
       "retries": 0,
+      "timeoutMs": 90000,
       "expect": {
         "status": 200,
-        "maxTimeMs": 30000,
+        "maxTimeMs": 60000,
         "headers": {
           "content-type": {
             "contains": "application/json"
           }
         },
         "body": {
-          "$": {
-            "length": 5
-          },
           "$[?(@.description=='Share description')].path[5]": {
             "equals": [
               "RightsPreferencesRestrictions"

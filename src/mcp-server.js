@@ -84,6 +84,7 @@ const runOpts = {
   scenario: z.enum(['all', 'positive', 'negative']).optional().describe('all (default), positive or negative tests only. A negative run also executes the positive steps that create the data the negative tests need (marked setup)'),
   dependencies: z.enum(['full', 'setup']).optional().describe('full (default): the APIs a chosen API depends on run all their tests; setup: only their setup steps (what the viewer does)'),
   name: z.string().optional().describe('Name of the run (default: an automatic suggestion such as "Accounts · Positive · sat · 4 Nov 02:46")'),
+  group: z.string().optional().describe('Run only one API group (its tag or name from config.groups, e.g. "reporting-entity-apis"). Runs of DIFFERENT groups may execute at the same time: start one run_suite per group with background: true to run them in parallel. Never two runs of the same group at once.'),
   bail: z.boolean().optional(),
   background: z.boolean().optional().describe('Return immediately with the run id and keep executing; follow with run_status. Use it for runs longer than a minute (a full suite takes 10-15 minutes)'),
 };
@@ -98,6 +99,7 @@ const pick = (run, ...statuses) => run.apis.flatMap((a) => a.tests.filter((t) =>
 const runDigest = (run) => ({
   green: isGreen(run) && run.meta.status === 'finished', status: run.meta.status, name: run.meta.name, summary: run.summary,
   regressions: pick(run, 'failed', 'error'),
+  slowerThanBefore: run.apis.flatMap((x) => x.tests.filter((t) => t.perf).map((t) => ({ api: x.name, test: t.name, ms: t.perf.ms, previousMs: t.perf.previousMs, percent: t.perf.percent }))),   // performance WARNINGS: passed, but slower than the last time
   setupErrors: run.apis.filter((a) => a.setupError).map((a) => ({ api: a.name, error: a.setupError })),
 });
 const keepRuns = () => loadConfig().settings?.reportsKeep ?? 40;

@@ -1,0 +1,1629 @@
+{
+  "name": "Statutory Reporting - Journals (Template)",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET: the same calls as \"Statutory Reporting - Journals\" (apis/journals.json) with /template-entities/ in the path. Every expectation (status, messages, bodies) was taken from the reporting-entity API and has to be confirmed on template entities with a first run; the root-cause texts (\"issue\") of the reporting-entity API were not copied. POST /statutory-reporting/v3/.../journals (create, with and without currency conversion) and GET /statutory-reporting/v2/.../journals. Classification comes from the Journal Classifications response, the entity code from the created entity, entries use the kept accounts (descriptions equal account names) and sum to 0; every create is verified by a Get journals read-back. Journals that use NEW account codes also create the accounts, checked with Get accounts.",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "journals"
+  ],
+  "order": 219,
+  "dependsOn": [
+    "Statutory Reporting - Template Entities",
+    "Statutory Reporting - Journal Classifications (Template)",
+    "Statutory Reporting - Accounts (Template)"
+  ],
+  "timeoutMs": 60000,
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "journalReferenceId": "j-{{$randomString}}",
+    "journalShortDescription": "Journal {{$randomString}}",
+    "journalEndingDate": "2024-10-23T00:00:00",
+    "journalEntries": [
+      {
+        "amount": 6000,
+        "code": "api-tests-acc1",
+        "description": "api-tests-acc1"
+      },
+      {
+        "amount": -2500,
+        "code": "api-tests-acc2",
+        "description": "api-tests-acc2"
+      },
+      {
+        "amount": -3500,
+        "code": "api-tests-acc0@@!@#$%^&*(  1",
+        "description": "api-tests-acc0@@!@#$%^&*()_+/*-~"
+      }
+    ],
+    "journalReferenceId3": "j3-{{$randomString}}",
+    "journalShortDescription3": "Journal with currency conversion {{$randomString}}",
+    "conversionEntries": [
+      {
+        "amount": 6000,
+        "code": "api-tests-acc1",
+        "description": "api-tests-acc1",
+        "conversionRate": 3,
+        "narrative": "My narrative 1",
+        "isRoundingAdjustment": false
+      },
+      {
+        "amount": -6000,
+        "code": "api-tests-acc0@@!@#$%^&*(  1",
+        "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+        "conversionRate": 2,
+        "narrative": "My narrative 2",
+        "isRoundingAdjustment": false
+      }
+    ],
+    "newAccountCodeA": "api-tests-journal-new-a-{{$randomString}}",
+    "newAccountCodeB": "api-tests-journal-new-b-{{$randomString}}",
+    "journalReferenceId2": "j2-{{$randomString}}",
+    "journalShortDescription2": "Journal with new accounts {{$randomString}}",
+    "journalEntries2": [
+      {
+        "amount": 600,
+        "code": "{{vars.newAccountCodeA}}",
+        "description": "new account A"
+      },
+      {
+        "amount": -600,
+        "code": "{{vars.newAccountCodeB}}",
+        "description": "new account B"
+      }
+    ],
+    "journalReferenceIdU": "ju-{{$randomString}}",
+    "journalReferenceId4": "j4-{{$randomString}}",
+    "journalShortDescription4": "Journal that renames an account {{$randomString}}",
+    "journalEntries4": [
+      {
+        "amount": 100,
+        "code": "{{vars.newAccountCodeA}}",
+        "description": "Renamed by journal"
+      },
+      {
+        "amount": -100,
+        "code": "{{vars.newAccountCodeB}}",
+        "description": "new account B"
+      }
+    ]
+  },
+  "tests": [
+    {
+      "name": "Get journals of a new financial period returns an empty list",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without currency conversion",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "{{vars.journalReferenceId}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId}}",
+          "$.shortDescription": "{{vars.journalShortDescription}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 3
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              6000,
+              -2500,
+              -3500
+            ],
+            "sum": 0
+          }
+        }
+      },
+      "extract": {
+        "journalId": "$.id"
+      }
+    },
+    {
+      "name": "Get journals shows the created journal with the given details",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].id": {
+            "equals": [
+              "{{vars.journalId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].shortDescription": {
+            "equals": [
+              "{{vars.journalShortDescription}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].amount": {
+            "containsAll": [
+              6000,
+              -2500,
+              -3500
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts (saves the id of the conversion account)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.code=='api-tests-acc2')]": {
+            "length": 1
+          }
+        }
+      },
+      "extract": {
+        "conversionAccountId": {
+          "path": "$[?(@.code=='api-tests-acc2')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Create journal with currency conversion",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "{{vars.journalReferenceId3}}",
+        "shortDescription": "{{vars.journalShortDescription3}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId3}}",
+          "$.shortDescription": "{{vars.journalShortDescription3}}",
+          "$.enableCurrencyConversion": true,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              6000,
+              -6000
+            ],
+            "sum": 0
+          },
+          "$.conversionAccountId": "{{vars.conversionAccountId}}",
+          "$.entries[*].conversionRate": {
+            "containsAll": [
+              3,
+              2
+            ]
+          },
+          "$.entries[*].narrative": {
+            "containsAll": [
+              "My narrative 1",
+              "My narrative 2"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "journalId3": "$.id"
+      }
+    },
+    {
+      "name": "Get journals shows the currency conversion journal with the given details",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].id": {
+            "equals": [
+              "{{vars.journalId3}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].shortDescription": {
+            "equals": [
+              "{{vars.journalShortDescription3}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[*].amount": {
+            "containsAll": [
+              6000,
+              -6000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.conversionAccountId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc1')].conversionRate": {
+            "equals": [
+              3
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc1')].narrative": {
+            "equals": [
+              "My narrative 1"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].conversionRate": {
+            "equals": [
+              2
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].narrative": {
+            "equals": [
+              "My narrative 2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with new account codes",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries2}}",
+        "referenceId": "{{vars.journalReferenceId2}}",
+        "shortDescription": "{{vars.journalShortDescription2}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId2}}",
+          "$.shortDescription": "{{vars.journalShortDescription2}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              600,
+              -600
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts shows the accounts created automatically by the journal",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}",
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$[?(@.code=='{{vars.newAccountCodeA}}')]": {
+            "length": 1
+          },
+          "$[?(@.code=='{{vars.newAccountCodeB}}')]": {
+            "length": 1
+          },
+          "$[?(@.code=='{{vars.newAccountCodeA}}')].name": {
+            "equals": [
+              "new account A"
+            ]
+          },
+          "$[?(@.code=='{{vars.newAccountCodeB}}')].name": {
+            "equals": [
+              "new account B"
+            ]
+          },
+          "$[?(@.code=='api-tests-acc1')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the journal that was created together with its new accounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].shortDescription": {
+            "equals": [
+              "{{vars.journalShortDescription2}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entries[*].description": {
+            "containsAll": [
+              "new account A",
+              "new account B"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entries[*].amount": {
+            "containsAll": [
+              600,
+              -600
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "A journal entry description renames its account",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries4}}",
+        "referenceId": "{{vars.journalReferenceId4}}",
+        "shortDescription": "{{vars.journalShortDescription4}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId4}}",
+          "$.shortDescription": "{{vars.journalShortDescription4}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              100,
+              -100
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get accounts shows the account renamed by the entry description",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.code=='{{vars.newAccountCodeA}}')].name": {
+            "equals": [
+              "Renamed by journal"
+            ]
+          },
+          "$[?(@.code=='{{vars.newAccountCodeB}}')].name": {
+            "equals": [
+              "new account B"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without auth token",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noauth-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Create an unbalanced journal: the difference is posted to the suspense account",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -900,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "{{vars.journalReferenceIdU}}",
+        "shortDescription": "Unbalanced journal {{$randomString}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "name": "Get journals shows the unbalanced journal balanced by an automatic suspense entry",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "suspense"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')].entries[?(@.code=='suspense')].amount": {
+            "equals": [
+              -100
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -900,
+              -100
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "An unbalanced journal that already uses the suspense account is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -900,
+            "code": "suspense",
+            "description": "suspense"
+          }
+        ],
+        "referenceId": "j-unbal-susp-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with unknown classification is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "No Such Classification",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-class-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without classification is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noclass-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with unknown entity code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "No-Such-Entity-{{$randomString}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-ent-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid entity code or entity id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without entity is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noent-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid entity code or entity id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with empty entries is accepted (201)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [],
+        "referenceId": "j-empty-{{$randomString}}",
+        "shortDescription": "empty entries",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.entries": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with an entry without code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "description": "x"
+          },
+          {
+            "amount": -100,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          }
+        ],
+        "referenceId": "j-nocode-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 409,
+          "$.message": {
+            "contains": "ForeignKeyViolation"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with the same account twice is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 500,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -200,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -300,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "j-twice-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with a non-numeric amount is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": "abc",
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -100,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "j-str-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without referenceId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to create the requested journal"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with an existing referenceId is accepted (201, duplicates allowed)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "{{vars.journalReferenceId}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.referenceId": "{{vars.journalReferenceId}}"
+        }
+      }
+    },
+    {
+      "name": "Create journal with endingDate outside the financial period is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-date-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "2030-06-01T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Journal ending date shouldn't be outside the Financial Period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with an invalid endingDate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-baddate-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "not-a-date",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal in unknown financial period is denied (API returns 401, not 404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-fp-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Create journal with malformed financial period id is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-badfp-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Create conversion journal without conversionAccountId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-noacc-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with unknown conversionAccountId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-unk-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{$uuid}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with malformed conversionAccountId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-bad-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{$badGuid}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with conversionRate 0 is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": 0,
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-0-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Create conversion journal with a negative conversionRate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": -2,
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-neg-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Create conversion journal with a non-numeric conversionRate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": "abc",
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-str-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal without conversionRate on an entry is accepted (201)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-norate-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.enableCurrencyConversion": true
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal without auth token",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "{{vars.journalReferenceId3}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get journals without auth token",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get journals of unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get journals using a financial period of another entity is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.otherEntityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          401,
+          403,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Get journals with malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    }
+  ]
+}

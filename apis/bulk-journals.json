@@ -2507,7 +2507,8 @@
       }
     },
     {
-      "name": "Bulk edit with an empty shortDescription of a conversion-enabled journal is ignored",
+      "name": "Bulk edit with an empty shortDescription of a conversion-enabled journal is rejected (shortDescription is mandatory with currency conversion)",
+      "description": "With currency conversion enabled the shortDescription of a journal is mandatory, so an empty one is rejected with HTTP 400 (the message of the API names $.conversionAccount); without conversion an empty value is ignored (200), see the test before.",
       "method": "POST",
       "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
@@ -2526,27 +2527,9 @@
         }
       ],
       "expect": {
-        "status": 200,
-        "maxTimeMs": 60000,
-        "body": {
-          "$[0].command": "edit",
-          "$[0].parameters": {
-            "type": "array",
-            "length": 1
-          },
-          "$[0].parameters[*].isSuccess": {
-            "every": {
-              "equals": "true"
-            }
-          },
-          "$[0].parameters[*].message": {
-            "every": {
-              "equals": "Updated"
-            }
-          }
-        }
-      },
-      "issue": "Editing a journal with currency conversion enabled and an empty shortDescription returns 400 \"The JSON value could not be converted to System.String. Path: $.conversionAccount\" (without conversion an empty value is ignored with 200)"
+        "status": 400,
+        "maxTimeMs": 60000
+      }
     },
     {
       "name": "Bulk edit with a stale copy of the journal is accepted (no concurrency check)",
@@ -3762,9 +3745,14 @@
       }
     },
     {
-      "name": "Several commands of the same type in one request are all reported",
+      "name": "Several commands of the same type in one request are all executed, the answer lists the first one of the type only",
+      "description": "By design (confirmed by the user): the answer lists the result of the FIRST command of each type ({id, isSuccess, message}); every command is executed, the next test reads both journals back.",
       "method": "POST",
       "path": "/statutory-reporting/v4/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "setVars": {
+        "sameRef1": "same-1-{{$randomString}}",
+        "sameRef2": "same-2-{{$randomString}}"
+      },
       "body": [
         {
           "command": "create",
@@ -3775,7 +3763,7 @@
                 "code": "{{vars.entityCode}}"
               },
               "entries": "{{vars.bulkEntries}}",
-              "referenceId": "same-1-{{$randomString}}",
+              "referenceId": "{{vars.sameRef1}}",
               "shortDescription": "{{vars.bulkPlainShort}}",
               "endingDate": "{{vars.journalEndingDate}}",
               "isReadOnly": false,
@@ -3795,7 +3783,7 @@
                 "code": "{{vars.entityCode}}"
               },
               "entries": "{{vars.bulkEntries}}",
-              "referenceId": "same-2-{{$randomString}}",
+              "referenceId": "{{vars.sameRef2}}",
               "shortDescription": "{{vars.bulkPlainShort}}",
               "endingDate": "{{vars.journalEndingDate}}",
               "isReadOnly": false,
@@ -3810,12 +3798,41 @@
       "expect": {
         "status": 200,
         "body": {
+          "$[?(@.command=='create')]": {
+            "length": 1
+          },
           "$[?(@.command=='create')].parameters[*]": {
-            "length": 2
+            "length": 1
+          },
+          "$[?(@.command=='create')].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[?(@.command=='create')].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
           }
         }
-      },
-      "issue": "Several commands of the same type in one bulk request are all executed, but the response lists only the first one per type (the other ids are not returned)"
+      }
+    },
+    {
+      "name": "Get journals shows both journals of the request with several create commands",
+      "description": "The answer above lists one result, but both commands were executed: both journals exist.",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.sameRef1}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.sameRef2}}')]": {
+            "length": 1
+          }
+        }
+      }
     },
     {
       "name": "All-in-one without auth token",

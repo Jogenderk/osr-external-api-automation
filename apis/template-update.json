@@ -61,7 +61,8 @@
       }
     },
     {
-      "name": "Template update status (osr-template-update-result) is polled until the status is Success",
+      "name": "Template update status (osr-template-update-result) is polled until the update is finished (Success or Completed)",
+      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 1000 times, every 2 seconds (about 33 minutes at most), and FAIL when it is still not finished.",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/bulk/operations",
       "body": {
@@ -90,7 +91,12 @@
           },
           "$.result[0].status": "Success",
           "$.result[0].commandParams[0].operationId": "{{vars.tuOperationId}}",
-          "$.result[0].commandResponse[0].status": "Success",
+          "$.result[0].commandResponse[0].status": {
+            "in": [
+              "Success",
+              "Completed"
+            ]
+          },
           "$.result[0].commandResponse[0].reportEntityId": "{{vars.entityId}}",
           "$.result[0].commandResponse[0].financialPeriodId": "{{vars.financialPeriodId}}"
         }
@@ -100,16 +106,24 @@
       },
       "poll": {
         "until": {
-          "$.result[0].commandResponse[0].status": "Success"
+          "$.result[0].commandResponse[0].status": {
+            "in": [
+              "Success",
+              "Completed"
+            ]
+          }
         },
         "abortOn": {
           "$.result[0].commandResponse[0].status": "Failed"
         },
-        "intervalMs": 3000,
-        "maxAttempts": 40,
+        "intervalMs": 2000,
+        "maxAttempts": 1000,
         "readOnly": true
       },
-      "issue": "The template update ends with status Failed and the reason \"The API found that one service inside OSR is failing Internal Server Error.\" for every version tried on the suite entity (35, 36, 33, 34, 29 and the current 32); the versions published for the entity are 23, 24, 29 and 32, and an unknown version is reported as an internal error, not as an unknown version"
+      "issue": "The template update ends with status Failed and the reason \"The API found that one service inside OSR is failing Internal Server Error.\" for every version tried on the suite entity (35, 36, 33, 34, 29 and the current 32); the versions published for the entity are 23, 24, 29 and 32, and an unknown version is reported as an internal error, not as an unknown version",
+      "extract": {
+        "updateStatus": "$.result[0].commandResponse[0].status"
+      }
     },
     {
       "name": "Get the reporting entity after the update: its latest template version is the updated one",
@@ -154,7 +168,7 @@
         },
         "body": {
           "$.result[0].status": "Success",
-          "$.result[0].commandResponse[0].status": "Success"
+          "$.result[0].commandResponse[0].status": "{{vars.updateStatus}}"
         }
       },
       "headers": {
@@ -909,7 +923,42 @@
       }
     },
     {
+      "name": "Status without the X-Lonestar-Cmid header is rejected (401)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "when": {
+        "cmEnabled": true
+      },
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "ClientId is Missing"
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      }
+    },
+    {
       "name": "Status works without the X-Lonestar-Cmid header",
+      "description": "Tenant WITHOUT the client manager: the header is not needed, the call works without it (this is what the first client of the suite, which sent no header, saw). A tenant WITH the client manager refuses the call with 401: see the test before. Runs only where config vars cmEnabled is false.",
+      "when": {
+        "cmEnabled": false
+      },
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/bulk/operations",
       "body": {

@@ -1,0 +1,131 @@
+{
+  "name": "Statutory Reporting - Journal Classifications (Template)",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET: the same calls as \"Statutory Reporting - Journal Classifications\" (apis/journal-classifications.json) with /template-entities/ in the path. Every expectation (status, messages, bodies) was taken from the reporting-entity API and has to be confirmed on template entities with a first run; the root-cause texts (\"issue\") of the reporting-entity API were not copied. GET /statutory-reporting/v1/template-entities/{id}/financial-periods/{fpId}/journal-classifications",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "journals"
+  ],
+  "order": 218,
+  "dependsOn": [
+    "Statutory Reporting - Template Entities"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "tests": [
+    {
+      "name": "Get journal classifications of the financial period",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journal-classifications",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 5
+          },
+          "$[*].name": {
+            "containsAll": [
+              "Original Trial Balance",
+              "Error Corrections",
+              "Audit Adjustments",
+              "Taxation",
+              "Prior Period Adjustment (Restatement)"
+            ]
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "journalClassification": {
+          "path": "$[*].name",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Get journal classifications without auth token",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journal-classifications",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get journal classifications of unknown financial period is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journal-classifications",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get journal classifications using a financial period of another entity returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.otherEntityId}}/financial-periods/{{vars.financialPeriodId}}/journal-classifications",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "FinancialPeriod is not found"
+        }
+      }
+    },
+    {
+      "name": "Get journal classifications with malformed financial period id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journal-classifications",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    }
+  ]
+}

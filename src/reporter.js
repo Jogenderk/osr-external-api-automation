@@ -59,15 +59,26 @@ export function toHtml(result) {
   ${rows}</body></html>`;
 }
 
-/** Writes results.json, junit.xml and report.html to reports/<timestamp>/ and mirrors them to reports/latest/. */
+/**
+ * Writes results.json, junit.xml and report.html to reports/<timestamp>/ and mirrors them to reports/latest/.
+ * Runs of different groups can finish at the same moment: `latest` is written file by file through a temporary name (so a reader never sees half a file)
+ * and the run that finishes last wins; a mirror that cannot be written never fails the run, the run's own folder is the record.
+ */
 export function writeReports(result, outDir, { keep } = {}) {
   const stamp = result.meta.startedAt.replace(/[:.]/g, '-');
   const dir = outDir ?? path.join(REPORTS_DIR, stamp);
   const files = { 'results.json': JSON.stringify(result, null, 2), 'junit.xml': toJUnit(result), 'report.html': toHtml(result) };
-  for (const target of [dir, path.join(REPORTS_DIR, 'latest')]) {
-    fs.mkdirSync(target, { recursive: true });
-    for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(target, name), content);
-  }
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content);
+  const latest = path.join(REPORTS_DIR, 'latest');
+  try {
+    fs.mkdirSync(latest, { recursive: true });
+    for (const [name, content] of Object.entries(files)) {
+      const tmp = path.join(latest, `${name}.${process.pid}.tmp`);
+      fs.writeFileSync(tmp, content);
+      fs.renameSync(tmp, path.join(latest, name));
+    }
+  } catch { /* another run is writing the mirror right now: the next one to finish replaces it */ }
   const pruned = !outDir && keep ? pruneRuns(keep) : [];
   return { dir, html: path.join(dir, 'report.html'), json: path.join(dir, 'results.json'), junit: path.join(dir, 'junit.xml'), pruned };
 }

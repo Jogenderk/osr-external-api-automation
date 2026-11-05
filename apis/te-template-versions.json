@@ -1,0 +1,187 @@
+{
+  "name": "Statutory Reporting - Template Versions (Template)",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET: the same calls as \"Statutory Reporting - Template Versions\" (apis/template-versions.json) with /template-entities/ in the path. Every expectation (status, messages, bodies) was taken from the reporting-entity API and has to be confirmed on template entities with a first run; the root-cause texts (\"issue\") of the reporting-entity API were not copied. GET /statutory-reporting/v1/template-entities/{id}/template-versions - published templates available to a template entity. A new entity has none (404); templates appear once a financial period has been created for the entity, so this API runs after Financial Periods.",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "template"
+  ],
+  "order": 220,
+  "dependsOn": [
+    "Statutory Reporting - Template Entities"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "tests": [
+    {
+      "name": "Get published template versions for the template entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[*].reportingEntityId": {
+            "every": {
+              "equals": "{{vars.entityId}}"
+            }
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].code": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].name": {
+            "every": {
+              "type": "string",
+              "notEmpty": true
+            }
+          },
+          "$[*].version": {
+            "every": {
+              "type": "integer",
+              "gt": 0
+            }
+          },
+          "$[*].available": {
+            "every": {
+              "type": "boolean"
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reportingEntityId",
+              "id",
+              "owner",
+              "org",
+              "name",
+              "code",
+              "version",
+              "available"
+            ],
+            "properties": {
+              "reportingEntityId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "org": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "available": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Template used for financial periods is published for the entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].name": {
+            "contains": "{{vars.templateName}}"
+          },
+          "$[*].version": {
+            "contains": "{{vars.templateVersion}}"
+          }
+        }
+      }
+    },
+    {
+      "name": "Entity without financial periods has no template versions",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.otherEntityId}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Templates found for"
+          }
+        }
+      },
+      "skip": "A template entity gets its financial period together with the entity, so an entity without a period does not exist (to confirm): no template-entity counterpart"
+    },
+    {
+      "name": "Get template versions without auth token",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/template-versions",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Get template versions of unknown entity is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$uuid}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get template versions with malformed entity id is a client error",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$badGuid}}/template-versions",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    }
+  ]
+}

@@ -7,27 +7,41 @@ import { spawn } from 'node:child_process';
 import { ROOT, REPORTS_DIR } from './paths.js';
 import { loadApis, loadConfig } from './store.js';
 import { planRun, scenarioOf, defaultRunName } from './runner.js';
-import { listRuns, readLive, readRun, renameRun, runFile, liveFile } from './runs.js';
+import { listRuns, readLive, readRun, renameRun, deleteRuns, MAX_DELETE, runFile, liveFile, allocateRunId } from './runs.js';
+import { forgetRuns } from './baseline.js';
 import { writeControl } from './control.js';
 import { writeJsonAtomic } from './live.js';
 import { SCENARIOS, cleanRunName, readRunInfo } from './names.js';
+import { configuredGroups, resolveGroup, groupsConflict } from './groups.js';
+import { applicableTests } from './when.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const httpError = (status, message, extra = {}) => Object.assign(new Error(message), { status, extra });
 const isProduction = (envName) => /prod/i.test(envName);
 const ACTIVE = ['running', 'paused'];
 
-/** The run that is executing right now (also one started from a terminal), or null. Only one run at a time. */
+/**
+ * Every run that is executing right now (also one started from a terminal): { id, name, status, groups }. Runs of different API groups may execute
+ * at the same time; `groups` says which ones a run touches ([] = unknown, such a run blocks every other run).
+ */
+export function activeRuns() {
+  return listRuns().filter((x) => ACTIVE.includes(x.status)).map((r) => ({ id: r.id, name: r.name, status: r.status, groups: r.groups ?? [] }));
+}
+
+/** The first run that is executing, or null (kept for callers that only need to know whether anything runs). */
 export function activeRun() {
-  const r = listRuns().find((x) => ACTIVE.includes(x.status));
+  const r = activeRuns()[0];
   return r ? { id: r.id, name: r.name, status: r.status } : null;
 }
 
-/** Everything the run dialog needs: environments, the pre-test, and every API with its test counts. */
+// Runs that are being launched right now: they are not visible in reports/ yet, so a second start (a double click) must see them too.
+const launching = [];
+
+/** Everything the run dialog needs: environments, the pre-test, the API groups, and every API with its test counts. */
 export function getCatalog() {
   const config = loadConfig();
   const apis = loadApis().map((e) => {
-    const tests = e.def?.tests ?? [];
+    const tests = applicableTests(e.def, config.environments[config.defaultEnv]?.vars);   // the tests that run in the default environment (a test with `when` for another kind of tenant is not counted)
     const name = e.def?.name ?? e.file;
     return {
       name, file: e.file, order: e.def?.order ?? 1000, tags: e.def?.tags ?? [], dependsOn: e.def?.dependsOn ?? [], description: e.def?.description ?? '',
@@ -35,10 +49,15 @@ export function getCatalog() {
       skipped: tests.filter((t) => t.skip).length, valid: e.errors.length === 0, errors: e.errors, preTest: name === config.tokenRefresh?.api,
     };
   });
+  // a group with no API of its own (the token pre-test is shared by every group) cannot be run yet: apis = 0 says so
+  const groups = configuredGroups(config).map((g) => {
+    const own = apis.filter((a) => !a.preTest && a.tags.includes(g.tag));
+    return { ...g, apis: own.length, tests: own.reduce((n, a) => n + a.tests, 0), positive: own.reduce((n, a) => n + a.positive, 0), negative: own.reduce((n, a) => n + a.negative, 0) };
+  });
   return {
     defaultEnv: config.defaultEnv,
     environments: Object.entries(config.environments).map(([name, v]) => ({ name, baseUrl: v.baseUrl, isDefault: name === config.defaultEnv, production: isProduction(name) })),
-    preTest: config.tokenRefresh ?? null, scenarios: SCENARIOS, apis, active: activeRun(),
+    preTest: config.tokenRefresh ?? null, scenarios: SCENARIOS, groups, apis, active: activeRun(), activeRuns: activeRuns(),
   };
 }
 
@@ -63,11 +82,20 @@ function cleanApis(value) {
   return [...new Set(value)];
 }
 
-/** What a selection would run (nothing is sent): the suggested name, the APIs with their test counts, the total and an estimate. */
-export function previewPlan({ apis, scenario = 'all', env } = {}) {
-  const asked = cleanApis(apis);
+/** The groups to run, asked for as a list of tags or names: 1-10 strings, no repeats. */
+function cleanGroups(value) {
+  if (!Array.isArray(value) || !value.length || value.length > 10 || value.some((v) => typeof v !== 'string' || !v.trim() || v.length > 100)) throw httpError(400, 'groups must be a list of 1-10 group tags');
+  return [...new Set(value.map((v) => v.trim()))];
+}
+const cleanGroup = (v) => {
+  if (v === undefined || v === null || v === '') return undefined;
+  if (typeof v !== 'string' || v.length > 100) throw httpError(400, 'group must be a group tag');
+  return v;
+};
+
+function previewOne({ asked, scenario, env, group }) {
   let p;
-  try { p = planRun({ apis: asked, scenario, env, dependencies: asked.length ? 'setup' : 'full' }); } catch (e) { throw httpError(400, e.message); }
+  try { p = planRun({ apis: asked, scenario, env, group, dependencies: asked.length ? 'setup' : 'full' }); } catch (e) { throw httpError(400, e.message); }
   const known = knownResults();
   let estimateMs = 0;
   for (const entry of p.selected) {
@@ -75,36 +103,73 @@ export function previewPlan({ apis, scenario = 'all', env } = {}) {
     for (const { test } of p.testsFor(entry)) estimateMs += known.get(`${entry.def.name}::${test.name}`)?.durationMs ?? 1500;
   }
   return {
-    name: defaultRunName(p, { apis: asked }), fullRun: !asked.length, scenario: p.scenario, env: p.envName, baseUrl: p.envCfg.baseUrl,
+    name: defaultRunName(p, { apis: asked }), fullRun: !asked.length && !p.group, group: p.group ?? null, groups: p.groups, scenario: p.scenario, env: p.envName, baseUrl: p.envCfg.baseUrl,
     production: isProduction(p.envName), plan: p.plan, total: p.total, setupTotal: p.setupTotal, estimateMs: Math.round(estimateMs),
   };
 }
 
-/** Starts a run in its own process and resolves once the run is visible in reports/ (so the viewer can follow it at once). */
-export async function startRun(body = {}) {
+/**
+ * What a selection would run (nothing is sent): the suggested name, the APIs with their test counts, the total and an estimate.
+ * `group` = one API group as a run of its own. `groups` = several groups, each its own run, executing at the same time: the answer then also has
+ * `runs` (one preview per group) and its estimate is the slowest group, not the sum.
+ */
+export function previewPlan({ apis, scenario = 'all', env, group, groups } = {}) {
+  const asked = cleanApis(apis);
+  const one = cleanGroup(group);
+  if ((one || groups !== undefined) && asked.length) throw httpError(400, 'Choose APIs or groups, not both');
+  if (groups === undefined) return previewOne({ asked, scenario, env, group: one });
+  const runs = cleanGroups(groups).map((g) => previewOne({ asked: [], scenario, env, group: g }));
+  const first = runs[0];
+  return {
+    ...first, parallel: runs.length > 1, runs, group: null, fullRun: false, groups: [...new Set(runs.flatMap((r) => r.groups))],
+    name: runs.length === 1 ? first.name : runs.map((r) => r.group.name).join(' + '), plan: runs.flatMap((r) => r.plan), total: runs.reduce((n, r) => n + r.total, 0),
+    setupTotal: runs.reduce((n, r) => n + r.setupTotal, 0), estimateMs: Math.max(...runs.map((r) => r.estimateMs)),
+  };
+}
+
+const groupNames = (tags) => { const all = configuredGroups(loadConfig()); return tags.map((t) => all.find((g) => g.tag === t)?.name ?? t); };
+
+/**
+ * Checks a start request and plans it. Throws 400 (bad request / nothing to run) or 409 (a run that touches one of the same API groups is executing or
+ * being launched). Runs of DIFFERENT groups do not block each other. On success the run is registered as "being launched": call release() when done.
+ */
+function prepareRun(body = {}) {
   const asked = cleanApis(body.apis);
   const scenario = body.scenario ?? 'all';
   const config = loadConfig();
   const envName = body.env ?? config.defaultEnv;
   if (isProduction(envName) && body.confirmEnv !== envName) throw httpError(400, `"${envName}" looks like a production environment: confirm it by sending confirmEnv: "${envName}"`);
-  const active = activeRun();
-  if (active) throw httpError(409, `"${active.name}" is already ${active.status}: wait for it to finish or stop it first`, { id: active.id });
+  const group = cleanGroup(body.group);
+  if (group && asked.length) throw httpError(400, 'Choose APIs or a group, not both');
 
   const full = !asked.length;
   let p;
-  try { p = planRun({ apis: asked, scenario, env: envName, dependencies: full ? 'full' : 'setup' }); } catch (e) { throw httpError(400, e.message); }
+  try { p = planRun({ apis: asked, scenario, env: envName, group, dependencies: full ? 'full' : 'setup' }); } catch (e) { throw httpError(400, e.message); }
   if (!p.total) throw httpError(400, 'Nothing to run: this selection contains no tests');
   let name = null;
   if (body.name !== undefined && body.name !== null && String(body.name).trim() !== '') {
     try { name = cleanRunName(body.name); } catch (e) { throw httpError(400, e.message); }
   }
 
-  const id = new Date().toISOString().replace(/[:.]/g, '-');
+  const blocking = [...activeRuns(), ...launching].find((r) => groupsConflict(r.groups, p.groups));
+  if (blocking) {
+    if (!blocking.id) throw httpError(409, 'A run that uses the same API group is being started: try again in a moment');
+    const shared = p.groups.filter((g) => blocking.groups.includes(g));
+    throw httpError(409, `"${blocking.name}" is already ${blocking.status}${shared.length ? ` and uses the same API group (${groupNames(shared).join(', ')})` : ''}: wait for it to finish or stop it first`, { id: blocking.id });
+  }
+  const slot = { groups: p.groups };
+  launching.push(slot);
+  return { asked, scenario, envName, full, p, name, release: () => { const i = launching.indexOf(slot); if (i >= 0) launching.splice(i, 1); } };
+}
+
+/** Starts the planned run in its own process and resolves once it is visible in reports/ (so the viewer can follow it at once). */
+async function launchRun({ asked, scenario, envName, full, p, name }) {
+  const id = allocateRunId();
   const dir = path.join(REPORTS_DIR, id);
-  fs.mkdirSync(dir, { recursive: true });
   const logFd = fs.openSync(path.join(dir, 'run.log'), 'a');
   const args = [path.join(ROOT, 'src', 'cli.js'), 'run', '--out', dir, '--quiet', '--scenario', scenario, '--deps', full ? 'full' : 'setup', '--env', envName];
   if (name) args.push('--name', name);
+  if (p.group) args.push('--group', p.group.tag);
   for (const a of asked) args.push('--api', a);
   const child = spawn(process.execPath, args, { cwd: ROOT, detached: true, stdio: ['ignore', logFd, logFd], windowsHide: true, env: process.env });
   let exited = null;
@@ -115,7 +180,7 @@ export async function startRun(body = {}) {
 
   for (let i = 0; i < 100; i++) { // up to 15 s for the engine to write live.json and results.json
     if (fs.existsSync(liveFile(id)) && fs.existsSync(runFile(id))) {
-      return { id, name: readRunInfo(dir)?.name ?? name, env: envName, total: p.total, setupTotal: p.setupTotal };
+      return { id, name: readRunInfo(dir)?.name ?? name, env: envName, total: p.total, setupTotal: p.setupTotal, groups: p.groups, ...(p.group ? { group: p.group.tag } : {}) };
     }
     if (exited !== null) break;
     await sleep(150);
@@ -124,6 +189,36 @@ export async function startRun(body = {}) {
   try { tail = fs.readFileSync(path.join(dir, 'run.log'), 'utf8').trim().slice(-800); } catch { /* no log */ }
   if (exited !== null) fs.rmSync(dir, { recursive: true, force: true }); // it never ran: leave no half run behind
   throw httpError(500, exited === null ? 'The run did not start within 15 seconds' : `The run could not start: ${tail || `exit code ${exited}`}`);
+}
+
+/** Starts one run (everything, the chosen APIs, or one API group) and resolves once it is visible in reports/. */
+export async function startRun(body = {}) {
+  const prepared = prepareRun(body);
+  try { return await launchRun(prepared); } finally { prepared.release(); }
+}
+
+/**
+ * Starts SEVERAL API groups, each as its own run, all at the same moment (body.groups = tags or names). Every group is checked before any process
+ * starts, so a group that cannot run (a run of it is executing, no APIs yet) starts nothing. A name typed by the user is put in front of each group's name.
+ * Resolves { runs: [...] }; if one launch fails after another has begun, the error carries `extra.started` with the runs that did start.
+ */
+export async function startRuns(body = {}) {
+  const config = loadConfig();
+  const wanted = cleanGroups(body.groups);
+  const typed = body.name !== undefined && body.name !== null && String(body.name).trim() !== '' ? String(body.name).trim() : null;
+  const prepared = [];
+  try {
+    for (const key of wanted) {
+      let group;
+      try { group = resolveGroup(config, key); } catch (e) { throw httpError(400, e.message); }
+      prepared.push(prepareRun({ ...body, groups: undefined, apis: undefined, group: group.tag, name: typed ? (wanted.length > 1 ? `${typed} · ${group.name}` : typed) : undefined }));
+    }
+  } catch (e) { prepared.forEach((x) => x.release()); throw e; }
+  const settled = await Promise.allSettled(prepared.map(async (x) => { try { return await launchRun(x); } finally { x.release(); } }));
+  const runs = settled.filter((s) => s.status === 'fulfilled').map((s) => s.value);
+  const failed = settled.find((s) => s.status === 'rejected');
+  if (failed) throw httpError(failed.reason?.status ?? 500, failed.reason?.message ?? 'A run could not start', { started: runs });
+  return { runs };
 }
 
 /** pause | resume | stop (graceful: takes effect between tests) | kill (ends the process at once; only for a run that does not react). */
@@ -153,6 +248,18 @@ export function renameRunApi(id, name) {
   try { return { id, name: renameRun(id, name) }; } catch (e) { throw httpError(e.message === 'run not found' ? 404 : 400, e.message); }
 }
 
+/**
+ * Deletes saved runs the user chose (the run history of the viewer): { ids: [...] } -> { deleted: [ids], skipped: [{ id, reason }] }.
+ * A run that executes is skipped, never deleted; what "slower than the previous run" compares with forgets the deleted runs.
+ */
+export function deleteRunsApi(ids) {
+  if (!Array.isArray(ids) || !ids.length) throw httpError(400, 'ids must be a list with at least one run id');
+  if (ids.length > MAX_DELETE) throw httpError(400, `at most ${MAX_DELETE} runs can be deleted at once`);
+  const result = deleteRuns(ids);
+  forgetRuns(result.deleted);
+  return result;
+}
+
 const keysOf = (x) => (x && typeof x === 'object' ? Object.keys(x) : []);
 
 /**
@@ -160,11 +267,7 @@ const keysOf = (x) => (x && typeof x === 'object' ? Object.keys(x) : []);
  * (a group without APIs is a blank tab, waiting for its first API).
  */
 export function getApiGroups() {
-  const groups = loadConfig().groups;
-  if (!Array.isArray(groups)) return [];
-  const seen = new Set();
-  return groups.filter((g) => g && typeof g.tag === 'string' && g.tag.trim() && typeof g.name === 'string' && g.name.trim() && !seen.has(g.tag) && seen.add(g.tag))
-    .map((g) => ({ tag: g.tag.trim(), name: g.name.trim() }));
+  return configuredGroups(loadConfig());
 }
 
 /** Every API with its tests in a form the APIs tab can show (nothing is sent anywhere): definition summary + the last result of each test. */
@@ -178,7 +281,7 @@ export function getApiDetails() {
       const last = known.get(`${name}::${t.name}`);
       return {
         index: i + 1, name: t.name, description: t.description ?? '', method: String(t.method ?? '').toUpperCase(), path: t.path ?? t.url ?? '',
-        scenario: scenarioOf(t), expectStatus: t.expect?.status ?? null, issue: t.issue ?? null, skip: t.skip ? String(t.skip) : null,
+        scenario: scenarioOf(t), expectStatus: t.expect?.status ?? null, issue: t.issue ?? null, skip: t.skip ? String(t.skip) : null, when: t.when ?? null,
         extracts: keysOf(t.extract), setsVars: keysOf(t.setVars), poll: Boolean(t.poll), retries: t.retries ?? null, auth: t.auth === 'none' ? 'none' : undefined,
         last: last ? { status: last.status, durationMs: last.durationMs, runId: last.runId } : null,
       };

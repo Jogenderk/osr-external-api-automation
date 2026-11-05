@@ -1,0 +1,1023 @@
+{
+  "name": "Statutory Reporting - Template Update (Template)",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET: the same calls as \"Statutory Reporting - Template Update\" (apis/template-update.json) with /template-entities/ in the path. Every expectation (status, messages, bodies) was taken from the reporting-entity API and has to be confirmed on template entities with a first run; the root-cause texts (\"issue\") of the reporting-entity API were not copied. POST /statutory-reporting/v1/template-entities/bulk/operations with command osr-template-update {parameters: {list: [{reportingEntityId, versionToUpdate}]}} (the Postman call sends no X-Lonestar-Cmid) starts an ASYNCHRONOUS update of the template of the entity and answers 200 {command, result: [{commandParams: [], status: Success, commandResponse: {operationId}}]}; command osr-template-update-result {parameters: {list: [{operationId}]}} (X-Lonestar-Cmid: 5 in the Postman call, not needed) answers 200 {command, result: [{commandParams: [{operationId}], status: Success, commandResponse: [{reportEntityId, financialPeriodId, status, reason}]}]}: the status of the CALL is result[0].status, the status of the UPDATE is result[0].commandResponse[0].status (Success | Failed; \"in progress\" while it runs: the flow polls this POST with \"poll.readOnly\": true every 3 s until Success, and stops at Failed). WHAT HAPPENS ON THE SUITE ENTITY: the entity has the template versions 23, 24, 29 and 32 published (GET .../template-versions; the period was created with 32) and NO newer one. The update to 35 (the version of the Postman request, var templateUpdateVersion) and to 33, 34, 36, the current 32 and 29 are all accepted (200 + operationId) and end as status Failed with the reason \"The API found that one service inside OSR is failing Internal Server Error.\" within one second (cmid header, a numeric versionToUpdate and the time make no difference); the entity keeps latestVersion 32. So the positive tests (status Success, latestVersion 35) fail until a newer template version is published for the entity, or the API explains the failure: ASK the product owner which entity/organisation publishes version 35. An unknown version (999999) is accepted too and fails the same way. VALIDATION: missing/0/negative versionToUpdate and a missing reportingEntityId -> HTTP 500 with a clear message (\"versionToUpdate is mandatory and must be greater than zero.\", \"EntityId is mandatory and cannot be empty.\"; issue: expected 400); blank/null/text versionToUpdate, blank/malformed reportingEntityId, a body that is a list, empty or not JSON -> 400 \"Invalid request. Please provide valid command and parameters.\"; unknown entity -> 404 with a LIST body [{message: \"The provided entityId '<id>' was not found.\", entityId}] (a request with one unknown entity is refused as a whole); empty list -> 200 with operationId 00000000-0000-0000-0000-000000000000; unknown command -> 200 {command: null, result: []}; missing parameters/list -> 500 NullReference; text/plain 415; no token 401. Status: an unknown operationId or the operationId of another operation (a financial period creation) -> 200 result[0] {status: Failed, reason: \"Template update response not found\", commandResponse: null}; missing operationId -> Failed \"OperationId is missing in the request parameters.\"; blank/malformed -> 400; empty list -> 200 result []; one result per id; missing parameters -> 500. ORDER: this API runs last (order 190): a successful update would change the template of the suite entity, which no other API may depend on. Globals used: {{vars.entityId}}, {{vars.financialPeriodId}}, {{vars.financialPeriodOperationId}}; extracted: tuOperationId, tuMissingVersionOperationId.",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "template-update"
+  ],
+  "order": 290,
+  "dependsOn": [
+    "Statutory Reporting - Template Entities"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "templateUpdateVersion": 35
+  },
+  "tests": [
+    {
+      "name": "Update the template of the template entity (osr-template-update): the answer holds an operationId",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-template-update",
+          "$.result": {
+            "length": 1
+          },
+          "$.result[0].status": "Success",
+          "$.result[0].commandParams": {
+            "length": 0
+          },
+          "$.result[0].commandResponse.operationId": {
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "tuOperationId": "$.result[0].commandResponse.operationId"
+      }
+    },
+    {
+      "name": "Template update status (osr-template-update-result) is polled until the update is finished (Success or Completed)",
+      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 1000 times, every 2 seconds (about 33 minutes at most), and FAIL when it is still not finished.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-template-update-result",
+          "$.result": {
+            "length": 1
+          },
+          "$.result[0].status": "Success",
+          "$.result[0].commandParams[0].operationId": "{{vars.tuOperationId}}",
+          "$.result[0].commandResponse[0].status": {
+            "in": [
+              "Success",
+              "Completed"
+            ]
+          },
+          "$.result[0].commandResponse[0].reportEntityId": "{{vars.entityId}}",
+          "$.result[0].commandResponse[0].financialPeriodId": "{{vars.financialPeriodId}}"
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "poll": {
+        "until": {
+          "$.result[0].commandResponse[0].status": {
+            "in": [
+              "Success",
+              "Completed"
+            ]
+          }
+        },
+        "abortOn": {
+          "$.result[0].commandResponse[0].status": "Failed"
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 1000,
+        "readOnly": true
+      },
+      "extract": {
+        "updateStatus": "$.result[0].commandResponse[0].status"
+      }
+    },
+    {
+      "name": "Get the template entity after the update: its latest template version is the updated one",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.entityId}}",
+          "$.latestVersion": "{{vars.templateUpdateVersion}}"
+        }
+      }
+    },
+    {
+      "name": "Template update status asked again for the same operationId gives the same answer",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse[0].status": "{{vars.updateStatus}}"
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Update to a template version that does not exist is accepted, then its status is Failed (the reason is a generic internal error)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "999999"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.operationId": {
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "scenario": "negative",
+      "extract": {
+        "tuMissingVersionOperationId": "$.result[0].commandResponse.operationId"
+      }
+    },
+    {
+      "name": "Status of the update to a version that does not exist is Failed",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuMissingVersionOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse[0].status": "Failed",
+          "$.result[0].commandResponse[0].reason": {
+            "contains": "Internal Server Error"
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Update without versionToUpdate is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ],
+        "body": {
+          "$.message": "versionToUpdate is mandatory and must be greater than zero."
+        }
+      }
+    },
+    {
+      "name": "Update with versionToUpdate 0 is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "0"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ],
+        "body": {
+          "$.message": "versionToUpdate is mandatory and must be greater than zero."
+        }
+      }
+    },
+    {
+      "name": "Update with a negative versionToUpdate is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "-5"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ],
+        "body": {
+          "$.message": "versionToUpdate is mandatory and must be greater than zero."
+        }
+      }
+    },
+    {
+      "name": "Update without reportingEntityId is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ],
+        "body": {
+          "$.message": "EntityId is mandatory and cannot be empty."
+        }
+      }
+    },
+    {
+      "name": "Update with a blank versionToUpdate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": ""
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Update with a null versionToUpdate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": null
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Update with a versionToUpdate that is not a number is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "abc"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Update with a blank reportingEntityId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Update with a malformed reportingEntityId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{$badGuid}}",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Update of an unknown template entity is not found (404, the answer is a list)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "11111111-2222-4333-8444-555555555555",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$[0].message": "The provided entityId '11111111-2222-4333-8444-555555555555' was not found.",
+          "$[0].entityId": "11111111-2222-4333-8444-555555555555"
+        }
+      }
+    },
+    {
+      "name": "Update of two template entities, one of them unknown, is refused as a whole (404)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            },
+            {
+              "reportingEntityId": "11111111-2222-4333-8444-555555555555",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$[0].entityId": "11111111-2222-4333-8444-555555555555"
+        }
+      }
+    },
+    {
+      "name": "Update with an empty list starts nothing: the operationId is all zeros",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": []
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.operationId": "00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Update with an unknown command answers an empty result (HTTP 200)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-nope",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result": {
+            "length": 0
+          }
+        }
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Update without parameters is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Update without the list is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {}
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Update with a request body that is a list is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": [
+        {
+          "command": "osr-template-update",
+          "parameters": {
+            "list": [
+              {
+                "reportingEntityId": "{{vars.entityId}}",
+                "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+              }
+            ]
+          }
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      }
+    },
+    {
+      "name": "Update with an empty body is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      },
+      "rawBody": "",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "name": "Update with a body that is not valid JSON is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      },
+      "rawBody": "{not json",
+      "headers": {
+        "content-type": "application/json"
+      }
+    },
+    {
+      "name": "Update with text/plain is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "rawBody": "{}",
+      "headers": {
+        "content-type": "text/plain"
+      }
+    },
+    {
+      "name": "Update without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Status of an unknown operationId is Failed: \"Template update response not found\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "11111111-2222-4333-8444-555555555555"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": "Template update response not found",
+          "$.result[0].commandResponse": {
+            "equals": null
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Status of the operationId of a financial period creation is Failed: \"Template update response not found\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.financialPeriodOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": "Template update response not found"
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Status without operationId is Failed: \"OperationId is missing in the request parameters.\"",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {}
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].status": "Failed",
+          "$.result[0].reason": "OperationId is missing in the request parameters."
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Status with a blank operationId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": ""
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Status with a malformed operationId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{$badGuid}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": "Invalid request. Please provide valid command and parameters."
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Status with an empty list answers an empty result",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": []
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-template-update-result",
+          "$.result": {
+            "length": 0
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "scenario": "negative"
+    },
+    {
+      "name": "Status of two operationIds (the update and an unknown one) answers one result each",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            },
+            {
+              "operationId": "11111111-2222-4333-8444-555555555555"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result": {
+            "length": 2
+          },
+          "$.result[?(@.reason=='Template update response not found')]": {
+            "length": 1
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Status without the X-Lonestar-Cmid header is rejected (401)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "when": {
+        "cmEnabled": true
+      },
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "ClientId is Missing"
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      }
+    },
+    {
+      "name": "Status works without the X-Lonestar-Cmid header",
+      "description": "Tenant WITHOUT the client manager: the header is not needed, the call works without it (this is what the first client of the suite, which sent no header, saw). A tenant WITH the client manager refuses the call with 401: see the test before. Runs only where config vars cmEnabled is false.",
+      "when": {
+        "cmEnabled": false
+      },
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.result[0].commandParams[0].operationId": "{{vars.tuOperationId}}"
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      }
+    },
+    {
+      "name": "Status without parameters is a client error",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    {
+      "name": "Status without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    }
+  ]
+}

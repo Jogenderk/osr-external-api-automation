@@ -13,6 +13,18 @@ const metaCache = new Map(); // run id -> { mtimeMs, meta }
 export const runFile = (id) => path.join(REPORTS_DIR, id, 'results.json');
 export const liveFile = (id) => path.join(REPORTS_DIR, id, 'live.json');
 
+/**
+ * Reserves a new run folder and returns its id (the folder name, a timestamp). Two runs started in the same millisecond - the groups of a parallel
+ * start - get different ids: the folder is created exclusively, and the next millisecond is tried when the name is taken.
+ */
+export function allocateRunId(at = new Date()) {
+  fs.mkdirSync(REPORTS_DIR, { recursive: true });
+  for (let t = at.getTime(); ; t++) {
+    const id = new Date(t).toISOString().replace(/[:.]/g, '-');
+    try { fs.mkdirSync(path.join(REPORTS_DIR, id)); return id; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  }
+}
+
 /** Raw size/mtime of results.json (used for ETags); null when the run does not exist. */
 export function runStat(id) {
   if (!RUN_ID_RE.test(id)) return null;
@@ -35,7 +47,8 @@ function summarize(id) {
   let meta = hit?.mtimeMs === mtimeMs ? hit.meta : null;
   if (!meta) {
     const r = JSON.parse(fs.readFileSync(file, 'utf8'));
-    meta = { id, startedAt: r.meta.startedAt, env: r.meta.env, durationMs: r.meta.durationMs, filters: r.meta.filters, summary: r.summary, status: r.meta.status ?? 'finished' };
+    // groups = the API groups the run touches (config.groups tags): two runs may execute at the same time only when they share none; absent in older runs
+    meta = { id, startedAt: r.meta.startedAt, env: r.meta.env, durationMs: r.meta.durationMs, filters: r.meta.filters, groups: r.meta.groups, summary: r.summary, status: r.meta.status ?? 'finished' };
     metaCache.set(id, { mtimeMs, meta });
   }
   // the name the user (or the engine) gave the run; runs from before names existed get the suggestion for what they ran
@@ -71,14 +84,71 @@ export function readRun(id = 'latest') {
   try { return JSON.parse(fs.readFileSync(runFile(id), 'utf8')); } catch { return null; }
 }
 
+const processAlive = (pid) => {
+  if (!Number.isInteger(pid) || pid < 1) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }   // EPERM: it exists, we just may not signal it
+};
+
+/**
+ * Why a run folder must NOT be deleted right now, or null when it can go: a run that executes (running / paused) is never deleted, and neither is
+ * one whose heartbeat stopped but whose process is still alive (it would keep writing into a folder that is gone).
+ */
+export function busyReason(id) {
+  const live = readLive(id);
+  if (!live) return null;
+  if (['running', 'paused'].includes(live.status)) return `it is ${live.status}: stop it first`;
+  if (live.status === 'interrupted' && processAlive(live.pid)) return `its process (pid ${live.pid}) is still alive: end it first`;
+  return null;
+}
+
 /** Keeps the newest `keep` run folders and deletes the rest (never a run that is still executing). Returns the ids deleted. */
 export function pruneRuns(keep) {
   if (!Number.isInteger(keep) || keep < 1 || !fs.existsSync(REPORTS_DIR)) return [];
   const ids = fs.readdirSync(REPORTS_DIR, { withFileTypes: true })
     .filter((e) => e.isDirectory() && TIMESTAMP_DIR.test(e.name)).map((e) => e.name).sort().reverse();
-  const doomed = ids.slice(keep).filter((id) => !['running', 'paused'].includes(readLive(id)?.status));
+  const doomed = ids.slice(keep).filter((id) => !busyReason(id));
   for (const id of doomed) fs.rmSync(path.join(REPORTS_DIR, id), { recursive: true, force: true });
   return doomed;
+}
+
+export const MAX_DELETE = 500;
+const MIRRORED = ['results.json', 'junit.xml', 'report.html'];
+
+/** reports/latest mirrors the newest finished run: when that run is deleted it must not keep showing its data - it shows the newest run that is left. */
+function refreshLatest(deleted) {
+  const latest = path.join(REPORTS_DIR, 'latest');
+  let startedAt;
+  try { startedAt = JSON.parse(fs.readFileSync(path.join(latest, 'results.json'), 'utf8')).meta?.startedAt; } catch { return; }
+  if (!startedAt || !deleted.has(String(startedAt).replace(/[:.]/g, '-'))) return;
+  const next = fs.readdirSync(REPORTS_DIR, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && TIMESTAMP_DIR.test(e.name)).map((e) => e.name).sort().reverse()
+    .find((id) => !['running', 'paused'].includes(readLive(id)?.status) && MIRRORED.every((f) => fs.existsSync(path.join(REPORTS_DIR, id, f))));
+  try {
+    if (!next) return void fs.rmSync(latest, { recursive: true, force: true });
+    for (const f of MIRRORED) {
+      const tmp = path.join(latest, `${f}.${process.pid}.tmp`);
+      fs.copyFileSync(path.join(REPORTS_DIR, next, f), tmp);
+      fs.renameSync(tmp, path.join(latest, f));
+    }
+  } catch { /* the mirror is a convenience: the run folders are the record */ }
+}
+
+/**
+ * Deletes saved runs on the user's request. Only folders the engine itself created (timestamp names) that hold a saved run are touched; a run that is
+ * executing is refused. Returns { deleted: [ids], skipped: [{ id, reason }] } - one bad id never stops the others.
+ */
+export function deleteRuns(ids) {
+  const deleted = [], skipped = [];
+  for (const id of [...new Set(ids)]) {
+    if (typeof id !== 'string' || !TIMESTAMP_DIR.test(id)) { skipped.push({ id: String(id).slice(0, 60), reason: 'not a run of the suite' }); continue; }
+    if (!fs.existsSync(runFile(id))) { skipped.push({ id, reason: 'no such run (already deleted?)' }); continue; }
+    const busy = busyReason(id);
+    if (busy) { skipped.push({ id, reason: busy }); continue; }
+    try { fs.rmSync(path.join(REPORTS_DIR, id), { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); metaCache.delete(id); deleted.push(id); }
+    catch (e) { skipped.push({ id, reason: `could not delete it: ${e.message}` }); }
+  }
+  if (deleted.length) refreshLatest(new Set(deleted));
+  return { deleted, skipped };
 }
 
 /** Changes the name of a run (finished or executing). Returns the stored name. */

@@ -11,10 +11,13 @@ const SCENARIO_LABEL = { all: 'All scenarios', positive: 'Positive', negative: '
 export const shortApiName = (name) => (String(name).startsWith(API_PREFIX) ? String(name).slice(API_PREFIX.length) : String(name));
 const stamp = (d) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(d).replace(',', '');
 
-/** "Full run · All scenarios · sat · 4 Nov 02:46", "Accounts + Journals · Positive · sat · 4 Nov 02:46". `apis` = names of the APIs the user chose (empty = full run). */
-export function suggestRunName({ apis = [], scenario = 'all', env, at = new Date() } = {}) {
+/**
+ * "Full run · All scenarios · sat · 4 Nov 02:46", "Accounts + Journals · Positive · sat · 4 Nov 02:46". `apis` = names of the APIs the user chose (empty = full run).
+ * `scope` replaces the first part ("Reporting Entity APIs · All scenarios · sat · 4 Nov 02:46": a run of one group).
+ */
+export function suggestRunName({ apis = [], scope: given, scenario = 'all', env, at = new Date() } = {}) {
   const names = apis.map(shortApiName);
-  const scope = !names.length ? 'Full run' : names.length <= 3 ? names.join(' + ') : `${names.length} APIs`;
+  const scope = given ?? (!names.length ? 'Full run' : names.length <= 3 ? names.join(' + ') : `${names.length} APIs`);
   return [scope, SCENARIO_LABEL[scenario] ?? SCENARIO_LABEL.all, env, stamp(at)].filter(Boolean).join(' · ');
 }
 

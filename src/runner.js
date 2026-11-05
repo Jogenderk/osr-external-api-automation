@@ -8,6 +8,9 @@ import { RunControl } from './control.js';
 import { SCENARIOS, suggestRunName, cleanRunName, writeRunInfo } from './names.js';
 import { REPORTS_DIR } from './paths.js';
 import { loadApis, loadConfig, findApi, loadEnvFile } from './store.js';
+import { resolveGroup, groupsOfPlan } from './groups.js';
+import { applicableTests } from './when.js';
+import { loadBaseline, saveBaseline, slowerThanBefore, perfSettings, baselineKey } from './baseline.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NO_CONTROL = { gate: async () => 'run', stopped: false };
@@ -69,7 +72,9 @@ const changesState = (t) => producesValues(t) || (!t.skip && scenarioOf(t) === '
 
 /**
  * What a run would execute, without sending anything (the viewer previews it before a run starts).
- * options: { env, apis, tags, test, scenario: all|positive|negative, dependencies: full|setup }
+ * options: { env, apis, tags, group, test, scenario: all|positive|negative, dependencies: full|setup }
+ *  - group (a tag or a name of config.groups): only the APIs of that group, e.g. the Template Entity APIs. The result says which groups the run touches
+ *    (`groups`): runs of different groups may execute at the same time, runs that share a group may not.
  *  - The token-generation API (config.tokenRefresh.api) is the PRE-TEST: it is part of every run and runs first.
  *  - scenario applies to the APIs that were asked for (no `apis` = the full run). A negative run also executes the positive tests that store
  *    values or change data (marked `setup`): the negative tests need the token, entity, period and the created / deleted data to mean anything.
@@ -86,6 +91,7 @@ export function planRun(options = {}) {
   const dependencies = options.dependencies ?? 'full';
   if (!['full', 'setup'].includes(dependencies)) throw new Error(`Unknown dependencies mode "${dependencies}". Use: full, setup`);
 
+  const group = options.group ? resolveGroup(config, options.group) : null;
   const everything = loadApis();
   let selected = everything;
   if (options.apis?.length) {
@@ -98,6 +104,7 @@ export function planRun(options = {}) {
   if (options.tags?.length) {
     selected = selected.filter((a) => a.def?.tags?.some((t) => options.tags.includes(t)));
   }
+  if (group) selected = selected.filter((a) => a.def?.tags?.includes(group.tag));
 
   // Pull in prerequisite APIs (api.dependsOn, transitively) so a single API can run on its own, plus the pre-test.
   const requested = new Set(selected.map((a) => a.file));
@@ -116,7 +123,7 @@ export function planRun(options = {}) {
 
   /** The tests of one API that this run executes, in order: [{ test, setup }]. */
   const testsFor = (entry) => {
-    const tests = entry.def.tests;
+    const tests = applicableTests(entry.def, envCfg.vars);   // a test with `when` that does not fit this environment is not part of the run at all (src/when.js)
     if (!requested.has(entry.file)) {
       return dependencies === 'full' ? tests.map((test) => ({ test, setup: false })) : tests.filter(producesValues).map((test) => ({ test, setup: true }));
     }
@@ -136,17 +143,23 @@ export function planRun(options = {}) {
       role: e.file === preTest?.file ? 'pre-test' : requested.has(e.file) ? 'selected' : 'dependency',
     };
   });
+  // a group run needs an API of its own: the token pre-test, which every group shares, is not a run
+  if (group && !plan.some((a) => a.role !== 'pre-test' && a.total > 0)) {
+    throw new Error(`Nothing to run: "${group.name}" has ${scenario === 'all' ? 'no APIs with tests yet' : `no ${scenario} tests`}`);
+  }
   return {
-    envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies,
+    envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group,
+    groups: groupsOfPlan(plan, config),   // the groups this run touches (the token pre-test does not count)
     total: plan.reduce((n, a) => n + a.total, 0), setupTotal: plan.reduce((n, a) => n + a.setup, 0),
   };
 }
 
-/** The suggested name of a run: what was asked for (the APIs, or "Full run"), the scenario, the environment and the start time. */
-export function defaultRunName({ selected, requested, scenario, envName }, options = {}, at = new Date()) {
+/** The suggested name of a run: what was asked for (the APIs, the group, or "Full run"), the scenario, the environment and the start time. */
+export function defaultRunName({ selected, requested, scenario, envName, group }, options = {}, at = new Date()) {
   const fullRun = !options.apis?.length && !options.tags?.length;
+  const byGroup = Boolean(group) && !options.apis?.length;   // "Template Entity APIs · All scenarios · sat · 5 Nov 14:25"
   const asked = selected.filter((e) => requested.has(e.file)).map((e) => e.def?.name ?? e.file);
-  return suggestRunName({ apis: fullRun ? [] : asked, scenario, env: envName, at });
+  return suggestRunName({ apis: fullRun || byGroup ? [] : asked, scope: byGroup ? group.name : undefined, scenario, env: envName, at });
 }
 
 /**
@@ -159,11 +172,11 @@ export function defaultRunName({ selected, requested, scenario, envName }, optio
  */
 export async function runSuite(options = {}) {
   loadEnvFile();
-  const { envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies } = planRun(options);
+  const { envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group, groups } = planRun(options);
   const settings = { reportBodyLimit: 200_000, ...config.settings, ...(options.bail !== undefined ? { bail: options.bail } : {}) };
   const log = options.onProgress ?? (() => {});
 
-  const ctx = { env: process.env, vars: {}, config: envCfg.vars ?? {} };
+  const ctx = { env: process.env, vars: {}, config: envCfg.vars ?? {}, headers: envCfg.headers ?? {} };   // headers: sent with every request of this environment (see execute.js)
 
   // config.tokenRefresh = { api, test }: the token-generation test to re-run when a request reports an expired token.
   const refreshCfg = config.tokenRefresh;
@@ -182,7 +195,10 @@ export async function runSuite(options = {}) {
 
   const started = new Date();
   const apiResults = [];
-  const runName = options.name ? cleanRunName(options.name) : defaultRunName({ selected, requested, scenario, envName }, options, started);
+  // performance warnings: how long every test took the last time it passed in this environment (options.baseline === false switches it off for one run)
+  const perf = perfSettings(settings);
+  const baseline = options.baseline === false || !perf.enabled ? new Map() : loadBaseline(envName);
+  const runName = options.name ? cleanRunName(options.name) : defaultRunName({ selected, requested, scenario, envName, group }, options, started);
 
   const summarize = () => {
     const all = apiResults.flatMap((a) => a.tests);
@@ -190,6 +206,7 @@ export async function runSuite(options = {}) {
     return {
       apis: apiResults.length, total: all.length, passed: count('passed'), failed: count('failed'), errors: count('error'),
       skipped: count('skipped'),
+      slower: all.filter((t) => t.perf).length,   // performance WARNINGS: passed, but clearly slower than the last time (src/baseline.js); never a failure
       setupErrors: apiResults.filter((a) => a.setupError).length,
     };
   };
@@ -197,7 +214,8 @@ export async function runSuite(options = {}) {
   const snapshot = (status) => ({
     meta: {
       schema: 2, status, env: envName, baseUrl: envCfg.baseUrl, startedAt: started.toISOString(), updatedAt: new Date().toISOString(),
-      durationMs: Date.now() - started.getTime(), name: runName, filters: { apis: options.apis, tags: options.tags, test: options.test, scenario, dependencies }, plan,
+      durationMs: Date.now() - started.getTime(), name: runName, plan, groups,
+      filters: { apis: options.apis, tags: options.tags, test: options.test, scenario, dependencies, ...(group ? { group: group.tag, groupName: group.name } : {}) },
     },
     summary: summarize(),
     apis: apiResults,
@@ -252,6 +270,7 @@ export async function runSuite(options = {}) {
         live?.testStart(apiResult.name, test.name, scenarioOf(test));
         const r = await runTest(api, test, ctx, baseUrl, settings, control);
         if (setup) r.setup = true;   // ran only because other tests need its values (negative run / prerequisite API)
+        if (r.status === 'passed') { const slow = slowerThanBefore(baseline.get(baselineKey(apiResult.name, test.name)), r.durationMs, perf); if (slow) r.perf = slow; }   // a warning, the test stays passed
         if (entry.file === preTestFile && test.extract && ['failed', 'error'].includes(r.status)) preTestFailure ??= { test: test.name, why: r.error ?? r.assertions.filter((a) => !a.pass).map((a) => a.message).join('; ') };
         apiResult.tests.push(r);
         live?.testDone(r);
@@ -265,6 +284,7 @@ export async function runSuite(options = {}) {
     }
     const status = stopped ? 'stopped' : 'finished';
     const result = snapshot(status);
+    if (options.baseline !== false && perf.enabled) saveBaseline(envName, apiResults, runId, started.toISOString());   // the next run compares with this one
     live?.finish(result, status);
     return result;
   } catch (e) {

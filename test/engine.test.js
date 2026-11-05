@@ -193,6 +193,7 @@ before(async () => {
       return send(200, { access_token: `tok-${state.issued}`, token_type: 'Bearer', expires_in: 3600 });
     }
     if (!auth.startsWith('Bearer tok-')) return send(401, { message: 'Invalid token', statusCode: 401 });
+    if (url.pathname === '/whoami') return send(200, { cmid: req.headers['x-lonestar-cmid'] ?? null });   // echoes the tenant header of the request
     if (url.pathname === '/expire-first') {
       if (auth === 'Bearer tok-1') return send(401, { type: 'https://x/#keymanagement.service.access_token_expired', title: 'Access Token expired', status: 401 });
       return send(200, { ok: true, token: auth.slice(7) });
@@ -204,6 +205,8 @@ before(async () => {
       return send(200, { items: json, successCount: json.length });
     }
     if (url.pathname === '/items' && req.method === 'DELETE') { state.items = state.items.filter((i) => !json.some((d) => d.id === i.id)); res.writeHead(200); return res.end(); }
+    if (url.pathname === '/op-never') return send(200, { status: 'Running' });   // an operation that never finishes: the poll runs until its limit
+    if (url.pathname === '/op-final') { state.finalPolls = (state.finalPolls ?? 0) + 1; return send(200, { status: state.finalPolls < 3 ? 'Running' : 'Completed' }); }   // an operation whose final status is Completed, not Success
     if (url.pathname === '/op') { state.polls++; return send(200, { status: state.polls < 3 ? 'Running' : 'Success' }); }
     if (url.pathname === '/always-500') { res.writeHead(500); return res.end(); }
     if (url.pathname === '/reset') { state.resetHits++; return req.socket.destroy(); }
@@ -476,7 +479,10 @@ describe('export of a run', () => {
     const text = csv(fakeRun);
     assert.equal(text.charCodeAt(0), 0xFEFF, 'UTF-8 BOM so Excel reads accents');
     const lines = text.split('\r\n');
-    assert.equal(lines[0].slice(1), 'API,Step,Scenario,Test,Status,Method,URL,HTTP status,Duration ms,Failed checks,Error,Root cause (issue),Skip reason,Request body,Response body');
+    assert.equal(lines[0].slice(1), 'API,Step,Scenario,Test,Status,Method,URL,HTTP status,Duration ms,Slower than the previous run (warning),Failed checks,Error,Root cause (issue),Skip reason,Request body,Response body');
+    const slowRun = JSON.parse(JSON.stringify(fakeRun));
+    slowRun.apis[0].tests[0].perf = { ms: 3000, previousMs: 100, deltaMs: 2900, percent: 2900 };
+    assert.ok(csv(slowRun).includes('3000 ms against 100 ms (+2900%)'), 'the performance warning has its own column');
     assert.ok(lines[1].includes("'=cmd|calc"), 'a leading = is neutralised so the sheet never evaluates it');
     assert.ok(text.includes('"multi, ""quoted""\nline"'), 'commas, quotes and newlines are quoted');
     assert.ok(text.includes('status is 200 (got 500)') && text.includes('a root cause'));
@@ -936,9 +942,542 @@ describe('the viewer can start and control runs', () => {
       assert.equal((await post(noHeader)).status, 403, 'no custom header');
       assert.equal((await post({ ...good, 'content-type': 'text/plain' })).status, 403, 'not JSON');
       assert.equal((await post(good, { apis: ['Nope'] })).status, 400);
+      assert.equal((await post(good, { groups: ['nope'] })).status, 400, 'a group that does not exist');
+      assert.equal((await post(good, { groups: 'not a list' })).status, 400);
+      assert.equal((await call('/api/plan/preview?group=nope')).status, 400);
+      assert.ok(info.features.includes('group-runs'));
       assert.equal((await call('/api/runs/x', { method: 'PATCH', headers: good, body: JSON.stringify({ name: 'n' }) })).status, 404);
       assert.equal((await call('/api/runs', { method: 'DELETE', headers: good })).status, 405);
+      // delete runs from the history: only from the viewer page itself, only runs of the suite, and the run is really gone afterwards
+      assert.ok(info.features.includes('delete-runs'));
+      const del = (headers, body) => call('/api/runs/delete', { method: 'POST', headers, body: JSON.stringify(body) });
+      assert.equal((await del({ 'content-type': 'application/json' }, { ids: ['x'] })).status, 403, 'no Origin');
+      assert.equal((await del(good, {})).status, 400, 'no ids');
+      assert.equal((await del(good, { ids: 'all' })).status, 400, 'ids must be a list');
+      assert.equal((await del(good, { ids: Array.from({ length: 501 }, (_, i) => `2025-01-01T00-00-00-${String(i).padStart(3, '0')}Z`) })).status, 400, 'at most 500 at once');
+      const doomed = '2025-06-01T00-00-00-000Z', dir = path.join(process.env.API_REPORTS_DIR, doomed);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify({ meta: { schema: 2, status: 'finished', env: 'test', baseUrl: 'http://x', startedAt: '2025-06-01T00:00:00.000Z', durationMs: 5, filters: {}, plan: [] }, summary: { apis: 0, total: 0, passed: 0, failed: 0, errors: 0, skipped: 0, setupErrors: 0 }, apis: [] }));
+      assert.equal((await call(`/api/runs/${doomed}`)).status, 200);
+      const gone = (await del(good, { ids: [doomed, '../outside', 'latest', '2025-06-02T00-00-00-000Z'] })).body;
+      assert.deepEqual(gone.deleted, [doomed]);
+      assert.deepEqual(gone.skipped.map((s) => s.id), ['../outside', 'latest', '2025-06-02T00-00-00-000Z']);
+      assert.equal(fs.existsSync(dir), false);
+      assert.equal((await call(`/api/runs/${doomed}`)).status, 404);
     } finally { child.kill(); }
+  });
+});
+
+// ============================================================ delete runs from the history ============================================================
+describe('deleting runs from the history', () => {
+  const reportsDir = process.env.API_REPORTS_DIR;
+  const stamp = (startedAt) => startedAt.replace(/[:.]/g, '-');
+  const fake = (startedAt, ms, status = 'finished') => ({
+    meta: { schema: 2, status, env: 'test', baseUrl: 'http://x', startedAt, durationMs: 5, filters: {}, plan: [] },
+    summary: { apis: 1, total: 1, passed: 1, failed: 0, errors: 0, skipped: 0, setupErrors: 0 },
+    apis: [{ name: 'Del API', file: 'd.json', tags: [], order: 1, tests: [{ name: 'Del test', scenario: 'positive', status: 'passed', durationMs: ms, assertions: [], request: { method: 'GET', url: 'http://x/a', headers: {} }, response: { status: 200, headers: {}, durationMs: ms, body: {} } }] }],
+  });
+  const put = (id, run, live) => {
+    const dir = path.join(reportsDir, id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify(run));
+    if (live) fs.writeFileSync(path.join(dir, 'live.json'), JSON.stringify(live));
+    return dir;
+  };
+  const made = [];
+  after(() => { for (const id of made) fs.rmSync(path.join(reportsDir, id), { recursive: true, force: true }); });
+
+  test('finished, stopped and aborted runs go; a running or paused run, a stranger and a missing id are skipped with a reason', async () => {
+    const { deleteRuns, listRuns: runs } = await import('../src/runs.js');
+    const ids = { fin: '2025-03-01T00-00-00-000Z', stop: '2025-03-02T00-00-00-000Z', abort: '2025-03-03T00-00-00-000Z', run: '2025-03-04T00-00-00-000Z', pause: '2025-03-05T00-00-00-000Z' };
+    made.push(...Object.values(ids));
+    const beat = () => new Date().toISOString();
+    put(ids.fin, fake('2025-03-01T00:00:00.000Z', 100));
+    put(ids.stop, fake('2025-03-02T00:00:00.000Z', 100, 'stopped'), { status: 'stopped', updatedAt: beat() });
+    put(ids.abort, fake('2025-03-03T00:00:00.000Z', 100, 'aborted'), { status: 'aborted', updatedAt: beat(), error: 'boom' });
+    put(ids.run, fake('2025-03-04T00:00:00.000Z', 100, 'running'), { status: 'running', updatedAt: beat(), progress: { done: 1, total: 2 }, counts: {} });
+    put(ids.pause, fake('2025-03-05T00:00:00.000Z', 100, 'running'), { status: 'paused', updatedAt: beat(), progress: { done: 1, total: 2 }, counts: {} });
+    fs.mkdirSync(path.join(reportsDir, '2025-03-06T00-00-00-000Z'), { recursive: true });   // a folder of a run that is being launched: no results.json yet
+    made.push('2025-03-06T00-00-00-000Z');
+    const stranger = path.join(reportsDir, 'my-notes'); fs.mkdirSync(stranger, { recursive: true }); fs.writeFileSync(path.join(stranger, 'results.json'), '{}');
+
+    const r = deleteRuns([ids.fin, ids.fin, ids.stop, ids.abort, ids.run, ids.pause, '2025-03-06T00-00-00-000Z', 'my-notes', '../x', '', 42, null, '2025-03-07T00-00-00-000Z']);
+    assert.deepEqual(r.deleted, [ids.fin, ids.stop, ids.abort], 'a duplicate id is handled once');
+    const why = Object.fromEntries(r.skipped.map((s) => [s.id, s.reason]));
+    assert.match(why[ids.run], /running: stop it first/);
+    assert.match(why[ids.pause], /paused: stop it first/);
+    assert.match(why['2025-03-06T00-00-00-000Z'], /no such run/, 'a run that is being launched is not touched');
+    assert.match(why['my-notes'], /not a run of the suite/);
+    assert.match(why['../x'], /not a run of the suite/);
+    assert.match(why['2025-03-07T00-00-00-000Z'], /no such run/);
+    assert.equal(r.skipped.length, 9);
+    assert.ok(fs.existsSync(path.join(reportsDir, ids.run)) && fs.existsSync(path.join(reportsDir, ids.pause)) && fs.existsSync(stranger), 'what was refused is untouched');
+    for (const id of [ids.fin, ids.stop, ids.abort]) assert.equal(fs.existsSync(path.join(reportsDir, id)), false);
+    assert.deepEqual(runs().filter((x) => x.id.startsWith('2025-03')).map((x) => x.id).sort(), [ids.run, ids.pause]);
+    fs.rmSync(stranger, { recursive: true, force: true });
+  });
+
+  test('a run that lost its heartbeat is deleted, unless its process is still alive', async () => {
+    const { deleteRuns } = await import('../src/runs.js');
+    const { spawnSync } = await import('node:child_process');
+    const dead = spawnSync(process.execPath, ['-e', '0']).pid;                      // a process that existed and has ended
+    const old = new Date(Date.now() - 10 * 60_000).toISOString();
+    const alive = '2025-04-01T00-00-00-000Z', gone = '2025-04-02T00-00-00-000Z';
+    made.push(alive, gone);
+    put(alive, fake('2025-04-01T00:00:00.000Z', 100, 'running'), { status: 'running', updatedAt: old, pid: process.pid, progress: { done: 1, total: 2 }, counts: {} });
+    put(gone, fake('2025-04-02T00:00:00.000Z', 100, 'running'), { status: 'running', updatedAt: old, pid: dead, progress: { done: 1, total: 2 }, counts: {} });
+    const r = deleteRuns([alive, gone]);
+    assert.deepEqual(r.deleted, [gone]);
+    assert.match(r.skipped[0].reason, new RegExp(`process \\(pid ${process.pid}\\) is still alive`));
+    assert.ok(fs.existsSync(path.join(reportsDir, alive)));
+  });
+
+  test('reports/latest follows: deleting the newest run shows the one before it, deleting the last one removes the mirror', async () => {
+    const { deleteRuns } = await import('../src/runs.js');
+    const a = '2099-05-01T00:00:00.000Z', b = '2099-05-02T00:00:00.000Z', c = '2099-05-03T00:00:00.000Z';   // newer than every other run of this test file: they are the ones the mirror must pick
+    made.push(stamp(a), stamp(b), stamp(c));
+    for (const at of [a, b, c]) writeReports(fake(at, 100));
+    const latest = path.join(reportsDir, 'latest');
+    const startedAt = () => JSON.parse(fs.readFileSync(path.join(latest, 'results.json'), 'utf8')).meta.startedAt;
+    assert.equal(startedAt(), c);
+    deleteRuns([stamp(a)]);
+    assert.equal(startedAt(), c, 'an older run was deleted: the mirror still shows the newest');
+    deleteRuns([stamp(c)]);
+    assert.equal(startedAt(), b, 'the newest run was deleted: the mirror shows the newest run that is left');
+    assert.ok(fs.existsSync(path.join(latest, 'report.html')) && fs.existsSync(path.join(latest, 'junit.xml')));
+    assert.deepEqual(fs.readdirSync(latest).filter((f) => f.endsWith('.tmp')), []);
+    // every other run folder of this test file goes too: nothing is left to mirror
+    const left = fs.readdirSync(reportsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && /^\d{4}-/.test(e.name)).map((e) => e.name);
+    deleteRuns(left);
+    assert.equal(fs.existsSync(latest), false, 'no run is left: the mirror is removed too');
+  });
+
+  test('what "slower than the previous run" compares with forgets a deleted run', async () => {
+    const { saveBaseline, loadBaseline, slowerThanBefore } = await import('../src/baseline.js');
+    const { deleteRunsApi } = await import('../src/viewer-api.js');
+    const a = '2025-07-01T00:00:00.000Z', b = '2025-07-02T00:00:00.000Z';
+    made.push(stamp(a), stamp(b));
+    const first = fake(a, 1000), second = fake(b, 9000);
+    writeReports(first); saveBaseline('test', first.apis, stamp(a), a);
+    writeReports(second); saveBaseline('test', second.apis, stamp(b), b);
+    const entry = () => loadBaseline('test').get('Del API::Del test');
+    assert.deepEqual({ ms: entry().ms, runId: entry().runId }, { ms: 9000, runId: stamp(b) });
+    assert.equal(slowerThanBefore(entry(), 12000), null, 'against the 9 s run, 12 s is not clearly slower');
+
+    assert.deepEqual(deleteRunsApi([stamp(b)]).deleted, [stamp(b)]);
+    assert.deepEqual({ ms: entry().ms, runId: entry().runId }, { ms: 1000, runId: stamp(a) }, 'the duration of the run that is left takes over');
+    assert.ok(slowerThanBefore(entry(), 12000), 'now the same 12 s is a performance warning');
+
+    deleteRunsApi([stamp(a)]);
+    assert.equal(entry(), undefined, 'no run is left that passed this test: nothing to compare with');
+    assert.throws(() => deleteRunsApi([]), /at least one run id/);
+    assert.throws(() => deleteRunsApi('x'), /at least one run id/);
+  });
+});
+
+// ============================================================ API groups: a run per group, side by side ============================================================
+describe('API groups: a run per group, and runs of different groups side by side', () => {
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  const runEntry = (id) => listRuns().find((r) => r.id === id);
+  async function waitRun(id, pred, label) {
+    for (let i = 0; i < 300; i++) { const e = runEntry(id); if (e && pred(e)) return e; await sleepMs(100); }
+    throw new Error(`timeout waiting for ${label}`);
+  }
+  const slow = (name, order, tag) => ({ name, order, tags: [tag], dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: Array.from({ length: 6 }, (_, i) => ({ name: `Slow call ${i + 1}`, method: 'GET', path: '/slow?ms=300', expect: { status: 200 } })) });
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  let savedConfig;
+  const dirs = [];
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    // three groups: A and B have one API each, C has none (a group that is waiting for its first API)
+    fs.writeFileSync(cfgFile(), JSON.stringify({ ...JSON.parse(savedConfig), groups: [{ tag: 'grp-a', name: 'Group A' }, { tag: 'grp-b', name: 'Group B' }, { tag: 'grp-c', name: 'Group C' }] }));
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'ga-slow.json'), JSON.stringify(slow('GA Slow', 60, 'grp-a')));
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'gb-slow.json'), JSON.stringify(slow('GB Slow', 61, 'grp-b')));
+  });
+  after(() => {
+    fs.writeFileSync(cfgFile(), savedConfig);
+    for (const f of ['ga-slow', 'gb-slow']) fs.rmSync(path.join(process.env.API_APIS_DIR, `${f}.json`), { force: true });
+    for (const r of listRuns()) if (r.filters?.group) dirs.push(r.id);   // the runs the CLI tests started
+    for (const id of dirs) fs.rmSync(path.join(process.env.API_REPORTS_DIR, id), { recursive: true, force: true });
+  });
+
+  test('a group is a run of its own: its APIs plus the token pre-test, found by tag or by name, named after the group', async () => {
+    const { planRun, defaultRunName } = await import('../src/runner.js');
+    const a = planRun({ group: 'grp-a' });
+    assert.deepEqual(a.plan.map((p) => [p.name, p.role]), [['Auth', 'pre-test'], ['GA Slow', 'selected']]);
+    assert.deepEqual([a.groups, a.group.name, a.total], [['grp-a'], 'Group A', 8]);
+    assert.equal(planRun({ group: 'group b' }).group.tag, 'grp-b', 'a name works too, in any case');
+    assert.match(defaultRunName(a, {}), /^Group A · All scenarios · test · /);
+    assert.deepEqual(planRun({}).groups, ['grp-a', 'grp-b'], 'a full run touches every group that has APIs');
+    assert.deepEqual(planRun({ apis: ['GB Slow'] }).groups, ['grp-b'], 'selected APIs touch the groups they belong to; the token does not count');
+    assert.throws(() => planRun({ group: 'nope' }), /Unknown group "nope"\. Available: grp-a \(Group A\), grp-b \(Group B\), grp-c \(Group C\)/);
+    assert.throws(() => planRun({ group: 'grp-c' }), /Nothing to run: "Group C" has no APIs with tests yet/);
+    assert.throws(() => planRun({ group: 'grp-a', scenario: 'negative' }), /Nothing to run: "Group A" has no negative tests/);
+  });
+
+  test('a group run executes only that group and records which groups it touches', async () => {
+    const result = await runSuite({ group: 'grp-a', scenario: 'positive', live: false });
+    assert.deepEqual(result.apis.map((a) => a.name), ['Auth', 'GA Slow']);
+    assert.deepEqual([result.meta.groups, result.meta.filters.group, result.meta.filters.groupName], [['grp-a'], 'grp-a', 'Group A']);
+    assert.match(result.meta.name, /^Group A · Positive · test · /);
+    assert.ok(isGreen(result));
+  });
+
+  test('which runs may execute together: only those that share no group; a run of unknown groups blocks everything', async () => {
+    const { groupsConflict, configuredGroups } = await import('../src/groups.js');
+    assert.equal(groupsConflict(['grp-a'], ['grp-b']), false);
+    assert.equal(groupsConflict(['grp-a'], ['grp-a', 'grp-b']), true);
+    assert.equal(groupsConflict([], ['grp-b']), true);
+    assert.equal(groupsConflict(undefined, ['grp-b']), true);
+    assert.equal(groupsConflict(['grp-a'], []), true);
+    assert.deepEqual(configuredGroups({ groups: [{ tag: 'x', name: 'X' }, { tag: 'x', name: 'again' }, { tag: '', name: 'blank' }, null] }), [{ tag: 'x', name: 'X' }]);
+  });
+
+  test('validate warns about an API without a group tag (a group run would leave it out); the token pre-test is exempt; no groups = no check', () => {
+    const api = (name, tags) => ({ file: `${name}.json`, errors: [], def: { name, tags, tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 } }] } });
+    const entries = [api('Auth', ['auth']), api('Tagged', ['x', 'grp-b']), api('Untagged', ['x'])];
+    const config = { tokenRefresh: { api: 'Auth', test: 't' }, groups: [{ tag: 'grp-a', name: 'A' }, { tag: 'grp-b', name: 'B' }] };
+    const tagIssues = (cfg) => lintSuite(entries, { config: cfg }).filter((i) => i.where === 'tags');
+    assert.deepEqual(tagIssues(config).map((i) => [i.file, i.level]), [['Untagged.json', 'warning']]);
+    assert.match(tagIssues(config)[0].message, /carries no group tag \(grp-a \| grp-b\)/);
+    assert.deepEqual(tagIssues({ ...config, groups: undefined }), []);
+  });
+
+  test('run folders are reserved one by one: runs started in the same millisecond get different ids', async () => {
+    const { allocateRunId } = await import('../src/runs.js');
+    const at = new Date('2026-04-01T00:00:00.000Z');
+    const ids = [allocateRunId(at), allocateRunId(at), allocateRunId(at)];
+    dirs.push(...ids);
+    assert.deepEqual(ids, ['2026-04-01T00-00-00-000Z', '2026-04-01T00-00-00-001Z', '2026-04-01T00-00-00-002Z']);
+    assert.ok(ids.every((id) => fs.existsSync(path.join(process.env.API_REPORTS_DIR, id))));
+  });
+
+  test('the viewer: a group is previewed and started on its own; different groups execute side by side, the same group (or a full run) has to wait', async () => {
+    const { getCatalog, previewPlan, startRun, startRuns, controlRun, activeRuns } = await import('../src/viewer-api.js');
+    const stopAll = async (...ids) => {
+      for (const id of ids) { try { controlRun(id, 'stop'); } catch { /* already over */ } }
+      for (const id of ids) await waitRun(id, (e) => !['running', 'paused'].includes(e.status), 'the run to end');
+    };
+
+    // the catalogue lists the groups with the APIs and tests of their own (the shared token is not counted); an empty group says apis: 0
+    const cat = getCatalog();
+    assert.deepEqual(cat.groups.map((g) => [g.tag, g.apis, g.tests]), [['grp-a', 1, 6], ['grp-b', 1, 6], ['grp-c', 0, 0]]);
+    assert.deepEqual(cat.activeRuns, []);
+
+    // previews: one group; several groups at once (a parallel start takes as long as its slowest group, not the sum)
+    const one = previewPlan({ group: 'grp-a', scenario: 'positive' });
+    assert.deepEqual([one.group.tag, one.fullRun, one.groups], ['grp-a', false, ['grp-a']]);
+    assert.match(one.name, /^Group A · Positive · test · /);
+    const both = previewPlan({ groups: ['grp-a', 'grp-b'], scenario: 'positive' });
+    assert.deepEqual([both.parallel, both.runs.length, both.total], [true, 2, both.runs[0].total + both.runs[1].total]);
+    assert.equal(both.estimateMs, Math.max(both.runs[0].estimateMs, both.runs[1].estimateMs));
+    assert.throws(() => previewPlan({ group: 'grp-c' }), (e) => e.status === 400 && /no APIs with tests yet/.test(e.message));
+    assert.throws(() => previewPlan({ group: 'grp-a', apis: ['GB Slow'] }), (e) => e.status === 400 && /not both/.test(e.message));
+    assert.throws(() => previewPlan({ groups: [] }), (e) => e.status === 400);
+    assert.throws(() => previewPlan({ groups: ['nope'] }), (e) => e.status === 400 && /Unknown group/.test(e.message));
+
+    // group A runs alone; everything that touches group A has to wait
+    const a = await startRun({ group: 'grp-a', scenario: 'positive' });
+    dirs.push(a.id);
+    assert.deepEqual([a.group, a.groups], ['grp-a', ['grp-a']]);
+    assert.deepEqual(activeRuns().map((r) => [r.id, r.groups]), [[a.id, ['grp-a']]]);
+    await assert.rejects(() => startRun({ group: 'grp-a' }), (e) => e.status === 409 && e.extra.id === a.id && /same API group \(Group A\)/.test(e.message));
+    await assert.rejects(() => startRun({ apis: ['GA Slow'] }), (e) => e.status === 409);
+    await assert.rejects(() => startRun({}), (e) => e.status === 409, 'a full run touches every group');
+    // a parallel start that includes the busy group is refused as a whole, whichever order the groups come in: the free group is not started either
+    await assert.rejects(() => startRuns({ groups: ['grp-a', 'grp-b'] }), (e) => e.status === 409 && e.extra.id === a.id);
+    await assert.rejects(() => startRuns({ groups: ['grp-b', 'grp-a'] }), (e) => e.status === 409 && e.extra.id === a.id);
+    assert.equal(activeRuns().length, 1);
+
+    // group B is free: it starts while A is still executing
+    const b = await startRun({ group: 'grp-b', scenario: 'positive' });
+    dirs.push(b.id);
+    await waitRun(a.id, (e) => e.progress?.done >= 2, 'group A under way');
+    assert.equal(runEntry(b.id).status, 'running', 'both groups execute at the same time');
+    assert.deepEqual(activeRuns().map((r) => r.id).sort(), [a.id, b.id].sort());
+    assert.deepEqual([runEntry(a.id).groups, runEntry(b.id).groups], [['grp-a'], ['grp-b']]);
+    await assert.rejects(() => startRun({ group: 'grp-b' }), (e) => e.status === 409 && e.extra.id === b.id);
+    controlRun(a.id, 'stop');                         // control is per run: stopping A leaves B alone
+    await waitRun(a.id, (e) => e.status === 'stopped', 'A stopped');
+    assert.equal(runEntry(b.id).status, 'running');
+    assert.deepEqual(activeRuns().map((r) => r.id), [b.id]);
+    await stopAll(b.id);
+    assert.equal(activeRuns().length, 0);
+
+    // a group that cannot run refuses the whole parallel start (and nothing of it was started)
+    await assert.rejects(() => startRuns({ groups: ['grp-a', 'grp-c'] }), (e) => e.status === 400 && /Group C/.test(e.message));
+    await assert.rejects(() => startRuns({ groups: [] }), (e) => e.status === 400);
+    assert.equal(activeRuns().length, 0);
+
+    // several groups at once: each is its own run, in its own folder, named after its group (a typed name goes in front)
+    const out = await startRuns({ groups: ['grp-a', 'grp-b'], scenario: 'positive', name: 'Both' });
+    out.runs.forEach((r) => dirs.push(r.id));
+    assert.deepEqual(out.runs.map((r) => r.name), ['Both · Group A', 'Both · Group B']);
+    assert.equal(new Set(out.runs.map((r) => r.id)).size, 2);
+    const fin = await Promise.all(out.runs.map((r) => waitRun(r.id, (e) => e.status === 'finished', 'finished')));
+    assert.deepEqual(fin.map((e) => e.summary.failed + e.summary.errors), [0, 0]);
+    const { readRun } = await import('../src/runs.js');
+    assert.deepEqual(out.runs.map((r) => readRun(r.id).apis.map((x) => x.name)), [['Auth', 'GA Slow'], ['Auth', 'GB Slow']]);
+    assert.deepEqual(fin.map((e) => e.groups), [['grp-a'], ['grp-b']]);
+  });
+
+  test('the CLI: --parallel (or several --group) runs every group as its own run at the same time; a group without APIs is skipped, or refused when asked for', async () => {
+    const { spawn } = await import('node:child_process');
+    // asynchronous on purpose: the stub API lives in THIS process, which has to keep answering while the runs execute
+    const cli = (args) => new Promise((resolve) => {
+      const child = spawn(process.execPath, [path.join(ROOT, 'src', 'cli.js'), ...args], { cwd: ROOT, env: process.env });
+      let out = '';
+      child.stdout.on('data', (d) => { out += d; });
+      child.stderr.on('data', (d) => { out += d; });
+      child.on('close', (code) => resolve({ code, out }));
+    });
+    const before = new Set(listRuns().map((r) => r.id));
+    const par = await cli(['run', '--parallel', '--scenario', 'positive', '--quiet']);
+    assert.equal(par.code, 0, par.out);
+    assert.match(par.out, /2 groups, each its own run, at the same time/);
+    assert.match(par.out, /Group C: no APIs yet, not run/);
+    assert.match(par.out, /\[Group A\] .*Group A · Positive/);
+    assert.match(par.out, /\[Group B\] .*Group B · Positive/);
+    const fresh = listRuns().filter((r) => !before.has(r.id) && r.filters?.group);
+    assert.deepEqual(fresh.map((r) => r.groups).sort(), [['grp-a'], ['grp-b']]);
+    const [x, y] = fresh.map((r) => [Date.parse(r.startedAt), Date.parse(r.startedAt) + r.durationMs]);
+    assert.ok(x[0] < y[1] && y[0] < x[1], `the two runs overlap in time: ${JSON.stringify([x, y])}`);
+    assert.deepEqual(fresh.map((r) => r.summary.failed + r.summary.errors), [0, 0]);
+    // the two runs finished at about the same moment: the "latest" mirror is one whole run, with no temporary file left behind
+    const latest = path.join(process.env.API_REPORTS_DIR, 'latest');
+    assert.ok(JSON.parse(fs.readFileSync(path.join(latest, 'results.json'), 'utf8')).meta.groups.length === 1);
+    assert.deepEqual(fs.readdirSync(latest).filter((f) => f.endsWith('.tmp')), []);
+
+    const asked = await cli(['run', '--group', 'grp-a', '--group', 'grp-c']);
+    assert.equal(asked.code, 2);
+    assert.match(asked.out, /Nothing to run: "Group C" has no APIs with tests yet/);
+    const mixed = await cli(['run', '--parallel', '--api', 'GA Slow']);
+    assert.equal(mixed.code, 2);
+    assert.match(mixed.out, /do not combine/);
+    const single = await cli(['run', '--group', 'Group A', '--scenario', 'positive', '--quiet']);   // one group: a normal run, found by its name
+    assert.equal(single.code, 0, single.out);
+    assert.match(single.out, /Group A · Positive · test · /);
+  });
+});
+
+// ============================================================ environment headers ============================================================
+describe('environment headers: a header sent with every request of an environment (X-Lonestar-Cmid of a "CM ON" tenant client)', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  const bearer = { type: 'bearer', token: '{{vars.accessToken}}' };
+  const whoami = (name, expectCmid, extra = {}) => ({ name, method: 'GET', path: '/whoami', ...extra, expect: { status: 200, body: { '$.cmid': expectCmid } } });
+  let savedConfig;
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    const cfg = JSON.parse(savedConfig);
+    cfg.environments.test.headers = { 'X-Lonestar-Cmid': '{{config.cmid}}' };   // the stub environment has vars.cmid = "5"
+    fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
+    const write = (f, def) => fs.writeFileSync(path.join(process.env.API_APIS_DIR, `${f}.json`), JSON.stringify(def));
+    write('hdr-a', { name: 'HdrA', order: 70, dependsOn: ['Auth'], auth: bearer, tests: [
+      whoami('An API without headers still sends the environment header', '5'),
+      whoami('A test overrides the value (the name is not case sensitive)', '9', { headers: { 'x-lonestar-cmid': '9' } }),
+      whoami('A test drops the header with null', null, { headers: { 'X-Lonestar-Cmid': null } }),
+    ] });
+    write('hdr-b', { name: 'HdrB', order: 71, dependsOn: ['Auth'], auth: bearer, headers: { 'x-lonestar-cmid': '7' }, tests: [
+      whoami('The API header overrides the environment header', '7'),
+      whoami('A test still wins over the API header', '8', { headers: { 'X-Lonestar-Cmid': '8' } }),
+    ] });
+    write('hdr-c', { name: 'HdrC', order: 72, dependsOn: ['Auth'], auth: bearer, headers: { 'X-Lonestar-Cmid': null }, tests: [
+      whoami('An API can drop the environment header for all its tests (the token API does)', null),
+    ] });
+  });
+  after(() => {
+    fs.writeFileSync(cfgFile(), savedConfig);
+    for (const f of ['hdr-a', 'hdr-b', 'hdr-c']) fs.rmSync(path.join(process.env.API_APIS_DIR, `${f}.json`), { force: true });
+  });
+
+  test('every request carries the environment header unless an API or a test overrides or drops it', async () => {
+    const result = await runSuite({ apis: ['HdrA', 'HdrB', 'HdrC'], scenario: 'positive', live: false });
+    const tests = result.apis.filter((a) => a.name.startsWith('Hdr')).flatMap((a) => a.tests);
+    assert.equal(tests.length, 6);
+    assert.deepEqual(tests.map((t) => t.status), Array(6).fill('passed'), JSON.stringify(tests.filter((t) => t.status !== 'passed').map((t) => [t.name, t.assertions?.filter((a) => !a.pass)])));
+    // and the token request (the Auth API of the stub) is not a tenant call: it works with the environment header configured
+    assert.equal(result.apis.find((a) => a.name === 'Auth').tests[0].status, 'passed');
+  });
+
+  test('validate checks the placeholders of the environment headers (a typo would fail every test of a run)', () => {
+    const entries = [{ file: 'x.json', errors: [], def: { name: 'X', tags: [], tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 } }] } }];
+    const lint = (headers, vars = { cmid: '1' }) => lintSuite(entries, { config: { environments: { sat: { vars, headers } } }, env: { SET: '1' } }).filter((i) => i.file === 'config/config.json');
+    assert.deepEqual(lint({ 'X-Lonestar-Cmid': '{{config.cmid}}' }), []);
+    assert.match(lint({ 'X-Lonestar-Cmid': '{{config.cmdi}}' })[0].message, /\{\{config\.cmdi\}\} is not defined in environments\.sat\.vars/);
+    assert.equal(lint({ 'X-Lonestar-Cmid': '{{config.cmdi}}' })[0].level, 'error');
+    assert.equal(lint({ 'X-Key': '{{env.NOT_SET}}' })[0].level, 'warning');
+    assert.equal(lint({ 'X-Lonestar-Cmid': 1 })[0].level, 'error');
+    assert.deepEqual(lint({ 'X-Key': '{{env.SET}}' }), []);
+  });
+});
+
+// ============================================================ when: tests for one kind of environment ============================================================
+describe('when: a test that only applies to one kind of environment (tenant with / without the client manager)', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  const bearer = { type: 'bearer', token: '{{vars.accessToken}}' };
+  let savedConfig;
+  const setCm = (value) => {
+    const cfg = JSON.parse(savedConfig);
+    cfg.environments.test.vars = { ...cfg.environments.test.vars, ...(value === undefined ? {} : { cmEnabled: value }) };
+    fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
+  };
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'when-a.json'), JSON.stringify({ name: 'WhenA', order: 75, dependsOn: ['Auth'], auth: bearer, tests: [
+      { name: 'Only on a tenant with the client manager (refused without the header)', method: 'GET', path: '/whoami', when: { cmEnabled: true }, headers: { 'X-Lonestar-Cmid': null }, expect: { status: 200 } },
+      { name: 'Only on a tenant without it: the stub answers 404, so this fails when it runs', method: 'GET', path: '/missing', when: { cmEnabled: false }, expect: { status: 200 } },
+      { name: 'Always', method: 'GET', path: '/whoami', expect: { status: 200 } },
+      { name: 'Needs a variable no environment defines', method: 'GET', path: '/missing', when: { noSuchVar: true }, expect: { status: 200 } },
+    ] }));
+  });
+  after(() => { fs.writeFileSync(cfgFile(), savedConfig); fs.rmSync(path.join(process.env.API_APIS_DIR, 'when-a.json'), { force: true }); });
+
+  test('appliesHere compares the text of the config variable; a variable that is not defined never matches', async () => {
+    const { appliesHere } = await import('../src/when.js');
+    assert.equal(appliesHere({}, {}), true, 'no when: applies everywhere');
+    assert.equal(appliesHere({ when: { cmEnabled: true } }, { cmEnabled: true }), true);
+    assert.equal(appliesHere({ when: { cmEnabled: true } }, { cmEnabled: 'true' }), true, 'true and "true" are the same');
+    assert.equal(appliesHere({ when: { cmEnabled: false } }, { cmEnabled: true }), false);
+    assert.equal(appliesHere({ when: { cmEnabled: false } }, { cmEnabled: false }), true, 'false is a value, not "missing"');
+    assert.equal(appliesHere({ when: { cmEnabled: true } }, {}), false, 'not defined: matches neither true nor false');
+    assert.equal(appliesHere({ when: { cmEnabled: false } }, {}), false);
+    assert.equal(appliesHere({ when: { a: 1, b: 'x' } }, { a: '1', b: 'x' }), true, 'all names must match');
+    assert.equal(appliesHere({ when: { a: 1, b: 'x' } }, { a: '1', b: 'y' }), false);
+  });
+
+  test('the tests that do not fit the environment are not part of the plan, the counts or the run (not shown as skipped)', async () => {
+    const { planRun } = await import('../src/runner.js');
+    const { getCatalog } = await import('../src/viewer-api.js');
+    setCm(true);
+    const plan = planRun({ apis: ['WhenA'], scenario: 'all' });
+    assert.equal(plan.plan.find((p) => p.name === 'WhenA').total, 2, 'the CM test and the one without when');
+    assert.equal(getCatalog().apis.find((a) => a.name === 'WhenA').tests, 2, 'the run dialog counts only what runs');
+    const result = await runSuite({ apis: ['WhenA'], scenario: 'all', live: false });
+    const own = result.apis.find((a) => a.name === 'WhenA').tests;
+    assert.deepEqual(own.map((t) => [t.name.slice(0, 24), t.status]), [['Only on a tenant with th', 'passed'], ['Always', 'passed']], 'the 404 test did not run: it would have failed');
+    assert.equal(result.summary.skipped, 0);
+
+    setCm(false);                                           // the other kind of tenant: the other test applies
+    assert.deepEqual(planRun({ apis: ['WhenA'], scenario: 'all' }).plan.find((p) => p.name === 'WhenA').total, 2);
+    const other = await runSuite({ apis: ['WhenA'], scenario: 'all', live: false });
+    assert.deepEqual(other.apis.find((a) => a.name === 'WhenA').tests.map((t) => [t.name.slice(0, 24), t.status]), [['Only on a tenant without', 'failed'], ['Always', 'passed']]);
+
+    setCm(undefined);                                       // an environment that does not define the variable: neither kind applies
+    assert.equal(planRun({ apis: ['WhenA'], scenario: 'all' }).plan.find((p) => p.name === 'WhenA').total, 1, 'only "Always"');
+  });
+
+  test('validate: when must be an object of simple values, and a variable missing in an environment is a warning', () => {
+    const def = (when) => ({ name: 'W', tags: [], tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 }, when }] });
+    assert.deepEqual(validateApi(def({ cmEnabled: true })), []);
+    for (const bad of ['yes', [], {}, { a: { b: 1 } }, { a: null }]) assert.match(validateApi(def(bad)).join('|'), /when must be an object/, JSON.stringify(bad));
+    const entries = [{ file: 'w.json', errors: [], def: def({ cmEnabled: true }) }];
+    const warn = (vars) => lintSuite(entries, { config: { environments: { sat: { vars } } } }).filter((i) => /when:/.test(i.message));
+    assert.deepEqual(warn({ cmEnabled: true }), []);
+    assert.match(warn({ cmid: '1' })[0].message, /\{\{config\.cmEnabled\}\} is missing in config environment\(s\): sat, so this test never runs there/);
+  });
+});
+
+describe('a poll with several final statuses (Success or Completed) and a second read that must give the same answer', () => {
+  const file = () => path.join(process.env.API_APIS_DIR, 'pollfinal.json');
+  before(() => {
+    fs.writeFileSync(file(), JSON.stringify({ name: 'PollFinal', order: 76, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
+      { name: 'Poll until the update is finished', method: 'GET', path: '/op-final', poll: { until: { '$.status': { in: ['Success', 'Completed'] } }, abortOn: { '$.status': 'Failed' }, intervalMs: 10, maxAttempts: 10 }, expect: { status: 200, body: { '$.status': { in: ['Success', 'Completed'] } } }, extract: { finalStatus: '$.status' } },
+      { name: 'Asked again: the same answer', method: 'GET', path: '/op-final', expect: { status: 200, body: { '$.status': '{{vars.finalStatus}}' } } },
+    ] }));
+  });
+  after(() => fs.rmSync(file(), { force: true }));
+  test('the poll stops at Completed (the exact word Success never comes) and the second read is compared with it', async () => {
+    state.finalPolls = 0;
+    const result = await runSuite({ apis: ['PollFinal'], scenario: 'all', live: false });
+    const tests = result.apis.find((a) => a.name === 'PollFinal').tests;
+    assert.deepEqual(tests.map((t) => t.status), ['passed', 'passed'], JSON.stringify(tests.map((t) => t.assertions?.filter((a) => !a.pass))));
+    assert.equal(tests[0].assertions.find((a) => a.polls).polls, 3, 'Running, Running, Completed');
+  });
+});
+
+describe('the poll limit of the suite: every 2000 ms, at most 1000 polls, then the test fails', () => {
+  const file = () => path.join(process.env.API_APIS_DIR, 'polllimit.json');
+  before(() => {
+    fs.writeFileSync(file(), JSON.stringify({ name: 'PollLimit', order: 77, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
+      // no maxAttempts: the default decides (intervalMs is shortened only so that the test itself is quick)
+      { name: 'Never finishes', method: 'GET', path: '/op-never', retries: 0, poll: { until: { '$.status': 'Done' }, intervalMs: 1 }, expect: { status: 200 } },
+      { name: 'Explicit limit wins', method: 'GET', path: '/op-never', retries: 0, poll: { until: { '$.status': 'Done' }, intervalMs: 1, maxAttempts: 7 }, expect: { status: 200 } },
+    ] }));
+  });
+  after(() => fs.rmSync(file(), { force: true }));
+  test('the default is 1000 polls and 2000 ms; the test FAILS when the condition is never met; an explicit maxAttempts still wins', async () => {
+    const { PollDefaults } = await import('../src/execute.js');
+    assert.deepEqual(PollDefaults, { intervalMs: 2000, maxAttempts: 1000 });
+    const result = await runSuite({ apis: ['PollLimit'], scenario: 'all', live: false });
+    const [never, explicit] = result.apis.find((a) => a.name === 'PollLimit').tests;
+    const poll = (t) => t.assertions.find((a) => a.polls);
+    assert.equal(never.status, 'failed', 'a poll that never reaches its condition FAILS');
+    assert.equal(poll(never).polls, 1000);
+    assert.match(poll(never).desc, /max 1000\)/);
+    assert.match(poll(never).message, /not reached after 1000 request\(s\)/);
+    assert.equal(explicit.status, 'failed');
+    assert.equal(poll(explicit).polls, 7);
+  });
+});
+
+// ============================================================ performance warnings ============================================================
+describe('performance warnings: a test that passes but is clearly slower than the last time it passed (a warning, never a failure)', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  let savedConfig;
+  const setPerf = (performance) => { const c = JSON.parse(savedConfig); c.settings = { ...c.settings, ...(performance ? { performance } : {}) }; fs.writeFileSync(cfgFile(), JSON.stringify(c)); };
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'perf.json'), JSON.stringify({ name: 'Perf', order: 77, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
+      { name: 'Slow call', method: 'GET', path: '/slow?ms={{env.PERF_MS}}', expect: { status: 200 } },
+      { name: 'Fast call that fails', method: 'GET', path: '/missing', expect: { status: 200 } },
+    ] }));
+  });
+  after(() => { fs.writeFileSync(cfgFile(), savedConfig); fs.rmSync(path.join(process.env.API_APIS_DIR, 'perf.json'), { force: true }); delete process.env.PERF_MS; });
+
+  test('slowerThanBefore needs the percentage AND the minimum difference; nothing to compare with, disabled or faster = no warning', async () => {
+    const { slowerThanBefore } = await import('../src/baseline.js');
+    const cfg = { enabled: true, slowerPercent: 50, minDeltaMs: 2000 };
+    assert.equal(slowerThanBefore({ ms: 1000, runId: 'r1' }, 2500, cfg), null, '+150% but only 1.5 s more: noise');
+    assert.equal(slowerThanBefore({ ms: 10000, runId: 'r1' }, 11900, cfg), null, '+1.9 s but only +19%');
+    assert.deepEqual(slowerThanBefore({ ms: 4000, runId: 'r1' }, 6500, cfg), { previousMs: 4000, ms: 6500, deltaMs: 2500, percent: 63, previousRunId: 'r1' });
+    assert.equal(slowerThanBefore(undefined, 99999, cfg), null, 'no earlier result');
+    assert.equal(slowerThanBefore({ ms: 4000 }, 9000, { ...cfg, enabled: false }), null, 'switched off');
+    assert.equal(slowerThanBefore({ ms: 9000 }, 4000, cfg), null, 'faster');
+  });
+
+  test('the same test, fast and then slow: the second run warns (status stays passed, the run stays green), the next run compares with that one', async () => {
+    setPerf({ slowerPercent: 50, minDeltaMs: 400 });
+    process.env.PERF_MS = '50';
+    const first = await runSuite({ apis: ['Perf'], scenario: 'all', live: false });
+    const t1 = (r) => r.apis.find((a) => a.name === 'Perf').tests;
+    assert.equal(t1(first)[0].perf, undefined, 'nothing to compare with the first time');
+    process.env.PERF_MS = '1500';
+    const second = await runSuite({ apis: ['Perf'], scenario: 'all', live: false });
+    const slow = t1(second)[0];
+    assert.equal(slow.status, 'passed');
+    assert.ok(slow.perf && slow.perf.ms >= 1400 && slow.perf.previousMs < 400 && slow.perf.percent > 100, JSON.stringify(slow.perf));
+    assert.equal(second.summary.slower, 1);
+    assert.equal(t1(second)[1].perf, undefined, 'a failing test is never a performance warning');
+    assert.equal(second.summary.failed, 1, 'only the real failure fails the run');
+    const third = await runSuite({ apis: ['Perf'], scenario: 'all', live: false });
+    assert.equal(t1(third)[0].perf, undefined, 'the baseline is now the 1.5 s of the second run');
+    assert.equal(third.summary.slower, 0);
+    const file = JSON.parse(fs.readFileSync(path.join(process.env.API_REPORTS_DIR, 'baseline.json'), 'utf8'));
+    assert.ok(file.test['Perf::Slow call'].ms >= 1400, 'the baseline of the environment is kept in reports/baseline.json');
+  });
+
+  test('a run without comparison (baseline: false) or with performance.enabled false gives no warning and does not touch the baseline', async () => {
+    process.env.PERF_MS = '50';
+    setPerf({ slowerPercent: 50, minDeltaMs: 400 });
+    await runSuite({ apis: ['Perf'], scenario: 'all', live: false });      // baseline: 50 ms
+    process.env.PERF_MS = '1500';
+    const off = await runSuite({ apis: ['Perf'], scenario: 'all', live: false, baseline: false });
+    assert.equal(off.apis.find((a) => a.name === 'Perf').tests[0].perf, undefined);
+    setPerf({ enabled: false });
+    const disabled = await runSuite({ apis: ['Perf'], scenario: 'all', live: false });
+    assert.equal(disabled.summary.slower, 0);
+    const file = JSON.parse(fs.readFileSync(path.join(process.env.API_REPORTS_DIR, 'baseline.json'), 'utf8'));
+    assert.ok(file.test['Perf::Slow call'].ms < 400, 'still the fast run: neither of the two runs above saved anything');
   });
 });
 

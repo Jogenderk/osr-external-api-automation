@@ -2,15 +2,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { runSuite, isGreen } from './runner.js';
+import { runSuite, isGreen, planRun } from './runner.js';
 import { writeReports } from './reporter.js';
 import { loadApis, loadConfig, loadEnvFile } from './store.js';
+import { configuredGroups, resolveGroup } from './groups.js';
+import { runGroupsInParallel } from './parallel.js';
 import { lintSuite } from './validate.js';
 import { listRuns, readRun, pruneRuns } from './runs.js';
 import { writeControl, COMMANDS } from './control.js';
 import { REPORTS_DIR } from './paths.js';
 import { collectIssues, issuesMarkdown } from './issues.js';
 import { exportRun } from './export.js';
+import { rebuildBaseline, BASELINE_FILE } from './baseline.js';
+import { writeJsonAtomic } from './live.js';
 
 const USAGE = `Usage: node src/cli.js <command> [options]
 
@@ -25,10 +29,14 @@ Commands:
   export     Export a finished run to share it: ONE html file = the viewer with all the data (opens anywhere), and/or a CSV for Excel
                                                                                            (--run <id|latest>, --format html|csv|all, --out <file|folder>; default folder exports/)
   prune      Delete old run folders, keeping the newest N                                  (--keep <n>)
+  baseline   Rebuild what 'slower than the previous run' compares with, from the saved runs  (--env <name>; every run keeps it up to date by itself)
 
 Run options:
   --api, -a <name>     Run only this API (repeatable; file name or API name). Its dependsOn APIs run first automatically
   --tag, -t <tag>      Run only APIs with this tag (repeatable)
+  --group, -g <g>      Run one API group (its tag or name from config.groups, e.g. template-entity-apis). Given SEVERAL times, every group is its own
+                       run and they execute at the same time (output lines are marked with the group name)
+  --parallel           Run every API group that has APIs as its own run, all at the same time (same as one --group per group)
   --test <text>        Run only tests whose name contains <text> (in the APIs you named)
   --scenario <s>       positive | negative | all (default all). A negative run also executes the positive steps that create the data the negative tests need (marked setup)
   --deps <mode>        full (default): the APIs a chosen API depends on run all their tests; setup: only their setup steps (what the viewer does)
@@ -57,6 +65,7 @@ const { values, positionals } = parseArgs({
     out: { type: 'string' }, 'no-report': { type: 'boolean' }, quiet: { type: 'boolean', short: 'q' },
     strict: { type: 'boolean' }, md: { type: 'boolean' }, run: { type: 'string' }, keep: { type: 'string' }, format: { type: 'string' },
     scenario: { type: 'string' }, deps: { type: 'string' }, name: { type: 'string' },
+    group: { type: 'string', short: 'g', multiple: true }, parallel: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -70,7 +79,7 @@ function printSummary(result) {
   const s = result.summary;
   console.log(`\n${color.bold}Env ${result.meta.env}${color.reset} | ${s.apis} APIs | ${s.total} tests | ` +
     `${color.green}${s.passed} passed${color.reset} | ${s.failed ? color.red : ''}${s.failed} failed${color.reset} | ${s.errors ? color.red : ''}${s.errors} errors${color.reset} | ` +
-    `${s.skipped} skipped | ${fmtDur(result.meta.durationMs)}`);
+    `${s.skipped} skipped | ${s.slower ? `${color.yellow}${s.slower} slower than before (warning)${color.reset} | ` : ''}${fmtDur(result.meta.durationMs)}`);
 }
 
 if (command === 'list') {
@@ -143,14 +152,46 @@ if (command === 'list') {
     console.error(`${color.red}${e.message}${color.reset}`);
     process.exit(2);
   }
+} else if (command === 'baseline') {
+  const env = values.env ?? loadConfig().defaultEnv;
+  const map = rebuildBaseline(env);
+  let all = {}; try { all = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8')); } catch { /* none yet */ }
+  writeJsonAtomic(BASELINE_FILE, { ...all, [env]: map });
+  console.log(`Baseline of "${env}" rebuilt from the saved runs: ${Object.keys(map).length} tests (${BASELINE_FILE}).`);
 } else if (command === 'prune') {
   const keep = Number(values.keep ?? loadConfig().settings?.reportsKeep ?? 40);
   const removed = pruneRuns(keep);
   console.log(`Kept the newest ${keep} run(s); deleted ${removed.length}.`);
+} else if (command === 'run' && (values.parallel || (values.group?.length ?? 0) > 1)) {
+  // every group is its own run (own process, own folder, own variables); they execute side by side and the exit code is the worst of them
+  try {
+    if (values.api?.length || values.tag?.length) throw new Error('--parallel / several --group run whole API groups: do not combine them with --api or --tag');
+    const config = loadConfig();
+    const explicit = Boolean(values.group?.length);
+    const wanted = explicit ? [...new Map(values.group.map((k) => resolveGroup(config, k)).map((g) => [g.tag, g])).values()] : configuredGroups(config);
+    const runnable = [];
+    for (const g of wanted) {
+      try { planRun({ group: g.tag, env: values.env, scenario: values.scenario, dependencies: values.deps }); runnable.push(g); } catch (e) {
+        if (!/^Nothing to run/.test(e.message) || explicit) throw e;     // --parallel quietly leaves out a group that has no APIs yet; asking for one by name is an error
+        console.log(`${color.dim}${g.name}: no APIs yet, not run${color.reset}`);
+      }
+    }
+    if (!runnable.length) throw new Error('No API group has APIs to run.');
+    console.log(`${color.bold}${runnable.length === 1 ? 'One group' : `${runnable.length} groups, each its own run, at the same time`}:${color.reset} ${runnable.map((g) => g.name).join(' | ')}`);
+    const flags = [['--env', values.env], ['--scenario', values.scenario], ['--deps', values.deps], ['--test', values.test]].flatMap(([f, v]) => (v ? [f, v] : []));
+    const passthrough = [...flags, ...(values.bail ? ['--bail'] : []), ...(values.quiet ? ['--quiet'] : []), ...(values['no-report'] ? ['--no-report'] : [])];
+    const results = await runGroupsInParallel(runnable, { passthrough, name: values.name });
+    console.log(`\n${color.bold}Groups${color.reset}`);
+    for (const r of results) console.log(`  ${r.code === 0 ? ICON.passed : ICON.failed} ${r.group.name}  ${color.dim}run ${r.id}${color.reset}${r.code === 0 ? '' : `  (exit code ${r.code})`}`);
+    process.exit(Math.max(...results.map((r) => r.code)));
+  } catch (e) {
+    console.error(`${color.red}${e.message}${color.reset}`);
+    process.exit(2);
+  }
 } else if (command === 'run') {
   try {
     const result = await runSuite({
-      env: values.env, apis: values.api, tags: values.tag, test: values.test, bail: values.bail,
+      env: values.env, apis: values.api, tags: values.tag, test: values.test, bail: values.bail, group: values.group?.[0],
       scenario: values.scenario, dependencies: values.deps, name: values.name,
       live: values['no-report'] ? false : (values.out ? { dir: path.resolve(values.out) } : undefined),
       onStart: (s) => console.log(`${color.bold}${s.name}${color.reset} ${color.dim}(${s.total} tests, run ${s.id})${color.reset}`),
@@ -163,6 +204,7 @@ if (command === 'list') {
         if (!values.quiet || ['failed', 'error'].includes(t.status)) {
           console.log(`  ${ICON[t.status]} ${t.name} ${color.dim}${t.durationMs}ms${t.response ? ` HTTP ${t.response.status}` : ''}${t.attempts > 1 ? ` (${t.attempts} attempts)` : ''}${t.setup ? ' (setup)' : ''}${t.tokenRefresh ? ' (token refreshed)' : ''}${t.networkRetries ? ` (network retry x${t.networkRetries})` : ''}${color.reset}`);
         }
+        if (t.perf) console.log(`      ${color.yellow}⚠ performance warning: ${fmtDur(t.perf.ms)} against ${fmtDur(t.perf.previousMs)} the last time (+${t.perf.percent}%) - a warning, the test passed${color.reset}`);
         if (t.status === 'failed') t.assertions.filter((a) => !a.pass).forEach((a) => console.log(`      ${color.red}${a.desc}: ${a.message}${color.reset}`));
         if (t.status === 'error') console.log(`      ${color.red}${t.error}${color.reset}`);
         if (t.issue && ['failed', 'error'].includes(t.status)) console.log(`      ${color.yellow}issue: ${t.issue}${color.reset}`);

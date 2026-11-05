@@ -1,5 +1,6 @@
 import { OPERATORS } from './assertions.js';
 import { tokenize } from './jsonpath.js';
+import { configuredGroups } from './groups.js';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 const AUTH_TYPES = ['none', 'bearer', 'basic', 'apikey', 'oauth2_client_credentials'];
@@ -11,7 +12,7 @@ const AUTH_REQUIRED = {
 };
 
 const API_KEYS = new Set(['name', 'description', 'tags', 'order', 'baseUrl', 'baseUrls', 'auth', 'headers', 'query', 'timeoutMs', 'retries', 'dependsOn', 'setVars', 'tests']);
-const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'followRedirects', 'issue']);
+const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'followRedirects', 'issue', 'when']);
 const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'bytes', 'schema']);
 const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts', 'readOnly']);
 
@@ -59,6 +60,7 @@ export function validateApi(api) {
     if (!isPlainObject(t.expect)) errors.push(`${where}: expect is required (at least expect.status)`);
     else if (t.expect.status === undefined) errors.push(`${where}: expect.status is required`);
     if (t.scenario !== undefined && !['positive', 'negative'].includes(t.scenario)) errors.push(`${where}: scenario must be "positive" or "negative"`);
+    if (t.when !== undefined && (!isPlainObject(t.when) || !Object.keys(t.when).length || Object.values(t.when).some((v) => !['string', 'number', 'boolean'].includes(typeof v)))) errors.push(`${where}: when must be an object {configVar: value} (text, number or true / false), e.g. { "cmEnabled": true }`);
     if (t.issue !== undefined && (typeof t.issue !== 'string' || !t.issue.trim())) errors.push(`${where}: issue must be a non-empty string describing the root cause of the failure`);
     if (t.setVars !== undefined && !isPlainObject(t.setVars)) errors.push(`${where}: setVars must be an object {varName: value}`);
     if (t.poll !== undefined) {
@@ -212,6 +214,11 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
       const where = `"${t.name}"`;
       for (const k of Object.keys(t)) if (!TEST_KEYS.has(k)) add('warning', where, `unknown key "${k}" (ignored by the engine)`);
       for (const k of Object.keys(t.expect ?? {})) if (!EXPECT_KEYS.has(k)) add('warning', where, `unknown expect key "${k}" (ignored by the engine)`);
+      // when: the config variable must exist in every environment, else the test never runs there (and nothing says why)
+      for (const name of Object.keys(isPlainObject(t.when) ? t.when : {})) {
+        const lacking = envNames.filter((n) => !(name in (config.environments[n].vars ?? {})));
+        if (lacking.length) add('warning', where, `when: {{config.${name}}} is missing in config environment(s): ${lacking.join(', ')}, so this test never runs there`);
+      }
       for (const k of Object.keys(t.poll ?? {})) if (!POLL_KEYS.has(k)) add('warning', where, `unknown poll key "${k}"`);
 
       defineAll(t.setVars, where);
@@ -244,6 +251,28 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
     const e = byName.get(config.tokenRefresh.api);
     if (!e) issues.push({ level: 'error', file: 'config/config.json', where: 'tokenRefresh', message: `API "${config.tokenRefresh.api}" does not exist` });
     else if (!e.def.tests.some((t) => t.name === config.tokenRefresh.test)) issues.push({ level: 'error', file: 'config/config.json', where: 'tokenRefresh', message: `test "${config.tokenRefresh.test}" does not exist in "${config.tokenRefresh.api}"` });
+  }
+
+  // config.environments.<env>.headers are sent with EVERY request: their placeholders must exist (a typo would fail every test of the run)
+  for (const [envName, envCfg] of Object.entries(config.environments ?? {})) {
+    for (const [header, value] of Object.entries(envCfg.headers ?? {})) {
+      const where = `environments.${envName}.headers.${header}`;
+      if (typeof value !== 'string') { issues.push({ level: 'error', file: 'config/config.json', where, message: 'a header value must be text' }); continue; }
+      for (const m of value.matchAll(/\{\{\s*(config|env)\.([^}\s|]+)\s*\}\}/g)) {
+        if (m[1] === 'config' && !(m[2] in (envCfg.vars ?? {}))) issues.push({ level: 'error', file: 'config/config.json', where, message: `{{config.${m[2]}}} is not defined in environments.${envName}.vars` });
+        if (m[1] === 'env' && !(m[2] in env)) issues.push({ level: 'warning', file: 'config/config.json', where, message: `{{env.${m[2]}}} is not set (add it to .env)` });
+      }
+    }
+  }
+
+  // config.groups: an API that carries no group tag is part of the full run but is left out of every "run a group" run. (The token pre-test runs in every run.)
+  const groups = configuredGroups(config);
+  if (groups.length) {
+    const tags = new Set(groups.map((g) => g.tag));
+    for (const e of valid) {
+      if (e.def.name === config.tokenRefresh?.api || (e.def.tags ?? []).some((t) => tags.has(t))) continue;
+      issues.push({ level: 'warning', file: e.file, where: 'tags', message: `carries no group tag (${groups.map((g) => g.tag).join(' | ')}): a run of a group would leave it out` });
+    }
   }
   return issues;
 }

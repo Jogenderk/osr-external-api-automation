@@ -1,0 +1,946 @@
+{
+  "name": "Statutory Reporting - Template Entities",
+  "description": "TEMPLATE ENTITY VERSION - NOT VERIFIED YET (written from the Postman collection \"OSR External API - OSR (TE)\" and the reporting-entity tests; the first run decides what is right). Starts every template-entity API: POST /statutory-reporting/v1/template-entities creates the entity, the financial period comes with it (GET /statutory-reporting/v1/template-entities/operations/{id} -> financialPeriodId), then the entity is read back, a second entity is created for the cross-entity checks and the first one is published. Provides the same variables as the reporting-entity setup (Reporting Entities + Financial Periods), so the other template-entity APIs use them unchanged: {{vars.entityId}}, {{vars.entityCode}}, {{vars.entityName}}, {{vars.financialPeriodId}}, {{vars.otherEntityId}} (another template entity), {{vars.financialPeriodOperationId}}, {{vars.startDate}}, {{vars.endDate}}, plus {{vars.templateName}} / {{vars.templateVersion}} (UK IFRS 32, the template of the reporting-entity suite), {{vars.templateId}} (the id of that published template ON SAT, 8f657460-...: ids differ between environments, the 30edaf10-... of the Postman collection does not exist on SAT; the first test checks the id against GET published-templates) and {{vars.publishOperationId}}. There is no create / open / close of a financial period for template entities in the collection. Root causes seen in the first run on SAT (2026-11-05) are documented with \"issue\" on their tests.",
+  "tags": [
+    "statutory-reporting",
+    "template-entity-apis",
+    "template-entity"
+  ],
+  "order": 200,
+  "dependsOn": [
+    "OSR Auth - Token Generation"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "headers": {
+    "X-Lonestar-Cmid": "{{config.cmid}}"
+  },
+  "setVars": {
+    "startDate": "2024-01-01",
+    "endDate": "2024-12-31",
+    "templateName": "UK IFRS",
+    "templateVersion": 32,
+    "templateId": "8f657460-26ad-4b21-b6a2-a8c2f6cea8be"
+  },
+  "tests": [
+    {
+      "name": "The template the entities are created from is published",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/published-templates",
+      "description": "The list of published templates of the environment (id, name, code, version). {{vars.templateId}} must be one of them: ids differ between environments (the id of the Postman collection, 30edaf10-..., does not exist on SAT: \"Unable to find the template with Template ID\"). Checked first, so a stale id is named here and not by a cryptic 400 further down.",
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[?(@.id=='{{vars.templateId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.templateId}}')].name": {
+            "equals": [
+              "{{vars.templateName}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.templateId}}')].version": {
+            "equals": [
+              "{{vars.templateVersion}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Create template entity",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "description": "Body {code, name, startDate, endDate, templateId} (the reporting entity takes {code, name}). The answer carries execution.operationId: the financial period is created together with the entity, its id comes from that operation (next tests).",
+      "setVars": {
+        "entityCode": "External-API-Template-{{$isoDate}}",
+        "entityName": "{{vars.entityCode}}"
+      },
+      "body": {
+        "code": "{{vars.entityCode}}",
+        "name": "{{vars.entityName}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.startDate": "{{vars.startDate}}T00:00:00",
+          "$.endDate": "{{vars.endDate}}T00:00:00",
+          "$.templateId": "{{vars.templateId}}",
+          "$.execution.financialPeriodResponseType": "NewFinancialPeriod",
+          "$.execution.status": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.execution.operationId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "entityId": "$.id",
+        "financialPeriodOperationId": "$.execution.operationId"
+      }
+    },
+    {
+      "name": "Create without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "auth": "none",
+      "body": {
+        "code": "External-API-Template-{{$randomString}}",
+        "name": "External-API-Template-{{$randomString}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Create without name is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "code": "External-API-Template-{{$randomString}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 400
+      },
+      "issue": "HTTP 500 (NullReference \"Object reference not set to an instance of an object.\") when a required field of the create request is missing or malformed: no name, no code, a startDate that is not a date (expected 400; the reporting-entity create answers 400 \"Ensure the Code and Name values are populated\")"
+    },
+    {
+      "name": "Create without code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "name": "External-API-Template-{{$randomString}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 400
+      },
+      "issue": "HTTP 500 (NullReference \"Object reference not set to an instance of an object.\") when a required field of the create request is missing or malformed: no name, no code, a startDate that is not a date (expected 400; the reporting-entity create answers 400 \"Ensure the Code and Name values are populated\")"
+    },
+    {
+      "name": "Create without templateId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "code": "External-API-Template-{{$randomString}}",
+        "name": "External-API-Template-{{$randomString}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}"
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "Create with unknown templateId is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "code": "External-API-Template-{{$randomString}}",
+        "name": "External-API-Template-{{$randomString}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{$uuid}}"
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "Create without startDate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "code": "External-API-Template-{{$randomString}}",
+        "name": "External-API-Template-{{$randomString}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "Create with malformed startDate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "code": "External-API-Template-{{$randomString}}",
+        "name": "External-API-Template-{{$randomString}}",
+        "startDate": "not-a-date",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 400
+      },
+      "issue": "HTTP 500 (NullReference \"Object reference not set to an instance of an object.\") when a required field of the create request is missing or malformed: no name, no code, a startDate that is not a date (expected 400; the reporting-entity create answers 400 \"Ensure the Code and Name values are populated\")"
+    },
+    {
+      "name": "Create with endDate before startDate is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "code": "External-API-Template-{{$randomString}}",
+        "name": "External-API-Template-{{$randomString}}",
+        "startDate": "{{vars.endDate}}",
+        "endDate": "{{vars.startDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "Create with duplicate code is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "body": {
+        "code": "{{vars.entityCode}}",
+        "name": "External-API-Template-{{$randomString}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "Get operation status right after create",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/operations/{{vars.financialPeriodOperationId}}",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.financialPeriodOperationId}}",
+          "$.status": {
+            "in": [
+              "Pending",
+              "Running",
+              "Success"
+            ]
+          },
+          "$.created": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.lastModified": {
+            "type": "string",
+            "notEmpty": true
+          }
+        }
+      }
+    },
+    {
+      "name": "Poll operation until Success",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/operations/{{vars.financialPeriodOperationId}}",
+      "poll": {
+        "until": {
+          "$.status": "Success"
+        },
+        "abortOn": {
+          "$.status": {
+            "in": [
+              "Failed",
+              "Error",
+              "Failure"
+            ]
+          }
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 1000
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.status": "Success",
+          "$.id": "{{vars.financialPeriodOperationId}}",
+          "$.reportingEntityId": "{{vars.entityId}}",
+          "$.financialPeriodId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "financialPeriodId",
+            "reportingEntityId",
+            "id",
+            "status"
+          ]
+        }
+      },
+      "extract": {
+        "financialPeriodId": "$.financialPeriodId"
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get operation status without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/operations/{{vars.financialPeriodOperationId}}",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by search returns the created entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.entityId}}",
+          "$[0].code": "{{vars.entityCode}}",
+          "$[0].name": "{{vars.entityName}}",
+          "$[0].isTemplateEntity": true
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "latestVersion",
+              "latestTemplateName",
+              "latestTemplateCode",
+              "latestFinancialPeriodStatus",
+              "latestFinancialPeriodEndDate",
+              "lastModified",
+              "isTemplateEntity",
+              "workflowId",
+              "platformEntitiesLinkId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "latestFinancialPeriodStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isTemplateEntity": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by search without X-Lonestar-Cmid header is rejected (401)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "when": {
+        "cmEnabled": true
+      },
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "ClientId is Missing"
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by search works without X-Lonestar-Cmid header",
+      "description": "Tenant WITHOUT the client manager: the header is not needed, the call works without it (this is what the first client of the suite, which sent no header, saw). A tenant WITH the client manager refuses the call with 401: see the test before. Runs only where config vars cmEnabled is false.",
+      "when": {
+        "cmEnabled": false
+      },
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.entityId}}",
+          "$[0].code": "{{vars.entityCode}}",
+          "$[0].name": "{{vars.entityName}}",
+          "$[0].isTemplateEntity": true
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by search with no match returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities",
+      "query": {
+        "search": "External-API-Tests-no-match-{{$randomString}}"
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get all without search returns a list of template entities",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities",
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[*].id": {
+            "minLength": 1
+          },
+          "$[*].code": {
+            "every": {
+              "type": "string",
+              "notEmpty": true
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "latestVersion",
+              "latestTemplateName",
+              "latestTemplateCode",
+              "latestFinancialPeriodStatus",
+              "latestFinancialPeriodEndDate",
+              "lastModified",
+              "isTemplateEntity",
+              "workflowId",
+              "platformEntitiesLinkId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "latestFinancialPeriodStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isTemplateEntity": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities",
+      "auth": "none",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by id returns the created entity",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}",
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.entityId}}",
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.isTemplateEntity": true
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "code",
+            "name",
+            "latestVersion",
+            "latestTemplateName",
+            "latestTemplateCode",
+            "latestFinancialPeriodStatus",
+            "latestFinancialPeriodEndDate",
+            "lastModified",
+            "isTemplateEntity",
+            "workflowId",
+            "platformEntitiesLinkId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "latestFinancialPeriodStatus": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isTemplateEntity": {
+              "type": "boolean"
+            },
+            "lastModified": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by id without X-Lonestar-Cmid header is rejected (401)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "when": {
+        "cmEnabled": true
+      },
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}",
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": {
+            "contains": "ClientId is Missing"
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by id works without X-Lonestar-Cmid header",
+      "description": "Tenant WITHOUT the client manager: the header is not needed, the call works without it (this is what the first client of the suite, which sent no header, saw). A tenant WITH the client manager refuses the call with 401: see the test before. Runs only where config vars cmEnabled is false.",
+      "when": {
+        "cmEnabled": false
+      },
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}",
+      "headers": {
+        "X-Lonestar-Cmid": null
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.id": "{{vars.entityId}}",
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.isTemplateEntity": true
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by unknown id is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$uuid}}",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get by malformed id returns 404",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$badGuid}}",
+      "expect": {
+        "status": 404
+      },
+      "retries": 1,
+      "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Get by id without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Get financial periods returns the created period",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.financialPeriodId}}",
+          "$[0].startDate": "{{vars.startDate}}T00:00:00",
+          "$[0].endDate": "{{vars.endDate}}T00:00:00",
+          "$[0].status": "Ready",
+          "$[0].reportingEntityId": "{{vars.entityId}}",
+          "$[0].isClosed": false,
+          "$[0].isLocked": false,
+          "$[0].lockedBy": null
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "startDate",
+              "endDate",
+              "status",
+              "reportingEntityId",
+              "isClosed",
+              "lastModified",
+              "reportingEntity",
+              "isLocked",
+              "lockedBy"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "startDate": {
+                "type": "string"
+              },
+              "endDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "reportingEntityId": {
+                "type": "string"
+              },
+              "isClosed": {
+                "type": "boolean"
+              },
+              "isLocked": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get financial periods without auth token is rejected",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods",
+      "auth": "none",
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Get financial periods for unknown entity is denied (API returns 401, not 404)",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{$uuid}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Create second template entity (the \"other\" entity of the cross-entity checks)",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "description": "Several APIs ask for the data of a financial period through ANOTHER entity (expected: rejected). A template entity gets its own period with the entity, so the second one is a complete entity too.",
+      "setVars": {
+        "otherEntityCode": "External-API-Template-Other-{{$isoDate}}"
+      },
+      "body": {
+        "code": "{{vars.otherEntityCode}}",
+        "name": "{{vars.otherEntityCode}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 15000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.code": "{{vars.otherEntityCode}}",
+          "$.templateId": "{{vars.templateId}}",
+          "$.execution.operationId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "otherEntityId": "$.id"
+      }
+    },
+    {
+      "name": "Get the second template entity by id",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.otherEntityId}}",
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.id": "{{vars.otherEntityId}}",
+          "$.code": "{{vars.otherEntityCode}}",
+          "$.isTemplateEntity": true
+        }
+      }
+    },
+    {
+      "name": "Publish template entity",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/publish",
+      "description": "Template entities only. Seen on SAT: HTTP 200 {operationId, status: \"Pending\"}; the operation (same operations endpoint) ends Success after about 25 s and names the published template ({templateId, id, status}).",
+      "body": {
+        "code": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.operationId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.status": {
+            "type": "string",
+            "notEmpty": true
+          }
+        }
+      },
+      "extract": {
+        "publishOperationId": "$.operationId"
+      }
+    },
+    {
+      "name": "Publish without auth token is rejected",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/publish",
+      "auth": "none",
+      "body": {
+        "code": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "Poll publish operation until Success",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/operations/{{vars.publishOperationId}}",
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.status": "Success",
+          "$.id": "{{vars.publishOperationId}}",
+          "$.templateId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "publishedTemplateId": "$.templateId"
+      },
+      "poll": {
+        "until": {
+          "$.status": "Success"
+        },
+        "abortOn": {
+          "$.status": {
+            "in": [
+              "Failed",
+              "Error",
+              "Failure"
+            ]
+          }
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 1000
+      }
+    },
+    {
+      "name": "The published template is in the list of published templates",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/published-templates",
+      "description": "Follows the publish: the operation names the published template ({{vars.publishedTemplateId}}), the list of published templates must now contain it (hypothesis: the id of the operation is the id of the list entry).",
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.publishedTemplateId}}')]": {
+            "length": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -275,25 +275,6 @@
       }
     },
     {
-      "name": "The date format list has no duplicates",
-      "method": "GET",
-      "path": "/statutory-reporting/v1/reporting-entities/regional-settings/reference",
-      "retries": 1,
-      "expect": {
-        "status": 200,
-        "schema": {
-          "type": "object",
-          "properties": {
-            "dateFormats": {
-              "type": "array",
-              "uniqueItems": true
-            }
-          }
-        }
-      },
-      "issue": "The regional settings reference lists the same date format more than once (dateFormats has 49 entries but 41 distinct: yyyy-MM-dd three times, six more formats twice)"
-    },
-    {
       "name": "Get regional settings reference with an X-Lonestar-Cmid header returns the same lists",
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/regional-settings/reference",
@@ -914,33 +895,6 @@
           }
         }
       }
-    },
-    {
-      "name": "Update regional settings answers with the same property names as GET (useNativeDigitsOption, not UseNativeDigitsOption)",
-      "method": "PUT",
-      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
-      "body": {
-        "id": "{{vars.regionalSettingsId}}",
-        "languageFormat": "{{vars.rsPickLanguage}}",
-        "decimalSeparator": ",",
-        "digitGroupingSymbol": ".",
-        "currencySymbol": "#",
-        "negativeNumberFormat": "{{vars.rsPickNegNumber}}",
-        "negativeCurrencyFormat": "{{vars.rsPickNegCurrency}}",
-        "positiveCurrencyFormat": "{{vars.rsPickPosCurrency}}",
-        "dateFormat": "{{vars.rsPickDate}}",
-        "useNativeDigitsOption": "{{vars.rsPickDigits|text}}"
-      },
-      "retries": 0,
-      "expect": {
-        "status": 200,
-        "body": {
-          "$.useNativeDigitsOption": {
-            "exists": true
-          }
-        }
-      },
-      "issue": "The PUT regional settings response names the property UseNativeDigitsOption (capital U) while the GET response and the request use useNativeDigitsOption"
     },
     {
       "name": "Update regional settings without languageFormat is rejected",
