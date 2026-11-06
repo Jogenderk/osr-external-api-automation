@@ -15,7 +15,8 @@ Prefer the MCP tools `run_suite` / `run_api` (they return a digest); the CLI is 
 ```
 npm test                                      # everything, default env (10-15 minutes)
 node src/cli.js run --api "Journals"          # one API; its dependsOn APIs run first automatically
-node src/cli.js run --tag smoke               # by tag
+node src/cli.js run --group smoke             # the Smoke Suite: one flow, one test per API (RE and TE), about 85 tests; also --tag smoke
+node src/cli.js run --tag accounts            # by tag (a tag selects APIs by name, so it also selects the smoke files that carry it)
 node src/cli.js run --api "Journals" --scenario negative --deps setup   # only the error cases (+ the setup steps they need); prerequisites run only their setup steps
 node src/cli.js control pause|resume|stop      # pause / stop the run that is executing (also from the viewer: Pause / Stop buttons)
 node src/cli.js run --test "Create"           # only tests whose name contains the text (in the APIs you named)

@@ -2984,7 +2984,7 @@ function cmpMode() {
 }
 /** The groups that can be ticked: they have APIs of their own and no run of them is executing. */
 const cmpGroupFree = (g) => g.apis > 0 && !groupBusy(g.tag);
-const cmpDefaultGroups = () => new Set((C.plan?.groups ?? []).filter(cmpGroupFree).map((g) => g.tag));
+const cmpDefaultGroups = () => new Set((C.plan?.groups ?? []).filter((g) => cmpGroupFree(g) && !g.standalone).map((g) => g.tag));   // an on-demand group (the Smoke Suite) is never ticked for you
 /** The run that stops this selection from starting (null = it can start). "By group" asks per ticked group; the other modes use the groups the preview says they touch. */
 function cmpBlocker() {
   if (C.mode === 'groups') return [...C.groupSel].map(groupBusy).find(Boolean) ?? null;
@@ -3049,9 +3049,9 @@ function cmpEnv() {
   const el = $('#cmpEnv');
   if (!C.plan) { setHtml(el, C.err ? '' : '<div class="sk" style="height:38px"></div>'); return; }
   const envs = C.plan.environments, e = cmpEnvObj();
-  const sel = envs.length > 1 ? `<label class="select"><select id="cmpEnvSel" aria-label="Environment">${envs.map((x) => `<option value="${esc(x.name)}"${x.name === C.env ? ' selected' : ''}>${esc(x.name)}${x.production ? ' (production)' : ''}</option>`).join('')}</select>${ic('down', 14)}</label>` : '';
+  const sel = envs.length > 1 ? `<label class="select"><select id="cmpEnvSel" aria-label="Environment">${envs.map((x) => `<option value="${esc(x.name)}"${x.name === C.env ? ' selected' : ''}>${esc(x.label || x.name)}${x.production ? ' (production)' : ''}</option>`).join('')}</select>${ic('down', 14)}</label>` : '';
   const prod = e?.production ? `<div class="prod-box"><div class="prod-t">${ic('shield', 15)}<b>Production environment.</b> Type <code>${esc(e.name)}</code> to confirm that you want to run here.</div><input id="cmpConfirm" class="plain" autocomplete="off" spellcheck="false" placeholder="${esc(e.name)}" aria-label="Type the environment name to confirm" value="${esc(C.confirm)}"></div>` : '';
-  const html = `<div class="env-row"><span class="envbadge${e?.production ? ' prod' : ''}">${ic('server', 14)}<b>${esc(e?.name ?? '')}</b><span class="mono">${esc(hostOf(e?.baseUrl ?? ''))}</span>${e?.production ? '<span class="chip bad">PRODUCTION</span>' : ''}</span>${sel}</div>
+  const html = `<div class="env-row"><span class="envbadge${e?.production ? ' prod' : ''}">${ic('server', 14)}<b>${esc(e?.label || e?.name || '')}</b><span class="mono">${esc(hostOf(e?.baseUrl ?? ''))}</span>${e?.production ? '<span class="chip bad">PRODUCTION</span>' : ''}</span>${sel}</div>
     <p class="env-warn">${ic('alert', 14)}A run creates, edits and deletes data in this environment.</p>${prod}`;
   if (el._html !== html) { const had = document.activeElement?.id; el.innerHTML = html; el._html = html; if (had === 'cmpEnvSel') $('#cmpEnvSel')?.focus(); }
 }
@@ -3098,7 +3098,7 @@ function cmpFoot() {
   const pv = cmpPrev(), why = cmpWhy(), act = cmpBlocker();
   const ok = pv && !pv._err ? pv : null;
   setHtml($('#cmpSum'), ok
-    ? `<b>${fmtNum(ok.total)} tests</b>${ok.setupTotal ? ` <span class="muted">(${plural(ok.setupTotal, 'setup step')})</span>` : ''}<span class="sep"></span><span>about ${esc(fmtEst(ok.estimateMs))}${ok.parallel ? ' in parallel' : ''}</span><span class="sep"></span><span class="muted">${esc(SCN_LABEL[C.scn])} · ${esc(C.env ?? '')}</span>`
+    ? `<b>${fmtNum(ok.total)} tests</b>${ok.setupTotal ? ` <span class="muted">(${plural(ok.setupTotal, 'setup step')})</span>` : ''}<span class="sep"></span><span>about ${esc(fmtEst(ok.estimateMs))}${ok.parallel ? ' in parallel' : ''}</span><span class="sep"></span><span class="muted">${esc(SCN_LABEL[C.scn])} · ${esc(cmpEnvObj()?.label || C.env || '')}</span>`
     : `<span class="muted">${C.busy ? 'Calculating…' : 'Nothing to run yet'}</span>`);
   // one block per run: "By group" with several groups previews each group's run on its own (every one of them starts with the token pre-test)
   const blocks = ok?.runs && ok.runs.length > 1 ? ok.runs.map((r) => ({ title: r.group?.name, plan: r.plan })) : [{ title: null, plan: ok?.plan ?? [] }];

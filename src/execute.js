@@ -146,8 +146,8 @@ function holds(rules, response) {
   });
 }
 
-/** The rule of the suite (the user): a poll asks every 2000 ms, at most 1000 times (about 33 minutes), then the test FAILS. */
-export const PollDefaults = { intervalMs: 2000, maxAttempts: 1000 };
+/** The rule of the suite (the user): a poll asks every 2000 ms, at most 50 times (about 100 seconds), then the test FAILS. */
+export const PollDefaults = { intervalMs: 2000, maxAttempts: 50 };
 
 /**
  * poll: repeat the same request until `until` holds (e.g. an async operation reaches "Success").
@@ -159,7 +159,7 @@ async function pollUntil(cfg, first, send, shouldStop, onPoll) {
   let polls = 1;
   onPoll?.(polls, maxAttempts);
   while (!holds(until, response) && !(abortOn && holds(abortOn, response)) && response.status < 400 && polls < maxAttempts) {
-    // "every intervalMs": the wait is what is left of the interval after the request itself (a 1.1 s answer + a 2 s wait made 1000 polls last 50 minutes, not 33)
+    // "every intervalMs": the wait is what is left of the interval after the request itself (a 1.1 s answer + a 2 s wait made 50 polls last 155 s, not 100)
     await sleep(Math.max(0, intervalMs - (Number(response.durationMs) || 0)));
     if (shouldStop?.()) throw new RunStopped();
     response = await send();

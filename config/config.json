@@ -14,11 +14,52 @@
   },
   "groups": [
     { "tag": "reporting-entity-apis", "name": "Reporting Entity APIs" },
-    { "tag": "template-entity-apis", "name": "Template Entity APIs" }
+    { "tag": "template-entity-apis", "name": "Template Entity APIs" },
+    { "tag": "smoke", "name": "Smoke Suite", "standalone": true }
   ],
   "environments": {
     "sat": {
+      "label": "SAT (VMN)",
       "baseUrl": "https://api-cloud-sat.onesourcetax.com",
+      "vars": {
+        "cmid": "1",
+        "cmEnabled": true
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    "apac": {
+      "label": "APAC (Q10)",
+      "baseUrl": "https://api-apac.onesourcetax.com",
+      "production": true,
+      "envPrefix": "APAC_",
+      "vars": {
+        "cmid": "1",
+        "cmEnabled": true
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    "emea": {
+      "label": "EMEA (FSX)",
+      "baseUrl": "https://api-emea.onesourcetax.com",
+      "production": true,
+      "envPrefix": "EMEA_",
+      "vars": {
+        "cmid": "1",
+        "cmEnabled": true
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    "amer": {
+      "label": "AMER (7TP)",
+      "baseUrl": "https://api.onesourcetax.com",
+      "production": true,
+      "envPrefix": "AMER_",
       "vars": {
         "cmid": "1",
         "cmEnabled": true

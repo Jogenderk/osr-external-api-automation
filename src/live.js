@@ -50,7 +50,7 @@ export class LiveRun {
     this.writeLive();
   }
 
-  /** A polling test asked again: the viewer shows "poll 412 / 1000" so a long poll does not look like a hung run. Written at most every pollWriteMs (and by the heartbeat), not on every poll. */
+  /** A polling test asked again: the viewer shows "poll 12 / 50" so a long poll does not look like a hung run. Written at most every pollWriteMs (and by the heartbeat), not on every poll. */
   static pollWriteMs = 3000;
   testPoll(polls, max) {
     if (!this.current) return;

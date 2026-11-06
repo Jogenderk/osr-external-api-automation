@@ -4,8 +4,7 @@
   "tags": [
     "auth",
     "reporting-entity-apis",
-    "template-entity-apis",
-    "smoke"
+    "template-entity-apis"
   ],
   "order": 1,
   "headers": {

@@ -1398,7 +1398,135 @@ describe('a poll with several final statuses (Success or Completed) and a second
   });
 });
 
-describe('the poll limit of the suite: every 2000 ms, at most 1000 polls, then the test fails', () => {
+describe('environments: the one chosen in the run dialog decides the base URL, the login client and the production confirmation', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  let savedConfig;
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    const cfg = JSON.parse(savedConfig);
+    cfg.environments.alt = { label: 'Alt (A1)', baseUrl, envPrefix: 'ALT_' };                  // its own login client: ALT_STUB_SECRET
+    cfg.environments.locked = { label: 'Locked (L1)', baseUrl, production: true };             // production by flag, not by name
+    fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
+  });
+  after(() => { fs.writeFileSync(cfgFile(), savedConfig); delete process.env.ALT_STUB_SECRET; });
+  const withSecrets = async (vars, fn) => {
+    const saved = { STUB_SECRET: process.env.STUB_SECRET, ALT_STUB_SECRET: process.env.ALT_STUB_SECRET };
+    for (const [k, v] of Object.entries(vars)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    try { return await fn(); } finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+  };
+  const login = (result) => result.apis.find((a) => a.name === 'Auth').tests.find((t) => t.name === 'Get token');
+
+  test('helpers: the production flag wins over the name, a prefix selects (and never falls back), the label falls back to the key', async () => {
+    const { isProduction, envFor, labelOf } = await import('../src/environments.js');
+    const config = { environments: { prod1: { production: false }, plain: { production: true }, sat: {} } };
+    assert.equal(isProduction('prod1', config), false, 'the flag says no although the name says prod');
+    assert.equal(isProduction('plain', config), true);
+    assert.equal(isProduction('sat', config), false);
+    assert.equal(isProduction('production', {}), true, 'without a flag the name decides, as before');
+    const source = { OSR_CLIENT_ID: 'sat-id', APAC_OSR_CLIENT_ID: 'apac-id', APAC_OSR_SCOPE: 's' };
+    assert.equal(envFor({}, source), source, 'no prefix: the variables as they are');
+    assert.deepEqual(envFor({ envPrefix: 'APAC_' }, source), { OSR_CLIENT_ID: 'apac-id', OSR_SCOPE: 's' });
+    assert.deepEqual(envFor({ envPrefix: 'EMEA_' }, source), {}, 'a prefix with nothing behind it finds nothing: the SAT client is NOT used instead');
+    assert.equal(labelOf('apac', { label: 'APAC (Q10)' }), 'APAC (Q10)');
+    assert.equal(labelOf('apac', {}), 'apac');
+  });
+
+  test('{{env.X}} reads the prefixed variable of the chosen environment, and only that one', async () => {
+    const own = await withSecrets({ STUB_SECRET: 'wrong', ALT_STUB_SECRET: 'good' }, () => runSuite({ env: 'alt', apis: ['Auth'], scenario: 'all', live: false }));
+    assert.equal(own.meta.env, 'alt');
+    assert.equal(login(own).status, 'passed', 'the stub only accepts ALT_STUB_SECRET here: the prefixed client was used for the login');
+    // without ALT_STUB_SECRET the login cannot even be built: the unprefixed (SAT) secret is never used for another environment (the pre-test failure stops the run)
+    await assert.rejects(
+      () => withSecrets({ STUB_SECRET: 'good', ALT_STUB_SECRET: undefined }, () => runSuite({ env: 'alt', apis: ['Auth'], scenario: 'all', live: false })),
+      (e) => /Pre-test failed/.test(e.message) && /Unresolved variable/.test(e.message) && /STUB_SECRET/.test(e.message),
+    );
+    const plain = await withSecrets({ STUB_SECRET: 'good', ALT_STUB_SECRET: 'wrong' }, () => runSuite({ env: 'test', apis: ['Auth'], scenario: 'all', live: false }));
+    assert.equal(login(plain).status, 'passed', 'an environment without a prefix keeps reading STUB_SECRET');
+  });
+
+  test('a production environment needs its name as confirmation, in the engine and in the viewer (nothing is sent before)', async () => {
+    const hits = state.issued;
+    await assert.rejects(() => runSuite({ env: 'locked', apis: ['Auth'], live: false }), (e) => /production environment/.test(e.message) && /--confirm-env locked/.test(e.message));
+    await assert.rejects(() => runSuite({ env: 'locked', confirmEnv: 'alt', apis: ['Auth'], live: false }), /production environment/);
+    assert.equal(state.issued, hits, 'the refused runs sent no login request');
+    const ok = await runSuite({ env: 'locked', confirmEnv: 'locked', apis: ['Auth'], scenario: 'all', live: false });
+    assert.equal(login(ok).status, 'passed');
+    const { startRun, getCatalog, previewPlan } = await import('../src/viewer-api.js');
+    await assert.rejects(() => startRun({ env: 'locked', apis: ['Auth'] }), (e) => e.status === 400 && /confirmEnv/.test(e.message));
+    await assert.rejects(() => startRun({ env: 'locked', confirmEnv: 'wrong', apis: ['Auth'] }), (e) => e.status === 400);
+    const envs = Object.fromEntries(getCatalog().environments.map((x) => [x.name, x]));
+    assert.deepEqual([envs.test.production, envs.alt.production, envs.locked.production], [false, false, true]);
+    assert.deepEqual([envs.alt.label, envs.locked.label, envs.test.label], ['Alt (A1)', 'Locked (L1)', 'test']);
+    const p = previewPlan({ apis: ['Auth'], env: 'locked' });
+    assert.deepEqual([p.env, p.envLabel, p.production, p.baseUrl], ['locked', 'Locked (L1)', true, baseUrl]);
+  });
+
+  test('validate warns for every variable an environment with its own login lacks (and says its full name)', () => {
+    const entries = [{ file: 'x.json', errors: [], def: { name: 'X', tags: [], tests: [{ name: 't', method: 'POST', path: '/x', form: { client_secret: '{{env.OSR_CLIENT_SECRET}}' }, expect: { status: 200 } }] } }];
+    const lint = (env) => lintSuite(entries, { config: { defaultEnv: 'sat', environments: { sat: {}, apac: { envPrefix: 'APAC_' } } }, env }).filter((i) => i.file === 'config/config.json');
+    const missing = lint({ OSR_CLIENT_SECRET: 'x' });
+    assert.equal(missing.length, 1);
+    assert.equal(missing[0].level, 'warning');
+    assert.match(missing[0].message, /APAC_OSR_CLIENT_SECRET/);
+    assert.deepEqual(lint({ OSR_CLIENT_SECRET: 'x', APAC_OSR_CLIENT_SECRET: 'y' }), []);
+  });
+});
+
+describe('an on-demand group (the Smoke Suite): left out of the full run, run when it is asked for', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  const apiFile = () => path.join(process.env.API_APIS_DIR, 'ondemand.json');
+  let savedConfig;
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    const cfg = JSON.parse(savedConfig);
+    cfg.groups = [{ tag: 'regression', name: 'Regression' }, { tag: 'smoke', name: 'Smoke Suite', standalone: true }];
+    fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'regr.json'), JSON.stringify({ name: 'Regr', order: 5, dependsOn: ['Auth'], tags: ['regression'], auth: 'none', tests: [{ name: 'A', method: 'GET', path: '/missing', expect: { status: 404 } }] }));
+    fs.writeFileSync(apiFile(), JSON.stringify({ name: 'OnDemand', order: 6, dependsOn: ['Auth'], tags: ['smoke'], auth: 'none', tests: [{ name: 'S', method: 'GET', path: '/missing', expect: { status: 404 } }] }));
+  });
+  after(() => { fs.writeFileSync(cfgFile(), savedConfig); fs.rmSync(apiFile(), { force: true }); fs.rmSync(path.join(process.env.API_APIS_DIR, 'regr.json'), { force: true }); });
+  const names = (o) => planRun(o).plan.map((a) => a.name);
+  let planRun;
+  before(async () => { ({ planRun } = await import('../src/runner.js')); });
+
+  test('the full run and a group run leave it out; naming the group, the tag or the API runs it', () => {
+    assert.ok(names({}).includes('Regr') && !names({}).includes('OnDemand'), 'full run: the regression API is in, the on-demand one is not');
+    assert.ok(!names({ group: 'regression' }).includes('OnDemand'));
+    for (const o of [{ group: 'smoke' }, { tags: ['smoke'] }, { apis: ['OnDemand'] }]) {
+      const n = names(o);
+      assert.ok(n.includes('OnDemand'), `${JSON.stringify(o)} runs it`);
+      assert.ok(n.includes('Auth') && !n.includes('Regr'), 'the token pre-test comes along, the regression API does not');
+    }
+    assert.deepEqual(planRun({ group: 'smoke' }).groups, ['smoke']);
+  });
+
+  test('a smoke run is positive only: the login runs its one token test, not the wrong-secret case (unless --deps full is asked for)', () => {
+    const authTests = (o) => planRun(o).plan.find((a) => a.name === 'Auth').total;
+    assert.equal(authTests({ group: 'smoke' }), 1, 'the on-demand group: only the setup step of the login');
+    assert.equal(authTests({ apis: ['OnDemand'] }), 1);
+    assert.equal(planRun({ group: 'smoke' }).dependencies, 'setup');
+    assert.equal(authTests({ group: 'smoke', dependencies: 'full' }), 2, 'an explicit --deps full still runs the whole login API');
+    assert.equal(authTests({ group: 'regression' }), 2, 'a regression run is unchanged: the prerequisite runs all its tests');
+    assert.equal(planRun({ group: 'regression' }).dependencies, 'full');
+  });
+
+  test('the group is marked standalone for the viewer and for --parallel, and an ordinary group is not', async () => {
+    const { configuredGroups, standaloneTags } = await import('../src/groups.js');
+    const cfg = JSON.parse(fs.readFileSync(cfgFile(), 'utf8'));
+    assert.deepEqual(configuredGroups(cfg).map((g) => [g.tag, g.standalone === true]), [['regression', false], ['smoke', true]]);
+    assert.deepEqual(standaloneTags(cfg), ['smoke']);
+    const { getCatalog } = await import('../src/viewer-api.js');
+    assert.deepEqual(getCatalog().groups.map((g) => [g.tag, Boolean(g.standalone)]), [['regression', false], ['smoke', true]]);
+  });
+
+  test('validate accepts the group and an API carrying only its tag', () => {
+    const cfg = JSON.parse(fs.readFileSync(cfgFile(), 'utf8'));
+    const entries = [{ file: 'x.json', errors: [], def: { name: 'X', tags: ['smoke'], tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 } }] } }];
+    assert.deepEqual(lintSuite(entries, { config: cfg, env: {} }).filter((i) => /group/i.test(i.message)), []);
+  });
+});
+
+describe('the poll limit of the suite: every 2000 ms, at most 50 polls, then the test fails', () => {
   const file = () => path.join(process.env.API_APIS_DIR, 'polllimit.json');
   before(() => {
     fs.writeFileSync(file(), JSON.stringify({ name: 'PollLimit', order: 77, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
@@ -1408,16 +1536,16 @@ describe('the poll limit of the suite: every 2000 ms, at most 1000 polls, then t
     ] }));
   });
   after(() => fs.rmSync(file(), { force: true }));
-  test('the default is 1000 polls and 2000 ms; the test FAILS when the condition is never met; an explicit maxAttempts still wins', async () => {
+  test('the default is 50 polls and 2000 ms; the test FAILS when the condition is never met; an explicit maxAttempts still wins', async () => {
     const { PollDefaults } = await import('../src/execute.js');
-    assert.deepEqual(PollDefaults, { intervalMs: 2000, maxAttempts: 1000 });
+    assert.deepEqual(PollDefaults, { intervalMs: 2000, maxAttempts: 50 });
     const result = await runSuite({ apis: ['PollLimit'], scenario: 'all', live: false });
     const [never, explicit] = result.apis.find((a) => a.name === 'PollLimit').tests;
     const poll = (t) => t.assertions.find((a) => a.polls);
     assert.equal(never.status, 'failed', 'a poll that never reaches its condition FAILS');
-    assert.equal(poll(never).polls, 1000);
-    assert.match(poll(never).desc, /max 1000\)/);
-    assert.match(poll(never).message, /not reached after 1000 request\(s\)/);
+    assert.equal(poll(never).polls, 50);
+    assert.match(poll(never).desc, /max 50\)/);
+    assert.match(poll(never).message, /not reached after 50 request\(s\)/);
     assert.equal(explicit.status, 'failed');
     assert.equal(poll(explicit).polls, 7);
   });

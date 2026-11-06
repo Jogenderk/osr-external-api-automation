@@ -14,10 +14,10 @@ import { writeJsonAtomic } from './live.js';
 import { SCENARIOS, cleanRunName, readRunInfo } from './names.js';
 import { configuredGroups, resolveGroup, groupsConflict } from './groups.js';
 import { applicableTests } from './when.js';
+import { isProduction, labelOf } from './environments.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const httpError = (status, message, extra = {}) => Object.assign(new Error(message), { status, extra });
-const isProduction = (envName) => /prod/i.test(envName);
 const ACTIVE = ['running', 'paused'];
 
 /**
@@ -56,7 +56,7 @@ export function getCatalog() {
   });
   return {
     defaultEnv: config.defaultEnv,
-    environments: Object.entries(config.environments).map(([name, v]) => ({ name, baseUrl: v.baseUrl, isDefault: name === config.defaultEnv, production: isProduction(name) })),
+    environments: Object.entries(config.environments).map(([name, v]) => ({ name, label: labelOf(name, v), baseUrl: v.baseUrl, isDefault: name === config.defaultEnv, production: isProduction(name, config) })),
     preTest: config.tokenRefresh ?? null, scenarios: SCENARIOS, groups, apis, active: activeRun(), activeRuns: activeRuns(),
   };
 }
@@ -95,7 +95,8 @@ const cleanGroup = (v) => {
 
 function previewOne({ asked, scenario, env, group }) {
   let p;
-  try { p = planRun({ apis: asked, scenario, env, group, dependencies: asked.length ? 'setup' : 'full' }); } catch (e) { throw httpError(400, e.message); }
+  // dependencies undefined = the engine decides: 'full', or 'setup' for the on-demand Smoke Suite
+  try { p = planRun({ apis: asked, scenario, env, group, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
   const known = knownResults();
   let estimateMs = 0;
   for (const entry of p.selected) {
@@ -103,8 +104,8 @@ function previewOne({ asked, scenario, env, group }) {
     for (const { test } of p.testsFor(entry)) estimateMs += known.get(`${entry.def.name}::${test.name}`)?.durationMs ?? 1500;
   }
   return {
-    name: defaultRunName(p, { apis: asked }), fullRun: !asked.length && !p.group, group: p.group ?? null, groups: p.groups, scenario: p.scenario, env: p.envName, baseUrl: p.envCfg.baseUrl,
-    production: isProduction(p.envName), plan: p.plan, total: p.total, setupTotal: p.setupTotal, estimateMs: Math.round(estimateMs),
+    name: defaultRunName(p, { apis: asked }), fullRun: !asked.length && !p.group, group: p.group ?? null, groups: p.groups, scenario: p.scenario, env: p.envName, envLabel: labelOf(p.envName, p.envCfg), baseUrl: p.envCfg.baseUrl,
+    production: isProduction(p.envName, loadConfig()), plan: p.plan, total: p.total, setupTotal: p.setupTotal, estimateMs: Math.round(estimateMs),
   };
 }
 
@@ -138,13 +139,13 @@ function prepareRun(body = {}) {
   const scenario = body.scenario ?? 'all';
   const config = loadConfig();
   const envName = body.env ?? config.defaultEnv;
-  if (isProduction(envName) && body.confirmEnv !== envName) throw httpError(400, `"${envName}" looks like a production environment: confirm it by sending confirmEnv: "${envName}"`);
+  if (isProduction(envName, config) && body.confirmEnv !== envName) throw httpError(400, `"${envName}" looks like a production environment: confirm it by sending confirmEnv: "${envName}"`);
   const group = cleanGroup(body.group);
   if (group && asked.length) throw httpError(400, 'Choose APIs or a group, not both');
 
   const full = !asked.length;
   let p;
-  try { p = planRun({ apis: asked, scenario, env: envName, group, dependencies: full ? 'full' : 'setup' }); } catch (e) { throw httpError(400, e.message); }
+  try { p = planRun({ apis: asked, scenario, env: envName, group, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
   if (!p.total) throw httpError(400, 'Nothing to run: this selection contains no tests');
   let name = null;
   if (body.name !== undefined && body.name !== null && String(body.name).trim() !== '') {
@@ -167,7 +168,8 @@ async function launchRun({ asked, scenario, envName, full, p, name }) {
   const id = allocateRunId();
   const dir = path.join(REPORTS_DIR, id);
   const logFd = fs.openSync(path.join(dir, 'run.log'), 'a');
-  const args = [path.join(ROOT, 'src', 'cli.js'), 'run', '--out', dir, '--quiet', '--scenario', scenario, '--deps', full ? 'full' : 'setup', '--env', envName];
+  const args = [path.join(ROOT, 'src', 'cli.js'), 'run', '--out', dir, '--quiet', '--scenario', scenario, '--deps', p.dependencies, '--env', envName];   // what the plan resolved: the same as the engine would choose
+  if (isProduction(envName, loadConfig())) args.push('--confirm-env', envName);   // prepareRun has already checked that the name was typed in the viewer
   if (name) args.push('--name', name);
   if (p.group) args.push('--group', p.group.tag);
   for (const a of asked) args.push('--api', a);

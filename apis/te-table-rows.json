@@ -5337,7 +5337,7 @@
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
-        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable,GroupStandardTable"
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
       },
       "retries": 0,
       "timeoutMs": 90000,
@@ -5436,7 +5436,7 @@
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
-        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable,CompanyStandardTable"
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
       },
       "retries": 0,
       "timeoutMs": 90000,

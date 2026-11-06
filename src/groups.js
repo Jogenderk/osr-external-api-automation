@@ -8,8 +8,14 @@ export function configuredGroups(config) {
   if (!Array.isArray(groups)) return [];
   const seen = new Set();
   return groups.filter((g) => g && typeof g.tag === 'string' && g.tag.trim() && typeof g.name === 'string' && g.name.trim() && !seen.has(g.tag) && seen.add(g.tag))
-    .map((g) => ({ tag: g.tag.trim(), name: g.name.trim() }));
+    .map((g) => ({ tag: g.tag.trim(), name: g.name.trim(), ...(g.standalone === true ? { standalone: true } : {}) }));
 }
+
+/**
+ * "standalone": true on a group (the Smoke Suite) means it runs on demand only: the APIs that carry its tag are left out of a full run, `--parallel` does not start it
+ * and the viewer does not tick it by default. Asking for it by name (`--group smoke`, `--tag smoke`, `--api <name>`, the viewer's group / API choice) runs it.
+ */
+export const standaloneTags = (config) => configuredGroups(config).filter((g) => g.standalone).map((g) => g.tag);
 
 /** One group, asked for by its tag or its name (case does not matter). Throws a message that lists the groups that exist. */
 export function resolveGroup(config, key) {

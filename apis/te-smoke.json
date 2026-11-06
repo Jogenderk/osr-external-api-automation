@@ -1,0 +1,3111 @@
+{
+  "name": "Smoke - Template Entity APIs",
+  "description": "Smoke suite for the Template Entity APIs: ONE flow, ONE test for every API operation, in the order the data allows (entity, period, accounts, journals, data collection, reports, template update). Same requests and checks as the regression tests (each test names its source), without the extra scenarios. Runs only on demand: viewer > New run > By group > Smoke Suite, or node src/cli.js run --group smoke (it is left out of the full run and of the group runs).",
+  "tags": [
+    "statutory-reporting",
+    "smoke"
+  ],
+  "order": 910,
+  "dependsOn": [
+    "OSR Auth - Token Generation"
+  ],
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "templateId": "8f657460-26ad-4b21-b6a2-a8c2f6cea8be",
+    "templateName": "UK IFRS",
+    "templateVersion": 32,
+    "startDate": "2024-01-01",
+    "endDate": "2024-12-31",
+    "defaultAccountCodes": [
+      "Rounding differences",
+      "suspense"
+    ],
+    "bulkAccounts": [
+      {
+        "code": "api-tests-acc0@@!@#$%^&*(  1",
+        "name": "api-tests-acc0@@!@#$%^&*()_+/*-~"
+      },
+      {
+        "code": "api-tests-acc1",
+        "name": "api-tests-acc1"
+      },
+      {
+        "code": "api-tests-acc2",
+        "name": "api-tests-acc2"
+      },
+      {
+        "code": "api-tests-acc3",
+        "name": "api-tests-acc3"
+      },
+      {
+        "code": "api-tests-acc4",
+        "name": "api-tests-acc4"
+      },
+      {
+        "code": "api-tests-acc5",
+        "name": "api-tests-acc5"
+      }
+    ],
+    "bulkAccountCodes": [
+      "api-tests-acc0@@!@#$%^&*(  1",
+      "api-tests-acc1",
+      "api-tests-acc2",
+      "api-tests-acc3",
+      "api-tests-acc4",
+      "api-tests-acc5"
+    ],
+    "bulkAccountNames": [
+      "api-tests-acc0@@!@#$%^&*()_+/*-~",
+      "api-tests-acc1",
+      "api-tests-acc2",
+      "api-tests-acc3",
+      "api-tests-acc4",
+      "api-tests-acc5"
+    ],
+    "accountCode": "api-tests-acc1",
+    "specialAccountCode": "api-tests-acc0@@!@#$%^&*(  1",
+    "expectedAccountCodes": [
+      "Rounding differences",
+      "suspense",
+      "api-tests-acc0@@!@#$%^&*(  1",
+      "api-tests-acc1",
+      "api-tests-acc2",
+      "api-tests-acc3",
+      "api-tests-acc4",
+      "api-tests-acc5"
+    ],
+    "editedName1": "api-tests-acc1 Edited",
+    "level1CategoryNames": [
+      "Balance",
+      "Changes in equity",
+      "Expenses by function",
+      "Expenses by nature",
+      "Analysis",
+      "iXBRL detailed P&L account format 1",
+      "iXBRL detailed P&L account format 2",
+      "Tax"
+    ],
+    "level1CategoryCodes": [
+      "Balance",
+      "SOCIE",
+      "Function",
+      "Nature",
+      "Analysis",
+      "iXBRL detailed P&L account format 1",
+      "iXBRL detailed P&L account format 2",
+      "Tax"
+    ],
+    "journalEntries": [
+      {
+        "amount": 6000,
+        "code": "api-tests-acc1",
+        "description": "api-tests-acc1"
+      },
+      {
+        "amount": -2500,
+        "code": "api-tests-acc2",
+        "description": "api-tests-acc2"
+      },
+      {
+        "amount": -3500,
+        "code": "api-tests-acc0@@!@#$%^&*(  1",
+        "description": "api-tests-acc0@@!@#$%^&*()_+/*-~"
+      }
+    ],
+    "journalReferenceId": "j-{{$randomString}}",
+    "journalShortDescription": "Journal {{$randomString}}",
+    "journalEndingDate": "2024-10-23T00:00:00",
+    "bulkEntries": [
+      {
+        "amount": 5000,
+        "code": "api-tests-acc1",
+        "description": "api-tests-acc1"
+      },
+      {
+        "amount": -5000,
+        "code": "api-tests-acc2",
+        "description": "api-tests-acc2"
+      }
+    ],
+    "bulkPlain": "bulkPlain-{{$randomString}}",
+    "bulkPlainShort": "bulkPlain journal {{$randomString}}",
+    "judUpdatedShort1": "Updated short description {{$randomString}}",
+    "dcNewTitle": "Test A-{{$randomString}}",
+    "dcNewCompany": "Test B-{{$randomString}}",
+    "dcNewGroup": "Test C-{{$randomString}}",
+    "defTag": "{{$randomString}}",
+    "structTag": "{{$randomString}}",
+    "reportName": "Blank Report",
+    "templateUpdateVersion": 35
+  },
+  "tests": [
+    {
+      "name": "Template Entities: list the published templates",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"The template the entities are created from is published\" (apis/template-entities.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/published-templates",
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[?(@.id=='{{vars.templateId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.templateId}}')].name": {
+            "equals": [
+              "{{vars.templateName}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.templateId}}')].version": {
+            "equals": [
+              "{{vars.templateVersion}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Template Entities: create the template entity",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Create template entity\" (apis/template-entities.json, test 2), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities",
+      "setVars": {
+        "entityCode": "External-API-Template-{{$isoDate}}",
+        "entityName": "{{vars.entityCode}}"
+      },
+      "body": {
+        "code": "{{vars.entityCode}}",
+        "name": "{{vars.entityName}}",
+        "startDate": "{{vars.startDate}}",
+        "endDate": "{{vars.endDate}}",
+        "templateId": "{{vars.templateId}}"
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.startDate": "{{vars.startDate}}T00:00:00",
+          "$.endDate": "{{vars.endDate}}T00:00:00",
+          "$.templateId": "{{vars.templateId}}",
+          "$.execution.financialPeriodResponseType": "NewFinancialPeriod",
+          "$.execution.status": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.execution.operationId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "entityId": "$.id",
+        "financialPeriodOperationId": "$.execution.operationId"
+      }
+    },
+    {
+      "name": "Template Entities: search the entity by code",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get by search returns the created entity\" (apis/template-entities.json, test 15), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities",
+      "query": {
+        "search": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.entityId}}",
+          "$[0].code": "{{vars.entityCode}}",
+          "$[0].name": "{{vars.entityName}}",
+          "$[0].isTemplateEntity": true
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "latestVersion",
+              "latestTemplateName",
+              "latestTemplateCode",
+              "latestFinancialPeriodStatus",
+              "latestFinancialPeriodEndDate",
+              "lastModified",
+              "isTemplateEntity",
+              "workflowId",
+              "platformEntitiesLinkId"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "latestFinancialPeriodStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "isTemplateEntity": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Template Entities: get the entity by id",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get by id returns the created entity\" (apis/template-entities.json, test 21), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}",
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.entityId}}",
+          "$.code": "{{vars.entityCode}}",
+          "$.name": "{{vars.entityName}}",
+          "$.isTemplateEntity": true
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "code",
+            "name",
+            "latestVersion",
+            "latestTemplateName",
+            "latestTemplateCode",
+            "latestFinancialPeriodStatus",
+            "latestFinancialPeriodEndDate",
+            "lastModified",
+            "isTemplateEntity",
+            "workflowId",
+            "platformEntitiesLinkId"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "latestFinancialPeriodStatus": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "isTemplateEntity": {
+              "type": "boolean"
+            },
+            "lastModified": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "retries": 1
+    },
+    {
+      "name": "Financial Periods: the create operation becomes Success (operation status)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Poll operation until Success\" (apis/template-entities.json, test 13), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/operations/{{vars.financialPeriodOperationId}}",
+      "poll": {
+        "until": {
+          "$.status": "Success"
+        },
+        "abortOn": {
+          "$.status": {
+            "in": [
+              "Failed",
+              "Error",
+              "Failure"
+            ]
+          }
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 50
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.status": "Success",
+          "$.id": "{{vars.financialPeriodOperationId}}",
+          "$.reportingEntityId": "{{vars.entityId}}",
+          "$.financialPeriodId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "financialPeriodId",
+            "reportingEntityId",
+            "id",
+            "status"
+          ]
+        }
+      },
+      "extract": {
+        "financialPeriodId": "$.financialPeriodId"
+      },
+      "retries": 1
+    },
+    {
+      "name": "Financial Periods: list the financial periods",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get financial periods returns the created period\" (apis/template-entities.json, test 27), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].id": "{{vars.financialPeriodId}}",
+          "$[0].startDate": "{{vars.startDate}}T00:00:00",
+          "$[0].endDate": "{{vars.endDate}}T00:00:00",
+          "$[0].status": "Ready",
+          "$[0].reportingEntityId": "{{vars.entityId}}",
+          "$[0].isClosed": false,
+          "$[0].isLocked": false,
+          "$[0].lockedBy": null
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "startDate",
+              "endDate",
+              "status",
+              "reportingEntityId",
+              "isClosed",
+              "lastModified",
+              "reportingEntity",
+              "isLocked",
+              "lockedBy"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "startDate": {
+                "type": "string"
+              },
+              "endDate": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "reportingEntityId": {
+                "type": "string"
+              },
+              "isClosed": {
+                "type": "boolean"
+              },
+              "isLocked": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Accounts: get the default accounts",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get default accounts of a new financial period\" (apis/te-accounts.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 2
+          },
+          "$[*].code": {
+            "containsAll": "{{vars.defaultAccountCodes}}"
+          },
+          "$[*].name": {
+            "containsAll": [
+              "Rounding differences (suggested assignment creditors)",
+              "suspense"
+            ]
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].roundIndependently": {
+            "every": {
+              "equals": false
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Accounts: create accounts (bulk)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Create bulk accounts\" (apis/te-accounts.json, test 3), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": "{{vars.bulkAccounts}}",
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 15000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 6
+          },
+          "$[*].code": {
+            "containsAll": "{{vars.bulkAccountCodes}}"
+          },
+          "$[*].name": {
+            "containsAll": "{{vars.bulkAccountNames}}"
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].roundIndependently": {
+            "every": {
+              "equals": false
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "createdAccountIds": "$[*].id"
+      }
+    },
+    {
+      "name": "Accounts: get the accounts (shows the created ones)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Created accounts are returned by Get accounts\" (apis/te-accounts.json, test 4), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 8
+          },
+          "$[*].id": {
+            "containsAll": "{{vars.createdAccountIds}}"
+          },
+          "$[*].code": {
+            "containsAll": "{{vars.expectedAccountCodes}}"
+          },
+          "$[*].name": {
+            "containsAll": "{{vars.bulkAccountNames}}"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "roundIndependently",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "lastModified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "accountToUpdate": {
+          "path": "$[?(@.code=='{{vars.accountCode}}')]",
+          "pick": 0
+        },
+        "staleAccount": {
+          "path": "$[?(@.code=='{{vars.accountCode}}')]",
+          "pick": 0
+        },
+        "accountToUpdateId": {
+          "path": "$[?(@.code=='{{vars.accountCode}}')].id",
+          "pick": 0
+        },
+        "specialAccount": {
+          "path": "$[?(@.code=='{{vars.specialAccountCode}}')]",
+          "pick": 0
+        },
+        "specialAccountId": {
+          "path": "$[?(@.code=='{{vars.specialAccountCode}}')].id",
+          "pick": 0
+        },
+        "multi2": {
+          "path": "$[?(@.code=='api-tests-acc2')]",
+          "pick": 0
+        },
+        "multi2Id": {
+          "path": "$[?(@.code=='api-tests-acc2')].id",
+          "pick": 0
+        },
+        "multi3": {
+          "path": "$[?(@.code=='api-tests-acc3')]",
+          "pick": 0
+        },
+        "multi3Id": {
+          "path": "$[?(@.code=='api-tests-acc3')].id",
+          "pick": 0
+        },
+        "multi4": {
+          "path": "$[?(@.code=='api-tests-acc4')]",
+          "pick": 0
+        },
+        "multi4Id": {
+          "path": "$[?(@.code=='api-tests-acc4')].id",
+          "pick": 0
+        },
+        "acc5Id": {
+          "path": "$[?(@.code=='api-tests-acc5')].id",
+          "pick": 0
+        },
+        "acc5Name": {
+          "path": "$[?(@.code=='api-tests-acc5')].name",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Accounts: update an account (bulk)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Update account name and roundIndependently\" (apis/te-accounts.json, test 11), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "$merge": [
+            "{{vars.accountToUpdate}}",
+            {
+              "name": "{{vars.editedName1}}",
+              "roundIndependently": true
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": [
+          200,
+          201,
+          202,
+          204
+        ]
+      }
+    },
+    {
+      "name": "Accounts: delete an account (bulk)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Delete one account\" (apis/te-accounts.json, test 42), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "id": "{{vars.acc5Id}}",
+          "code": "api-tests-acc5",
+          "name": "{{vars.acc5Name}}"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Categories: get the level 1 categories",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get level 1 categories of a new financial period\" (apis/te-categories.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories",
+      "query": {
+        "level": 1
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.count": 8,
+          "$.items": {
+            "type": "array",
+            "length": 8
+          },
+          "$.items[*].name": {
+            "containsAll": "{{vars.level1CategoryNames}}"
+          },
+          "$.items[*].code": {
+            "containsAll": "{{vars.level1CategoryCodes}}"
+          },
+          "$.items[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$.items[*].level": {
+            "every": {
+              "equals": 1
+            }
+          },
+          "$.items[*].parentCategoryId": {
+            "every": {
+              "equals": null
+            }
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "items",
+            "count"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name",
+                  "code",
+                  "secondaryCategoryCode",
+                  "lastModified",
+                  "parentCategoryId",
+                  "level"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "lastModified": {
+                    "type": "string"
+                  },
+                  "level": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "count": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "extract": {
+        "level1CategoryIds": "$.items[*].id",
+        "balanceCategoryId": {
+          "path": "$.items[?(@.code=='Balance')].id",
+          "pick": 0
+        },
+        "socieCategoryId": {
+          "path": "$.items[?(@.code=='SOCIE')].id",
+          "pick": 0
+        },
+        "taxCategoryId": {
+          "path": "$.items[?(@.code=='Tax')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Account Assignments: get the assignments of a category (a new period has none: 404)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get assignments of the Balance category (a new period has none: 404)\" (apis/te-account-assignments.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/categories/{{vars.balanceCategoryId}}/assignments",
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": "There are no assignments with the given inputs."
+        }
+      }
+    },
+    {
+      "name": "Journal Classifications: get the journal classifications",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get journal classifications of the financial period\" (apis/te-journal-classifications.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journal-classifications",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 5
+          },
+          "$[*].name": {
+            "containsAll": [
+              "Original Trial Balance",
+              "Error Corrections",
+              "Audit Adjustments",
+              "Taxation",
+              "Prior Period Adjustment (Restatement)"
+            ]
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "journalClassification": {
+          "path": "$[*].name",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Journals: create a journal (v3)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Create journal without currency conversion\" (apis/te-journals.json, test 2), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "{{vars.journalReferenceId}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId}}",
+          "$.shortDescription": "{{vars.journalShortDescription}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 3
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              6000,
+              -2500,
+              -3500
+            ],
+            "sum": 0
+          }
+        }
+      },
+      "extract": {
+        "journalId": "$.id"
+      }
+    },
+    {
+      "name": "Journals: get the journals (v2, shows the created one)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get journals shows the created journal with the given details\" (apis/te-journals.json, test 3), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].id": {
+            "equals": [
+              "{{vars.journalId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].shortDescription": {
+            "equals": [
+              "{{vars.journalShortDescription}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].amount": {
+            "containsAll": [
+              6000,
+              -2500,
+              -3500
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      },
+      "extract": {
+        "journalObj": {
+          "path": "$[?(@.id=='{{vars.journalId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Bulk Journals: create a journal in bulk (v4)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Bulk create one journal without currency conversion\" (apis/te-bulk-journals.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": "{{vars.bulkEntries}}",
+              "referenceId": "{{vars.bulkPlain}}",
+              "shortDescription": "{{vars.bulkPlainShort}}",
+              "endingDate": "{{vars.journalEndingDate}}",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].command": "create",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          },
+          "$[0].parameters[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "extract": {
+        "bulkIdPlain": "$[0].parameters[0].id"
+      }
+    },
+    {
+      "name": "Journals: update a journal (v3)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Update only the shortDescription\" (apis/te-journal-update-delete.json, test 12), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.journalId}}",
+      "body": {
+        "$merge": [
+          "{{vars.journalObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.journalId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort1}}",
+          "$.yearToDate": true,
+          "$.included": true,
+          "$.enableCurrencyConversion": false,
+          "$.referenceId": "{{vars.journalReferenceId}}",
+          "$.entries": {
+            "type": "array",
+            "length": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "Journals: delete a journal (v1)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Delete a journal returns 204 with an empty body\" (apis/te-journal-update-delete.json, test 50), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "DELETE",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.bulkIdPlain}}",
+      "expect": {
+        "status": 204,
+        "bodyEmpty": true
+      }
+    },
+    {
+      "name": "Template Versions: get the published template versions",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get published template versions for the template entity\" (apis/te-template-versions.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/template-versions",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[*].reportingEntityId": {
+            "every": {
+              "equals": "{{vars.entityId}}"
+            }
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].code": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].name": {
+            "every": {
+              "type": "string",
+              "notEmpty": true
+            }
+          },
+          "$[*].version": {
+            "every": {
+              "type": "integer",
+              "gt": 0
+            }
+          },
+          "$[*].available": {
+            "every": {
+              "type": "boolean"
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reportingEntityId",
+              "id",
+              "owner",
+              "org",
+              "name",
+              "code",
+              "version",
+              "available"
+            ],
+            "properties": {
+              "reportingEntityId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "org": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "available": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "DC Data: get the data of the period (rowId=true)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get DC data without filter returns every element of the period (rowId=true)\" (apis/te-dc-data.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 20000,
+          "items": {
+            "type": "object",
+            "required": [
+              "url",
+              "path",
+              "description",
+              "value",
+              "type",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^/templates/[0-9a-f-]{36}/(elements/([0-9a-f-]{36})?|pagelist/[0-9a-f-]{36}(/elements/([0-9a-f-]{36})?)?)$"
+              },
+              "path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "Text",
+                  "Currency",
+                  "Decimal",
+                  "Number",
+                  "Percentage",
+                  "Boolean",
+                  "DateTime",
+                  "ComboBox",
+                  "List"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "body": {
+          "$[?(@.description=='CYStart')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='CYStart')].value": {
+            "equals": [
+              "{{vars.startDate}}"
+            ]
+          },
+          "$[?(@.description=='CYStart')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='CYEnd')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='CYEnd')].value": {
+            "equals": [
+              "{{vars.endDate}}"
+            ]
+          },
+          "$[?(@.description=='CYEnd')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Introduction for voluntary disclosure')].value": {
+            "matches": "{{vars.entityName}}"
+          },
+          "$[?(@.type=='Boolean')].value": {
+            "every": {
+              "in": [
+                "true",
+                "false",
+                null
+              ]
+            }
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')].path": {
+            "equals": [
+              [
+                "ClientSummaryTab",
+                "ReportOptions",
+                "ReportWordingVariables",
+                "General",
+                "Variables",
+                "Name",
+                "CorporateDescription"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')].value": {
+            "equals": [
+              "CorporateDescription"
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: 0')]": {
+            "length": 0
+          }
+        }
+      },
+      "extract": {
+        "dcTitle": {
+          "path": "$[?(@.description=='Title')]",
+          "pick": 0
+        },
+        "dcCompany": {
+          "path": "$[?(@.description=='Company Narrative')]",
+          "pick": 0
+        },
+        "dcGroup": {
+          "path": "$[?(@.description=='Group Narrative')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "DC Data: update the data (rowId=true)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Update DC data changes the values of the elements sent (header rowId=true)\" (apis/te-dc-data.json, test 33), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcTitle}}",
+            {
+              "value": "{{vars.dcNewTitle}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcCompany}}",
+            {
+              "value": "{{vars.dcNewCompany}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcGroup}}",
+            {
+              "value": "{{vars.dcNewGroup}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 3,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Reporting Structure: get the reporting structure",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get reporting structure returns the group node and the entity of the period (no Accept header)\" (apis/te-reporting-structure.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "code",
+              "name",
+              "entityGroup",
+              "sequence",
+              "parentEntityId",
+              "entityDefinitionId",
+              "lastModified",
+              "roundIndependently",
+              "currencyLink"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "entityGroup": {
+                "type": "boolean"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "parentEntityId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "entityDefinitionId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastModified": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+              },
+              "roundIndependently": {
+                "type": "boolean"
+              },
+              "currencyLink": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "body": {
+          "$": {
+            "length": 2
+          },
+          "$[*].entityGroup": {
+            "containsAll": [
+              true,
+              false
+            ]
+          }
+        }
+      },
+      "headers": {
+        "accept": null
+      },
+      "extract": {
+        "structureRootId": {
+          "path": "$[?(@.entityGroup==true)].id",
+          "pick": 0
+        },
+        "structureEntityNodeId": {
+          "path": "$[?(@.entityGroup==false)].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Entity Definitions: get the entity definitions",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get entity definitions returns the default Company and Group (no Accept header)\" (apis/te-entity-definitions.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "headers": {
+        "accept": null
+      },
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "sequence",
+              "lastModified"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lastModified": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+              }
+            }
+          }
+        },
+        "body": {
+          "$": {
+            "length": 2
+          },
+          "$[*].name": {
+            "equals": [
+              "Company",
+              "Group"
+            ]
+          },
+          "$[*].sequence": {
+            "equals": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "extract": {
+        "defCompanyId": {
+          "path": "$[?(@.name=='Company')].id",
+          "pick": 0
+        },
+        "defGroupId": {
+          "path": "$[?(@.name=='Group')].id",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Entity Definitions: add entity definitions",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Add 10 entity definitions in one command (the definitions the cases below use)\" (apis/te-entity-definitions.json, test 2), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entity-definitions",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "name": "Def-{{vars.defTag}}-1"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-2"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-3"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-4"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-5"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-6"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-7"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-8"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-9"
+            },
+            {
+              "name": "Def-{{vars.defTag}}-10"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].parameters[*].name": {
+            "equals": [
+              "Def-{{vars.defTag}}-1",
+              "Def-{{vars.defTag}}-2",
+              "Def-{{vars.defTag}}-3",
+              "Def-{{vars.defTag}}-4",
+              "Def-{{vars.defTag}}-5",
+              "Def-{{vars.defTag}}-6",
+              "Def-{{vars.defTag}}-7",
+              "Def-{{vars.defTag}}-8",
+              "Def-{{vars.defTag}}-9",
+              "Def-{{vars.defTag}}-10"
+            ]
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Entity Definition created successfully."
+            }
+          },
+          "$[0].parameters": {
+            "length": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "Reporting Structure: add structure nodes",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Add 12 entity structure nodes in one request (the nodes the edit, delete and all-in-one cases use)\" (apis/te-reporting-structure.json, test 12), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/entities",
+      "body": [
+        {
+          "command": "add",
+          "parameters": [
+            {
+              "code": "AS-{{vars.structTag}}-1",
+              "name": "Node 1",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-2",
+              "name": "Node 2",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-3",
+              "name": "Node 3",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-4",
+              "name": "Node 4",
+              "parentEntityId": "{{vars.structureEntityNodeId}}",
+              "roundIndependently": false,
+              "entityGroup": false,
+              "entityDefinitionId": "{{vars.defCompanyId}}"
+            },
+            {
+              "code": "AS-{{vars.structTag}}-5",
+              "name": "Node 5",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-6",
+              "name": "Node 6",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": true,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-7",
+              "name": "Node 7",
+              "parentEntityId": "{{vars.structureEntityNodeId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-8",
+              "name": "Node 8",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-9",
+              "name": "Node 9",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-10",
+              "name": "Node 10",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-11",
+              "name": "Node 11",
+              "parentEntityId": "{{vars.structureEntityNodeId}}",
+              "roundIndependently": false,
+              "entityGroup": false
+            },
+            {
+              "code": "AS-{{vars.structTag}}-12",
+              "name": "Node 12",
+              "parentEntityId": "{{vars.structureRootId}}",
+              "roundIndependently": false,
+              "entityGroup": false,
+              "entityDefinitionId": "{{vars.defGroupId}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "add",
+          "$[0].parameters": {
+            "length": 12
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].Message": {
+            "every": {
+              "equals": "Entity Created"
+            }
+          },
+          "$[0].parameters[*].code": {
+            "containsAll": [
+              "AS-{{vars.structTag}}-1",
+              "AS-{{vars.structTag}}-2",
+              "AS-{{vars.structTag}}-3",
+              "AS-{{vars.structTag}}-4",
+              "AS-{{vars.structTag}}-5",
+              "AS-{{vars.structTag}}-6",
+              "AS-{{vars.structTag}}-7",
+              "AS-{{vars.structTag}}-8",
+              "AS-{{vars.structTag}}-9",
+              "AS-{{vars.structTag}}-10",
+              "AS-{{vars.structTag}}-11",
+              "AS-{{vars.structTag}}-12"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "structId1": "$[0].parameters[0].id",
+        "structId2": "$[0].parameters[1].id",
+        "structId3": "$[0].parameters[2].id",
+        "structId4": "$[0].parameters[3].id",
+        "structId5": "$[0].parameters[4].id",
+        "structId6": "$[0].parameters[5].id",
+        "structId7": "$[0].parameters[6].id",
+        "structId8": "$[0].parameters[7].id",
+        "structId9": "$[0].parameters[8].id",
+        "structId10": "$[0].parameters[9].id",
+        "structId11": "$[0].parameters[10].id",
+        "structId12": "$[0].parameters[11].id"
+      }
+    },
+    {
+      "name": "Sources: get the sources",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get sources returns the pick lists of the data collection (no Accept header)\" (apis/te-sources.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/sources",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "sources"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "sources": {
+              "type": "array",
+              "minItems": 50,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "key",
+                  "label",
+                  "itemType",
+                  "options"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "key": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "itemType": {
+                    "enum": [
+                      "EmbeddedList",
+                      "ListControl"
+                    ]
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "label",
+                        "value",
+                        "position"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "position": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "body": {
+          "$.sources": {
+            "minLength": 50
+          },
+          "$.sources[*].label": {
+            "containsAll": [
+              "Type",
+              "Personal Details",
+              "Signature",
+              "Registered Office",
+              "GroupCompany",
+              "Legal Form",
+              "Listing Status",
+              "Page Footer Alignment",
+              "Alignment",
+              "Filing Options",
+              "Include In Report",
+              "SignatoryPresentation",
+              "XBRL Currency"
+            ]
+          }
+        }
+      },
+      "headers": {
+        "accept": null
+      },
+      "extract": {
+        "sourceCount": "$.sources.length"
+      }
+    },
+    {
+      "name": "Reports: get the report attributes",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get report attributes lists the reports of the period (Accept: application/pdf as in Postman)\" (apis/te-reports.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/report-attributes",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "reportId"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reportId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              }
+            }
+          }
+        },
+        "body": {
+          "$[*].name": {
+            "containsAll": [
+              "Blank iXBRL Enabled Report",
+              "Blank Report",
+              "Category Summary - Balance",
+              "Category Summary - Format 1 (Function)",
+              "Category Summary - Format 2 (Nature)",
+              "Category Summary - Rounding Variances",
+              "Company Lead Schedules",
+              "Consolidated Trial Balance",
+              "FRS 101 Accounts",
+              "FRS 101 Lead Schedules",
+              "Group Lead Schedules",
+              "Journal Summary",
+              "Trial Balance",
+              "UK IFRS Company Accounts",
+              "UK IFRS Group Accounts"
+            ]
+          },
+          "$": {
+            "minLength": 15
+          },
+          "$[?(@.name=='{{vars.reportName}}')]": {
+            "length": 1
+          }
+        }
+      },
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "extract": {
+        "reportId": {
+          "path": "$[?(@.name=='{{vars.reportName}}')].reportId",
+          "pick": 0
+        },
+        "reportCount": "$.length"
+      }
+    },
+    {
+      "name": "Reports: request a report",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Request the report returns a report request id (header X-Lonestar-Cmid)\" (apis/te-reports.json, test 3), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
+      "headers": {
+        "accept": "application/pdf",
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "body": {
+        "reportId": "{{vars.reportId}}"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.statusCode": 200,
+          "$.reportRequestId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "reportRequestId": "$.reportRequestId"
+      }
+    },
+    {
+      "name": "Reports: the report status becomes Success",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Report status becomes Success (polled every 2 seconds)\" (apis/te-reports.json, test 6), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}/status",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.status": "Success",
+          "$.message": {
+            "in": [
+              "",
+              null
+            ]
+          },
+          "$.reportType": "pdf",
+          "$.reportingEntityId": "{{vars.entityId}}"
+        }
+      },
+      "issue": "A report (pdf) does not finish on the client-manager tenant (cmid 1): its status stays InProgress for more than 7 minutes in every run (the download then answers 202 instead of the PDF), while the first client's tenant answered Success within about 4 seconds",
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "poll": {
+        "until": {
+          "$.status": "Success"
+        },
+        "abortOn": {
+          "$.status": "Failed"
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 50
+      }
+    },
+    {
+      "name": "Reports: download the report (PDF)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Download the report returns the PDF\" (apis/te-reports.json, test 7), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}",
+      "headers": {
+        "accept": "application/pdf"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/pdf"
+          },
+          "content-disposition": {
+            "contains": "attachment; filename="
+          }
+        },
+        "bodyContains": [
+          "%PDF-",
+          "%%EOF"
+        ],
+        "bytes": {
+          "gt": 5000
+        }
+      },
+      "issue": "A report (pdf) does not finish on the client-manager tenant (cmid 1): its status stays InProgress for more than 7 minutes in every run (the download then answers 202 instead of the PDF), while the first client's tenant answered Success within about 4 seconds"
+    },
+    {
+      "name": "Comparative Periods: get the comparative periods",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get comparative periods of a new financial period returns an empty list\" (apis/te-comparative-periods.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-get-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-get-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Comparative Periods: create the comparative period",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Create comparative periods adds the previous year (header X-Lonestar-Cmid)\" (apis/te-comparative-periods.json, test 2), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-create-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "command",
+            "result"
+          ],
+          "properties": {
+            "result": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "commandResponse": {
+                    "type": "object",
+                    "properties": {
+                      "comparativePeriods": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "startDate",
+                            "endDate",
+                            "financialPeriodId",
+                            "roundingAccountCode",
+                            "lastModified"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "startDate": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00$"
+                            },
+                            "endDate": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00$"
+                            },
+                            "financialPeriodId": {
+                              "type": "string",
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "roundingAccountCode": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "lastModified": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "body": {
+          "$.command": "osr-create-comparative-periods",
+          "$.result[0].commandParams[0].reportingEntityId": "{{vars.entityId}}",
+          "$.result[0].commandParams[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].status": "Success",
+          "$.result[0].commandResponse.comparativePeriods": {
+            "length": 1
+          },
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2023-01-01T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].endDate": "2023-12-31T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
+          "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
+        }
+      },
+      "headers": {
+        "x-lonestar-cmid": "{{config.cmid}}"
+      },
+      "extract": {
+        "comparativeId1": "$.result[0].commandResponse.comparativePeriods[0].id"
+      }
+    },
+    {
+      "name": "Comparative Periods: edit the start date of the comparative period (+1 day)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Edit the start date of the earliest comparative period by +1 day\" (apis/te-comparative-periods.json, test 22), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-edit-comparative-periods",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "financialPeriodId": "{{vars.financialPeriodId}}",
+              "comparativePeriodId": "{{vars.comparativeId1}}",
+              "startDate": "2023-01-02T00:00:00"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.command": "osr-edit-comparative-periods",
+          "$.result[0].status": "Success",
+          "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId1}}"
+        }
+      }
+    },
+    {
+      "name": "Table Rows: create rows in a table",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Create 6 rows in the Company table (the Postman request)\" (apis/te-table-rows.json, test 2), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "command": "CreateRow",
+          "parameters": [
+            {
+              "areaId": "AdditionalDisclosures",
+              "headingId": "AdditionalDisclosures1-10",
+              "pagegroupId": "Item1",
+              "pageId": "StandardTable",
+              "tableId": "CompanyStandardTable",
+              "rowCount": 6
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "CreateRow",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].tableId": "CompanyStandardTable",
+          "$[0].result[0].commandParams[0].rowCount": 6,
+          "$[0].result[0].commandResponse.rowsModified": {
+            "length": 6
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "command",
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "commandParams",
+                    "commandResponse"
+                  ],
+                  "properties": {
+                    "commandResponse": {
+                      "type": "object",
+                      "required": [
+                        "rowsModified"
+                      ],
+                      "properties": {
+                        "rowsModified": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "extract": {
+        "trCo0": "$[0].result[0].commandResponse.rowsModified[0]",
+        "trCo1": "$[0].result[0].commandResponse.rowsModified[1]",
+        "trCo2": "$[0].result[0].commandResponse.rowsModified[2]",
+        "trCo3": "$[0].result[0].commandResponse.rowsModified[3]",
+        "trCo4": "$[0].result[0].commandResponse.rowsModified[4]",
+        "trCo5": "$[0].result[0].commandResponse.rowsModified[5]"
+      }
+    },
+    {
+      "name": "Page Lists: add a page list item",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Add a page list item (the Postman request: path, action add, pageListItemId and pageListItemLabel)\" (apis/te-page-lists.json, test 2), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
+      "body": [
+        {
+          "path": [
+            "Disclosure",
+            "General",
+            "ShareCapital",
+            "RightsPreferencesRestrictions"
+          ],
+          "action": "add",
+          "parameters": [
+            {
+              "pageListItemId": "PageListId1",
+              "pageListItemLabel": "PageList Item label 1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "length": 1
+          },
+          "$[0].command": "Add",
+          "$[0].result": {
+            "length": 1
+          },
+          "$[0].result[0].status": "Success",
+          "$[0].result[0].commandParams[0].path": {
+            "equals": [
+              "Disclosure",
+              "General",
+              "ShareCapital",
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[0].result[0].commandResponse.items[*].message": {
+            "equals": [
+              "Pagelist entry PageListId1 added."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Regional Settings: get the reference lists",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get regional settings reference returns the seven lists (cultures, locales, date formats, number and currency formats, native digits)\" (apis/te-regional-settings.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/regional-settings/reference",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "culutureFormats",
+            "dateFormats",
+            "locales",
+            "negativecurrencyformats",
+            "negativenumberformats",
+            "positivecurrencyformats",
+            "usenativedigits"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "culutureFormats": {
+              "type": "array",
+              "minItems": 100,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "displayName"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})+$"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "dateFormats": {
+              "type": "array",
+              "minItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "locales": {
+              "type": "array",
+              "minItems": 100,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})+$"
+              }
+            },
+            "negativecurrencyformats": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "negativenumberformats": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "positivecurrencyformats": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "usenativedigits": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "body": {
+          "$.culutureFormats[?(@.name=='en-GB')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='en-GB')].displayName": {
+            "equals": [
+              "English (United Kingdom)"
+            ]
+          },
+          "$.culutureFormats[?(@.name=='en-US')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='en-US')].displayName": {
+            "equals": [
+              "English (United States)"
+            ]
+          },
+          "$.culutureFormats[?(@.name=='fr-FR')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='fr-FR')].displayName": {
+            "equals": [
+              "French (France)"
+            ]
+          },
+          "$.culutureFormats[?(@.name=='de-DE')]": {
+            "length": 1
+          },
+          "$.culutureFormats[?(@.name=='de-DE')].displayName": {
+            "equals": [
+              "German (Germany)"
+            ]
+          },
+          "$.dateFormats": {
+            "containsAll": [
+              "dd/MM/yyyy",
+              "MM/dd/yyyy",
+              "yyyy-MM-dd",
+              "dd.MM.yyyy"
+            ]
+          },
+          "$.negativenumberformats": {
+            "equals": [
+              "(n)",
+              "-n",
+              "- n",
+              "n-",
+              "n -"
+            ]
+          },
+          "$.positivecurrencyformats": {
+            "equals": [
+              "$n",
+              "n$",
+              "$ n",
+              "n $",
+              "£n"
+            ]
+          },
+          "$.negativecurrencyformats": {
+            "equals": [
+              "($n)",
+              "$-n",
+              "-$n",
+              "$n-",
+              "(n$)",
+              "-n$",
+              "n-$",
+              "n$-",
+              "-n $",
+              "-$ n",
+              "n $-",
+              "$ n-",
+              "n- $",
+              "$ -n",
+              "(n $)",
+              "($ n)",
+              "-£n",
+              "(£n)",
+              "£n-",
+              "£-n"
+            ]
+          },
+          "$.usenativedigits": {
+            "equals": [
+              {
+                "name": "None",
+                "value": 0
+              },
+              {
+                "name": "Native National",
+                "value": 1
+              },
+              {
+                "name": "Native Digits for Notes",
+                "value": 2
+              },
+              {
+                "name": "Native Digits for Numbers",
+                "value": 3
+              }
+            ]
+          }
+        }
+      },
+      "extract": {
+        "rsCultureCount": "$.culutureFormats.length",
+        "rsCultureNames": "$.culutureFormats[*].name",
+        "rsDateFormats": "$.dateFormats",
+        "rsNegNumber": "$.negativenumberformats",
+        "rsNegCurrency": "$.negativecurrencyformats",
+        "rsPosCurrency": "$.positivecurrencyformats"
+      }
+    },
+    {
+      "name": "Regional Settings: get the settings of the period",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Get regional settings of the period returns the defaults (en-GB, dd/MM/yyyy, pound sign)\" (apis/te-regional-settings.json, test 9), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "object",
+          "required": [
+            "id",
+            "languageFormat",
+            "decimalSeparator",
+            "digitGroupingSymbol",
+            "currencySymbol",
+            "negativeNumberFormat",
+            "negativeCurrencyFormat",
+            "positiveCurrencyFormat",
+            "dateFormat",
+            "useNativeDigitsOption"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "languageFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "decimalSeparator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "digitGroupingSymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "currencySymbol": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeNumberFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "negativeCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "positiveCurrencyFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dateFormat": {
+              "type": "string",
+              "minLength": 1
+            },
+            "useNativeDigitsOption": {
+              "type": "string",
+              "pattern": "^[0-3]$"
+            }
+          }
+        },
+        "body": {
+          "$.languageFormat": "en-GB",
+          "$.decimalSeparator": ".",
+          "$.digitGroupingSymbol": ",",
+          "$.currencySymbol": "£",
+          "$.negativeNumberFormat": "-n",
+          "$.negativeCurrencyFormat": "-$n",
+          "$.positiveCurrencyFormat": "$n",
+          "$.dateFormat": "dd/MM/yyyy",
+          "$.useNativeDigitsOption": "0"
+        }
+      },
+      "extract": {
+        "regionalSettingsId": "$.id"
+      }
+    },
+    {
+      "name": "Regional Settings: update the settings of the period",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Update regional settings with the Postman sample (af-NA, comma / dot / #, d/M/y): the response echoes every value\" (apis/te-regional-settings.json, test 20), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/regional-settings",
+      "body": {
+        "id": "{{vars.regionalSettingsId}}",
+        "languageFormat": "af-NA",
+        "decimalSeparator": ",",
+        "digitGroupingSymbol": ".",
+        "currencySymbol": "#",
+        "negativeNumberFormat": "(n)",
+        "negativeCurrencyFormat": "n-$",
+        "positiveCurrencyFormat": "£n",
+        "dateFormat": "d/M/y",
+        "useNativeDigitsOption": "1"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 15000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.regionalSettingsId}}",
+          "$.languageFormat": "af-NA",
+          "$.decimalSeparator": ",",
+          "$.digitGroupingSymbol": ".",
+          "$.currencySymbol": "#",
+          "$.negativeNumberFormat": "(n)",
+          "$.negativeCurrencyFormat": "n-$",
+          "$.positiveCurrencyFormat": "£n",
+          "$.dateFormat": "d/M/y",
+          "$.UseNativeDigitsOption": "1"
+        }
+      }
+    },
+    {
+      "name": "Template Update: start the template update (osr-template-update)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Update the template of the template entity (osr-template-update): the answer holds an operationId\" (apis/te-template-update.json, test 1), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update",
+        "parameters": {
+          "list": [
+            {
+              "reportingEntityId": "{{vars.entityId}}",
+              "versionToUpdate": "{{vars.templateUpdateVersion|text}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-template-update",
+          "$.result": {
+            "length": 1
+          },
+          "$.result[0].status": "Success",
+          "$.result[0].commandParams": {
+            "length": 0
+          },
+          "$.result[0].commandResponse.operationId": {
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "extract": {
+        "tuOperationId": "$.result[0].commandResponse.operationId"
+      }
+    },
+    {
+      "name": "Template Update: the template update status becomes Completed (osr-template-update-result)",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Template update status (osr-template-update-result) is polled until the update is finished (Success or Completed)\" (apis/te-template-update.json, test 2), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
+      "body": {
+        "command": "osr-template-update-result",
+        "parameters": {
+          "list": [
+            {
+              "operationId": "{{vars.tuOperationId}}"
+            }
+          ]
+        }
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.command": "osr-template-update-result",
+          "$.result": {
+            "length": 1
+          },
+          "$.result[0].status": "Success",
+          "$.result[0].commandParams[0].operationId": "{{vars.tuOperationId}}",
+          "$.result[0].commandResponse[0].status": {
+            "in": [
+              "Success",
+              "Completed"
+            ]
+          },
+          "$.result[0].commandResponse[0].reportEntityId": "{{vars.entityId}}",
+          "$.result[0].commandResponse[0].financialPeriodId": {
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "notEquals": "{{vars.financialPeriodId}}"
+          }
+        }
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      },
+      "poll": {
+        "until": {
+          "$.result[0].commandResponse[0].status": {
+            "in": [
+              "Success",
+              "Completed"
+            ]
+          }
+        },
+        "abortOn": {
+          "$.result[0].commandResponse[0].status": "Failed"
+        },
+        "intervalMs": 2000,
+        "maxAttempts": 50,
+        "readOnly": true
+      },
+      "extract": {
+        "updateStatus": "$.result[0].commandResponse[0].status"
+      },
+      "issue": "The status answer of a finished template update (Completed) carries the OLD financialPeriodId: the update creates a new financial period (the list of financial periods holds the new one and no longer the old one) but the answer does not name it"
+    },
+    {
+      "name": "Template Entities: publish the template entity",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Publish template entity\" (apis/template-entities.json, test 32), without the checks that need data this flow does not create.",
+      "scenario": "positive",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/template-entities/publish",
+      "body": {
+        "code": "{{vars.entityCode}}"
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.operationId": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.status": {
+            "type": "string",
+            "notEmpty": true
+          }
+        }
+      },
+      "extract": {
+        "publishOperationId": "$.operationId"
+      }
+    }
+  ]
+}

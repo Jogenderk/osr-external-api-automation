@@ -1,6 +1,6 @@
 {
   "name": "Statutory Reporting - Financial Periods",
-  "description": "POST /statutory-reporting/v1/reporting-entities/{id}/financial-periods (asynchronous: returns an operationId). Globals set here: {{vars.startDate}}, {{vars.endDate}}, {{vars.templateName}}, {{vars.templateVersion}}; extracted: {{vars.financialPeriodOperationId}}. Validation tests run BEFORE the successful create: afterwards the entity's period is Pending and the API rejects every further create with a 'RollForwarded should be in Ready state' error. Operation status is polled every 2s (max 1000 tries) until status is Success; extracts {{vars.financialPeriodId}}. Close/open: PUT .../financial-periods/{id} with {isClosed: true|false}; each change is verified by a GET read-back and the period is left open.",
+  "description": "POST /statutory-reporting/v1/reporting-entities/{id}/financial-periods (asynchronous: returns an operationId). Globals set here: {{vars.startDate}}, {{vars.endDate}}, {{vars.templateName}}, {{vars.templateVersion}}; extracted: {{vars.financialPeriodOperationId}}. Validation tests run BEFORE the successful create: afterwards the entity's period is Pending and the API rejects every further create with a 'RollForwarded should be in Ready state' error. Operation status is polled every 2s (max 50 tries) until status is Success; extracts {{vars.financialPeriodId}}. Close/open: PUT .../financial-periods/{id} with {isClosed: true|false}; each change is verified by a GET read-back and the period is left open.",
   "tags": [
     "statutory-reporting",
     "reporting-entity-apis",
@@ -262,7 +262,7 @@
           }
         },
         "intervalMs": 2000,
-        "maxAttempts": 1000
+        "maxAttempts": 50
       },
       "expect": {
         "status": 200,

@@ -1,6 +1,7 @@
 import { OPERATORS } from './assertions.js';
 import { tokenize } from './jsonpath.js';
 import { configuredGroups } from './groups.js';
+import { envFor } from './environments.js';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 const AUTH_TYPES = ['none', 'bearer', 'basic', 'apikey', 'oauth2_client_credentials'];
@@ -177,6 +178,8 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
 
   const envNames = Object.keys(config.environments ?? {});
   const warnedEnv = new Set();
+  const usedEnv = new Set();                                            // every {{env.X}} of the suite: each environment with an envPrefix needs <prefix>X (checked below)
+  const defaultEnvVars = envFor(config.environments?.[config.defaultEnv], env);   // what {{env.X}} reads in the default environment
 
   for (const e of valid) {
     const api = e.def;
@@ -186,13 +189,14 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
 
     const checkRefs = (value, where) => {
       for (const { scope, name } of refsOf(value)) {
+        if (scope === 'env') usedEnv.add(name);
         if (scope === 'vars' && !available.has(name)) {
           const by = definers.get(name);
           const later = defsOf(e).has(name);
           if (later) add('error', where, `{{vars.${name}}} is used before anything in this API has defined it`);
           else if (by) add('error', where, `{{vars.${name}}} is defined by "${by[0]}", which this API does not depend on (add it to dependsOn)`);
           else add('error', where, `{{vars.${name}}} is never defined (no setVars or extract creates it)`);
-        } else if (scope === 'env' && !(name in env) && !warnedEnv.has(name)) {
+        } else if (scope === 'env' && !(name in defaultEnvVars) && !warnedEnv.has(name)) {
           warnedEnv.add(name);
           add('warning', where, `environment variable ${name} is not set (.env / process environment)`);
         } else if (scope === 'config' && envNames.some((n) => !(name in (config.environments[n].vars ?? {})))) {
@@ -260,8 +264,13 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
       if (typeof value !== 'string') { issues.push({ level: 'error', file: 'config/config.json', where, message: 'a header value must be text' }); continue; }
       for (const m of value.matchAll(/\{\{\s*(config|env)\.([^}\s|]+)\s*\}\}/g)) {
         if (m[1] === 'config' && !(m[2] in (envCfg.vars ?? {}))) issues.push({ level: 'error', file: 'config/config.json', where, message: `{{config.${m[2]}}} is not defined in environments.${envName}.vars` });
-        if (m[1] === 'env' && !(m[2] in env)) issues.push({ level: 'warning', file: 'config/config.json', where, message: `{{env.${m[2]}}} is not set (add it to .env)` });
+        if (m[1] === 'env' && !(m[2] in envFor(envCfg, env))) issues.push({ level: 'warning', file: 'config/config.json', where, message: `{{env.${m[2]}}} is not set (add it to .env${envCfg.envPrefix ? ` as ${envCfg.envPrefix}${m[2]}` : ''})` });
       }
+    }
+    // an environment with its own login (envPrefix) needs every variable the suite reads, under its own name: no fallback to another environment's secret
+    if (envCfg.envPrefix) {
+      const missing = [...usedEnv].filter((name) => !(`${envCfg.envPrefix}${name}` in env));
+      if (missing.length) issues.push({ level: 'warning', file: 'config/config.json', where: `environments.${envName}.envPrefix`, message: `not set in .env (${envName} signs in with its own client): ${missing.map((n) => `${envCfg.envPrefix}${n}`).join(', ')}` });
     }
   }
 

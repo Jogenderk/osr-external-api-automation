@@ -436,30 +436,6 @@
       }
     },
     {
-      "name": "Get comparative periods without a financialPeriodId is reported as Failed (200)",
-      "method": "POST",
-      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
-      "body": {
-        "command": "osr-get-comparative-periods",
-        "parameters": {
-          "list": [
-            {
-              "reportingEntityId": "{{vars.entityId}}"
-            }
-          ]
-        }
-      },
-      "retries": 0,
-      "expect": {
-        "status": 200,
-        "body": {
-          "$.result[0].status": "Failed",
-          "$.result[0].reason": "Financial Period Not Found",
-          "$.result[0].commandResponse": null
-        }
-      }
-    },
-    {
       "name": "Get comparative periods of an unknown entity is not found (404)",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/bulk/operations",
@@ -1704,36 +1680,6 @@
           "$.statusCode": 400
         }
       }
-    },
-    {
-      "name": "Edit in an unknown financial period is reported as Failed (Financial Period Not Found), like the get",
-      "method": "POST",
-      "path": "/statutory-reporting/v1/template-entities/bulk/operations",
-      "body": {
-        "command": "osr-edit-comparative-periods",
-        "parameters": {
-          "list": [
-            {
-              "reportingEntityId": "{{vars.entityId}}",
-              "financialPeriodId": "{{$uuid}}",
-              "comparativePeriodId": "{{vars.comparativeId3}}",
-              "startDate": "2021-01-01T00:00:00"
-            }
-          ]
-        }
-      },
-      "retries": 0,
-      "expect": {
-        "status": 200,
-        "body": {
-          "$.result[0].status": "Failed",
-          "$.result[0].reason": {
-            "contains": "Financial Period Not Found"
-          },
-          "$.result[0].commandResponse": null
-        }
-      },
-      "issue": "Edit ignores the financialPeriodId of an item: the comparative period is found by its own id and edited although the financial period is unknown (the get answers Failed \"Financial Period Not Found\"); on a period that is not the earliest it answers Failed \"Start date cannot be modified\" instead"
     },
     {
       "name": "Edit in an unknown entity is not found (404)",

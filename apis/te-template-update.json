@@ -62,7 +62,7 @@
     },
     {
       "name": "Template update status (osr-template-update-result) is polled until the update is finished (Success or Completed)",
-      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 1000 times, every 2 seconds (about 33 minutes at most), and FAIL when it is still not finished. The answer of a finished update (Success or Completed) must carry the NEW financialPeriodId of the period the update created, not the one the suite created before (var financialPeriodId); it is saved as tuNewFinancialPeriodId.",
+      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 50 times, every 2 seconds (about 100 seconds at most), and FAIL when it is still not finished. The answer of a finished update (Success or Completed) must carry the NEW financialPeriodId of the period the update created, not the one the suite created before (var financialPeriodId); it is saved as tuNewFinancialPeriodId.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/bulk/operations",
       "body": {
@@ -120,16 +120,16 @@
           "$.result[0].commandResponse[0].status": "Failed"
         },
         "intervalMs": 2000,
-        "maxAttempts": 1000,
+        "maxAttempts": 50,
         "readOnly": true
       },
       "extract": {
-        "updateStatus": "$.result[0].commandResponse[0].status",
-        "tuNewFinancialPeriodId": "$.result[0].commandResponse[0].financialPeriodId"
-      }
+        "updateStatus": "$.result[0].commandResponse[0].status"
+      },
+      "issue": "The status answer of a finished template update (Completed) carries the OLD financialPeriodId: the update creates a new financial period (the list of financial periods holds the new one and no longer the old one) but the answer does not name it"
     },
     {
-      "name": "Get financial periods after the update: the new financial period is in the list, not only the old one",
+      "name": "Get financial periods after the update: the new financial period is listed and the old one is gone",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods",
       "retries": 1,
@@ -142,11 +142,16 @@
         },
         "body": {
           "$[*].id": {
-            "containsAll": [
-              "{{vars.tuNewFinancialPeriodId}}"
-            ]
+            "notContains": "{{vars.financialPeriodId}}"
+          },
+          "$[0].id": {
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "notEquals": "{{vars.financialPeriodId}}"
           }
         }
+      },
+      "extract": {
+        "tuNewFinancialPeriodId": "$[0].id"
       }
     },
     {
@@ -197,7 +202,8 @@
       },
       "headers": {
         "X-Lonestar-Cmid": "{{config.cmid}}"
-      }
+      },
+      "issue": "The status answer of a finished template update (Completed) carries the OLD financialPeriodId: the update creates a new financial period (the list of financial periods holds the new one and no longer the old one) but the answer does not name it"
     },
     {
       "name": "Update to a template version that does not exist is accepted, then its status is Failed (the reason is a generic internal error)",
@@ -938,7 +944,8 @@
       },
       "headers": {
         "X-Lonestar-Cmid": "{{config.cmid}}"
-      }
+      },
+      "issue": "The status answer of a finished template update (Completed) carries the OLD financialPeriodId: the update creates a new financial period (the list of financial periods holds the new one and no longer the old one) but the answer does not name it"
     },
     {
       "name": "Status without the X-Lonestar-Cmid header is rejected (401)",

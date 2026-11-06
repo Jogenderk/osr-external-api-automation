@@ -8,8 +8,9 @@ import { RunControl } from './control.js';
 import { SCENARIOS, suggestRunName, cleanRunName, writeRunInfo } from './names.js';
 import { REPORTS_DIR } from './paths.js';
 import { loadApis, loadConfig, findApi, loadEnvFile } from './store.js';
-import { resolveGroup, groupsOfPlan } from './groups.js';
+import { resolveGroup, groupsOfPlan, standaloneTags } from './groups.js';
 import { applicableTests } from './when.js';
+import { envFor, isProduction, productionRefusal } from './environments.js';
 import { loadBaseline, saveBaseline, slowerThanBefore, perfSettings, baselineKey } from './baseline.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -89,12 +90,14 @@ export function planRun(options = {}) {
   if (!envCfg) throw new Error(`Unknown environment "${envName}". Available: ${Object.keys(config.environments).join(', ')}`);
   const scenario = options.scenario ?? 'all';
   if (!SCENARIOS.includes(scenario)) throw new Error(`Unknown scenario "${scenario}". Use: ${SCENARIOS.join(', ')}`);
-  const dependencies = options.dependencies ?? 'full';
+  let dependencies = options.dependencies ?? 'full';
   if (!['full', 'setup'].includes(dependencies)) throw new Error(`Unknown dependencies mode "${dependencies}". Use: full, setup`);
 
   const group = options.group ? resolveGroup(config, options.group) : null;
   const everything = loadApis();
-  let selected = everything;
+  // a full run leaves out the APIs of an on-demand group (the Smoke Suite: groups.js); naming APIs, tags or a group runs them
+  const onDemand = standaloneTags(config);
+  let selected = options.apis?.length || options.tags?.length || group ? everything : everything.filter((a) => a.def?.name === config.tokenRefresh?.api || !a.def?.tags?.some((t) => onDemand.includes(t)));   // (the token API also carries the smoke tag: it stays in every run)
   if (options.apis?.length) {
     selected = options.apis.map((k) => {
       const found = findApi(everything, k);
@@ -106,6 +109,9 @@ export function planRun(options = {}) {
     selected = selected.filter((a) => a.def?.tags?.some((t) => options.tags.includes(t)));
   }
   if (group) selected = selected.filter((a) => a.def?.tags?.includes(group.tag));
+  // a run that asks only for on-demand (Smoke Suite) APIs runs just the SETUP steps of their prerequisites unless told otherwise: the smoke suite is positive only,
+  // so the login contributes its one token test, not the wrong-secret and no-secret cases of the token API
+  if (options.dependencies === undefined && selected.length && selected.every((a) => a.def?.tags?.some((t) => onDemand.includes(t)))) dependencies = 'setup';
 
   // Pull in prerequisite APIs (api.dependsOn, transitively) so a single API can run on its own, plus the pre-test.
   const requested = new Set(selected.map((a) => a.file));
@@ -177,7 +183,11 @@ export async function runSuite(options = {}) {
   const settings = { reportBodyLimit: 200_000, ...config.settings, ...(options.bail !== undefined ? { bail: options.bail } : {}) };
   const log = options.onProgress ?? (() => {});
 
-  const ctx = { env: process.env, vars: {}, config: envCfg.vars ?? {}, headers: envCfg.headers ?? {} };   // headers: sent with every request of this environment (see execute.js)
+  // a run in a production environment must be confirmed by the caller (--confirm-env <key>, or the viewer where the name is typed); nothing is sent before that
+  if (isProduction(envName, config) && options.confirmEnv !== envName) throw new Error(productionRefusal(envName));
+
+  // env: what {{env.X}} reads. An environment with envPrefix signs in with its own client (APAC_OSR_CLIENT_ID for {{env.OSR_CLIENT_ID}}), see environments.js
+  const ctx = { env: envFor(envCfg), vars: {}, config: envCfg.vars ?? {}, headers: envCfg.headers ?? {} };   // headers: sent with every request of this environment (see execute.js)
 
   // config.tokenRefresh = { api, test }: the token-generation test to re-run when a request reports an expired token.
   const refreshCfg = config.tokenRefresh;
