@@ -479,10 +479,13 @@ describe('export of a run', () => {
     const text = csv(fakeRun);
     assert.equal(text.charCodeAt(0), 0xFEFF, 'UTF-8 BOM so Excel reads accents');
     const lines = text.split('\r\n');
-    assert.equal(lines[0].slice(1), 'API,Step,Scenario,Test,Status,Method,URL,HTTP status,Duration ms,Slower than the previous run (warning),Failed checks,Error,Root cause (issue),Skip reason,Request body,Response body');
+    assert.equal(lines[0].slice(1), 'API,Step,Scenario,Test,Status,Method,URL,HTTP status,Duration ms,Slow (warning),Failed checks,Error,Root cause (issue),Skip reason,Request body,Response body');
     const slowRun = JSON.parse(JSON.stringify(fakeRun));
     slowRun.apis[0].tests[0].perf = { ms: 3000, previousMs: 100, deltaMs: 2900, percent: 2900 };
     assert.ok(csv(slowRun).includes('3000 ms against 100 ms (+2900%)'), 'the performance warning has its own column');
+    const limitRun = JSON.parse(JSON.stringify(fakeRun));
+    limitRun.apis[0].tests[0].overLimit = { ms: 10585, limitMs: 10000 };
+    assert.ok(csv(limitRun).includes('10585 ms, over its limit of 10000 ms'), 'a test over its own time limit is in the same warning column');
     assert.ok(lines[1].includes("'=cmd|calc"), 'a leading = is neutralised so the sheet never evaluates it');
     assert.ok(text.includes('"multi, ""quoted""\nline"'), 'commas, quotes and newlines are quoted');
     assert.ok(text.includes('status is 200 (got 500)') && text.includes('a root cause'));
@@ -1417,6 +1420,86 @@ describe('the poll limit of the suite: every 2000 ms, at most 1000 polls, then t
     assert.match(poll(never).message, /not reached after 1000 request\(s\)/);
     assert.equal(explicit.status, 'failed');
     assert.equal(poll(explicit).polls, 7);
+  });
+});
+
+describe('a long poll is visible and keeps its rhythm', () => {
+  const file = () => path.join(process.env.API_APIS_DIR, 'pollrhythm.json');
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  before(() => {
+    fs.writeFileSync(file(), JSON.stringify({ name: 'PollRhythm', order: 79, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
+      // every answer takes ~60 ms; the poll asks every 150 ms: 10 polls = 9 waits of ~90 ms (not 9 x 150 ms)
+      { name: 'Waits for something that never comes', method: 'GET', path: '/slow?ms=60', retries: 0, poll: { until: { '$.never': true }, intervalMs: 150, maxAttempts: 10 }, expect: { status: 200 } },
+    ] }));
+  });
+  after(() => fs.rmSync(file(), { force: true }));
+
+  test('the poll asks every intervalMs: the time the request took is part of the interval, not added to it', async () => {
+    const t0 = Date.now();
+    const result = await runSuite({ apis: ['PollRhythm'], scenario: 'all', live: false });
+    const took = Date.now() - t0, poll = result.apis.find((a) => a.name === 'PollRhythm').tests[0].assertions.find((a) => a.polls);
+    assert.equal(poll.polls, 10);
+    // the old rhythm (wait the whole interval after every answer) needs 10 x 60 + 9 x 150 = 1950 ms; the interval itself gives 9 x 150 = 1350 ms (+ the pre-test)
+    assert.ok(took < 1800, `10 polls of 150 ms took ${took} ms: the wait must be what is left of the interval`);
+  });
+
+  test('live.json says "poll N / max" while a test polls (the viewer shows it, so a long poll does not look like a hung run)', async () => {
+    const { LiveRun } = await import('../src/live.js');
+    const was = LiveRun.pollWriteMs;
+    LiveRun.pollWriteMs = 0;                         // write at every poll: the test must not wait for the usual 3 s
+    const dir = path.join(process.env.API_REPORTS_DIR, '2026-02-10T00-00-00-000Z');
+    try {
+      const run = runSuite({ apis: ['PollRhythm'], scenario: 'all', live: { dir } });
+      let seen = null;
+      for (let i = 0; i < 100 && !seen; i++) {
+        await sleepMs(50);
+        try { const l = JSON.parse(fs.readFileSync(path.join(dir, 'live.json'), 'utf8')); if (l.current?.poll?.done >= 3) seen = l.current; } catch { /* mid-write */ }
+      }
+      await run;
+      assert.ok(seen, 'live.json never carried a poll counter');
+      assert.equal(seen.test, 'Waits for something that never comes');
+      assert.equal(seen.poll.max, 10);
+      assert.ok(seen.poll.done >= 3 && seen.poll.done <= 10);
+      const after = JSON.parse(fs.readFileSync(path.join(dir, 'live.json'), 'utf8'));
+      assert.equal(after.current, null, 'no poll counter is left behind when the test is done');
+    } finally { LiveRun.pollWriteMs = was; fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+describe('a response-time limit (maxTimeMs) is a warning, never a failure', () => {
+  const file = () => path.join(process.env.API_APIS_DIR, 'timelimit.json');
+  before(() => {
+    fs.writeFileSync(file(), JSON.stringify({ name: 'TimeLimit', order: 80, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
+      { name: 'Slower than its limit', method: 'GET', path: '/slow?ms=120', retries: 0, expect: { status: 200, maxTimeMs: 20 } },
+      { name: 'Within its limit', method: 'GET', path: '/slow?ms=1', retries: 0, expect: { status: 200, maxTimeMs: 5000 } },
+      { name: 'Slow and also wrong', method: 'GET', path: '/slow?ms=120', retries: 0, expect: { status: 404, maxTimeMs: 20 } },
+    ] }));
+  });
+  after(() => fs.rmSync(file(), { force: true }));
+
+  test('over the limit: the test PASSES with a warning; a real failure next to it still fails', async () => {
+    const result = await runSuite({ apis: ['TimeLimit'], scenario: 'all', live: false });
+    const [slow, fast, both] = result.apis.find((a) => a.name === 'TimeLimit').tests;
+    assert.equal(slow.status, 'passed', JSON.stringify(slow.assertions));
+    assert.equal(slow.overLimit.limitMs, 20);
+    assert.ok(slow.overLimit.ms >= 100);
+    const check = slow.assertions.find((a) => /response time/.test(a.desc));
+    assert.equal(check.pass, true);
+    assert.ok(check.warn && /over the limit \(a warning, not a failure\)/.test(check.message));
+    assert.equal(fast.status, 'passed'); assert.equal(fast.overLimit, undefined, 'a test within its limit carries no warning');
+    assert.equal(both.status, 'failed', 'the wrong status still fails the test');
+    assert.ok(both.overLimit, 'and the slowness is still reported');
+    assert.equal(result.summary.failed, 1);
+    assert.equal(result.summary.slower, 2, 'both slow tests are counted as warnings');
+    assert.equal(isGreen({ ...result, apis: result.apis.map((a) => ({ ...a, tests: a.tests.filter((t) => t.name !== 'Slow and also wrong') })), summary: { ...result.summary, failed: 0, errors: 0 } }), true);
+  });
+
+  test('the checks of an exceeded limit are the only ones that carry warn; evaluating maxTimeMs directly', () => {
+    const { checkExpectations: check } = { checkExpectations };
+    const over = check({ maxTimeMs: 100 }, { status: 200, headers: {}, text: '', durationMs: 101 })[0];
+    assert.deepEqual({ pass: over.pass, warn: over.warn }, { pass: true, warn: { ms: 101, limitMs: 100 } });
+    const ok = check({ maxTimeMs: 100 }, { status: 200, headers: {}, text: '', durationMs: 100 })[0];
+    assert.deepEqual({ pass: ok.pass, warn: ok.warn }, { pass: true, warn: undefined });
   });
 });
 

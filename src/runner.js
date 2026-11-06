@@ -29,7 +29,7 @@ export const scenarioOf = (test) => test.scenario
  * Runs one test (with retries). Result status: passed | failed | error | skipped.
  * A failure is ALWAYS a failure, in every run: the optional `issue` text of a test only documents the root cause, it never changes the status.
  */
-async function runTest(api, test, ctx, baseUrl, settings, control) {
+async function runTest(api, test, ctx, baseUrl, settings, control, hooks = {}) {
   const result = { name: test.name, scenario: scenarioOf(test), status: 'passed', durationMs: 0, assertions: [], attempts: 0 };
   if (test.description) result.description = test.description;
   if (test.issue) result.issue = String(test.issue);
@@ -40,9 +40,10 @@ async function runTest(api, test, ctx, baseUrl, settings, control) {
     result.attempts = attempt;
     const t0 = performance.now();
     try {
-      const out = await executeTest(api, test, ctx, baseUrl, settings, { shouldStop: () => control.stopped });
+      const out = await executeTest(api, test, ctx, baseUrl, settings, { shouldStop: () => control.stopped, onPoll: hooks.onPoll });
       Object.assign(result, out, { error: undefined, extracted: redactBody(out.extracted) }); // ctx.vars below keeps the real values
       result.status = out.assertions.every((a) => a.pass) ? 'passed' : 'failed';
+      result.overLimit = out.assertions.find((a) => a.warn)?.warn;   // over its maxTimeMs: a warning, the status above does not change
       Object.assign(ctx.vars, out.extracted); // kept even if a check failed: a slow response must not cascade into 'Unresolved variable' errors
     } catch (e) {
       if (e instanceof RunStopped) { // the user stopped the run while this test was polling: not a failure, just not finished
@@ -206,7 +207,7 @@ export async function runSuite(options = {}) {
     return {
       apis: apiResults.length, total: all.length, passed: count('passed'), failed: count('failed'), errors: count('error'),
       skipped: count('skipped'),
-      slower: all.filter((t) => t.perf).length,   // performance WARNINGS: passed, but clearly slower than the last time (src/baseline.js); never a failure
+      slower: all.filter((t) => t.perf || t.overLimit).length,   // performance WARNINGS, never a failure: clearly slower than the last time (src/baseline.js) or over its own time limit (maxTimeMs)
       setupErrors: apiResults.filter((a) => a.setupError).length,
     };
   };
@@ -268,7 +269,7 @@ export async function runSuite(options = {}) {
       for (const { test, setup } of testsFor(entry)) {
         if (await control.gate(pauseHooks) === 'stop') { stopped = true; break; }   // waits here while the run is paused
         live?.testStart(apiResult.name, test.name, scenarioOf(test));
-        const r = await runTest(api, test, ctx, baseUrl, settings, control);
+        const r = await runTest(api, test, ctx, baseUrl, settings, control, { onPoll: (n, max) => live?.testPoll(n, max) });
         if (setup) r.setup = true;   // ran only because other tests need its values (negative run / prerequisite API)
         if (r.status === 'passed') { const slow = slowerThanBefore(baseline.get(baselineKey(apiResult.name, test.name)), r.durationMs, perf); if (slow) r.perf = slow; }   // a warning, the test stays passed
         if (entry.file === preTestFile && test.extract && ['failed', 'error'].includes(r.status)) preTestFailure ??= { test: test.name, why: r.error ?? r.assertions.filter((a) => !a.pass).map((a) => a.message).join('; ') };

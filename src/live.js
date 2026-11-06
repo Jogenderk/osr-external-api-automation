@@ -50,6 +50,14 @@ export class LiveRun {
     this.writeLive();
   }
 
+  /** A polling test asked again: the viewer shows "poll 412 / 1000" so a long poll does not look like a hung run. Written at most every pollWriteMs (and by the heartbeat), not on every poll. */
+  static pollWriteMs = 3000;
+  testPoll(polls, max) {
+    if (!this.current) return;
+    this.current = { ...this.current, poll: { done: polls, max } };
+    if (Date.now() - (this.lastLiveAt ?? 0) >= LiveRun.pollWriteMs) this.writeLive();
+  }
+
   testDone(result) {
     this.done++;
     this.current = null;
@@ -94,6 +102,7 @@ export class LiveRun {
   }
 
   writeLive() {
+    this.lastLiveAt = Date.now();
     try { writeJsonAtomic(path.join(this.dir, 'live.json'), this.liveData()); } catch { /* ignore */ }
   }
 

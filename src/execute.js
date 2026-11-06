@@ -153,15 +153,18 @@ export const PollDefaults = { intervalMs: 2000, maxAttempts: 1000 };
  * poll: repeat the same request until `until` holds (e.g. an async operation reaches "Success").
  * Stops early when `abortOn` matches (a terminal failure state) or the server answers with an error status.
  */
-async function pollUntil(cfg, first, send, shouldStop) {
+async function pollUntil(cfg, first, send, shouldStop, onPoll) {
   const { until, abortOn, intervalMs = PollDefaults.intervalMs, maxAttempts = PollDefaults.maxAttempts } = cfg;
   let response = first;
   let polls = 1;
+  onPoll?.(polls, maxAttempts);
   while (!holds(until, response) && !(abortOn && holds(abortOn, response)) && response.status < 400 && polls < maxAttempts) {
-    await sleep(intervalMs);
+    // "every intervalMs": the wait is what is left of the interval after the request itself (a 1.1 s answer + a 2 s wait made 1000 polls last 50 minutes, not 33)
+    await sleep(Math.max(0, intervalMs - (Number(response.durationMs) || 0)));
     if (shouldStop?.()) throw new RunStopped();
     response = await send();
     polls++;
+    onPoll?.(polls, maxAttempts);
   }
   const met = holds(until, response);
   return {
@@ -219,7 +222,7 @@ export async function executeTest(api, test, ctx, baseUrl, settings, opts = {}) 
 
   let response = await sendAuthed();
   let pollAssertion;
-  if (t.poll) ({ response, assertion: pollAssertion } = await pollUntil(t.poll, response, sendAuthed, opts.shouldStop));
+  if (t.poll) ({ response, assertion: pollAssertion } = await pollUntil(t.poll, response, sendAuthed, opts.shouldStop, opts.onPoll));
 
   const assertions = checkExpectations(t.expect, response).map(maskAssertion);
   if (pollAssertion) assertions.unshift(pollAssertion);

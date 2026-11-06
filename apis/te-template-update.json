@@ -62,7 +62,7 @@
     },
     {
       "name": "Template update status (osr-template-update-result) is polled until the update is finished (Success or Completed)",
-      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 1000 times, every 2 seconds (about 33 minutes at most), and FAIL when it is still not finished.",
+      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 1000 times, every 2 seconds (about 33 minutes at most), and FAIL when it is still not finished. The answer of a finished update (Success or Completed) must carry the NEW financialPeriodId of the period the update created, not the one the suite created before (var financialPeriodId); it is saved as tuNewFinancialPeriodId.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/bulk/operations",
       "body": {
@@ -98,7 +98,10 @@
             ]
           },
           "$.result[0].commandResponse[0].reportEntityId": "{{vars.entityId}}",
-          "$.result[0].commandResponse[0].financialPeriodId": "{{vars.financialPeriodId}}"
+          "$.result[0].commandResponse[0].financialPeriodId": {
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "notEquals": "{{vars.financialPeriodId}}"
+          }
         }
       },
       "headers": {
@@ -121,7 +124,29 @@
         "readOnly": true
       },
       "extract": {
-        "updateStatus": "$.result[0].commandResponse[0].status"
+        "updateStatus": "$.result[0].commandResponse[0].status",
+        "tuNewFinancialPeriodId": "$.result[0].commandResponse[0].financialPeriodId"
+      }
+    },
+    {
+      "name": "Get financial periods after the update: the new financial period is in the list, not only the old one",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.tuNewFinancialPeriodId}}"
+            ]
+          }
+        }
       }
     },
     {
@@ -166,7 +191,8 @@
         },
         "body": {
           "$.result[0].status": "Success",
-          "$.result[0].commandResponse[0].status": "{{vars.updateStatus}}"
+          "$.result[0].commandResponse[0].status": "{{vars.updateStatus}}",
+          "$.result[0].commandResponse[0].financialPeriodId": "{{vars.tuNewFinancialPeriodId}}"
         }
       },
       "headers": {
@@ -906,7 +932,8 @@
           },
           "$.result[?(@.reason=='Template update response not found')]": {
             "length": 1
-          }
+          },
+          "$.result[0].commandResponse[0].financialPeriodId": "{{vars.tuNewFinancialPeriodId}}"
         }
       },
       "headers": {

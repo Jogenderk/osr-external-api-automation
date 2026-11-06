@@ -100,6 +100,7 @@ const runDigest = (run) => ({
   green: isGreen(run) && run.meta.status === 'finished', status: run.meta.status, name: run.meta.name, summary: run.summary,
   regressions: pick(run, 'failed', 'error'),
   slowerThanBefore: run.apis.flatMap((x) => x.tests.filter((t) => t.perf).map((t) => ({ api: x.name, test: t.name, ms: t.perf.ms, previousMs: t.perf.previousMs, percent: t.perf.percent }))),   // performance WARNINGS: passed, but slower than the last time
+  overTimeLimit: run.apis.flatMap((x) => x.tests.filter((t) => t.overLimit).map((t) => ({ api: x.name, test: t.name, ms: t.overLimit.ms, limitMs: t.overLimit.limitMs }))),   // over their maxTimeMs: WARNINGS, never failures
   setupErrors: run.apis.filter((a) => a.setupError).map((a) => ({ api: a.name, error: a.setupError })),
 });
 const keepRuns = () => loadConfig().settings?.reportsKeep ?? 40;

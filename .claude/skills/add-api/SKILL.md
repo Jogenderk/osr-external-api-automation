@@ -31,7 +31,7 @@ Do not leave "any status" lists behind - `npm run validate` warns about them.
 
 ## 4. Test design (what a complete API looks like)
 For each endpoint write, in flow order (create -> read -> update -> read -> delete -> read):
-* **Positive**: status, content-type, key fields (`body`), exact values you sent (use `{{vars.x}}`), structure (`schema`), `maxTimeMs`, `extract` ids for later steps.
+* **Positive**: status, content-type, key fields (`body`), exact values you sent (use `{{vars.x}}`), structure (`schema`), `maxTimeMs` (a limit that is only a warning when exceeded: slow is never a failure), `extract` ids for later steps.
 * **Verify every write with a read** (GET after POST/PUT/DELETE): the created/changed values are present, the deleted ids are gone, the other items are untouched.
 * **Negative**: no token (401 `Invalid token`, `"auth": "none"`), unknown id, malformed id, missing/blank/invalid required fields, wrong types, wrong shape (not a list), duplicate, boundary values. Assert the real status AND message text (`{"contains": "..."}`) - a bare 400 can come from an unrelated rule.
 * **Get DC data read-backs** (`GET .../bulk/data`): assert that the required values are present (`notEmpty` on the filter match of the element, `containsAll`, `every`) and, after a delete, that the deleted value is gone (`length: 0` on its filter match). Never assert the length of the whole answer, a count of elements or a comparison of counts: the user does not want them.

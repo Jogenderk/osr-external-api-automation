@@ -204,6 +204,7 @@ if (command === 'list') {
         if (!values.quiet || ['failed', 'error'].includes(t.status)) {
           console.log(`  ${ICON[t.status]} ${t.name} ${color.dim}${t.durationMs}ms${t.response ? ` HTTP ${t.response.status}` : ''}${t.attempts > 1 ? ` (${t.attempts} attempts)` : ''}${t.setup ? ' (setup)' : ''}${t.tokenRefresh ? ' (token refreshed)' : ''}${t.networkRetries ? ` (network retry x${t.networkRetries})` : ''}${color.reset}`);
         }
+        if (t.overLimit) console.log(`      ${color.yellow}⚠ slow: ${fmtDur(t.overLimit.ms)} against its limit of ${fmtDur(t.overLimit.limitMs)} - a warning, not a failure${color.reset}`);
         if (t.perf) console.log(`      ${color.yellow}⚠ performance warning: ${fmtDur(t.perf.ms)} against ${fmtDur(t.perf.previousMs)} the last time (+${t.perf.percent}%) - a warning, the test passed${color.reset}`);
         if (t.status === 'failed') t.assertions.filter((a) => !a.pass).forEach((a) => console.log(`      ${color.red}${a.desc}: ${a.message}${color.reset}`));
         if (t.status === 'error') console.log(`      ${color.red}${t.error}${color.reset}`);

@@ -105,8 +105,13 @@ export function checkExpectations(expect = {}, response) {
     add(`status is ${allowed.join(' or ')}`, allowed.includes(response.status) ? [] : [`got ${response.status}`], { expected: allowed.length === 1 ? allowed[0] : allowed, actual: response.status });
   }
   if (expect.maxTimeMs !== undefined) {
-    add(`response time <= ${expect.maxTimeMs}ms`,
-      response.durationMs <= expect.maxTimeMs ? [] : [`took ${response.durationMs}ms`], { expected: `<= ${expect.maxTimeMs}ms`, actual: `${response.durationMs}ms` });
+    // A time limit is a PERFORMANCE WARNING, never a failure (the user's decision): the check passes; when the limit is exceeded it carries `warn`
+    // and the runner marks the test as over its limit (shown as "slow", counted in summary.slower), the status stays what the other checks say.
+    const over = response.durationMs > expect.maxTimeMs;
+    add(`response time <= ${expect.maxTimeMs}ms`, [], {
+      expected: `<= ${expect.maxTimeMs}ms`, actual: `${response.durationMs}ms`,
+      ...(over ? { warn: { ms: response.durationMs, limitMs: expect.maxTimeMs }, message: `took ${response.durationMs}ms: over the limit (a warning, not a failure)` } : {}),
+    });
   }
   for (const [name, rule] of Object.entries(expect.headers ?? {})) {
     const actual = response.headers[name.toLowerCase()];

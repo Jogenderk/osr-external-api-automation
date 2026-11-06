@@ -274,7 +274,10 @@ input.plain:focus { border-color: var(--accent); box-shadow: var(--ring); outlin
 .ring-mid b { font-size: 31px; line-height: 1; font-weight: 780; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .ring-mid b small { margin-left: 1px; font-size: 15px; font-weight: 700; color: var(--text-2); }
 .ring-mid span { margin-top: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-.ring-cap { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ring-cap { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
+.ring-whole { display: block; margin-top: 3px; font-weight: 500; color: var(--text-2); }
+.ring-whole b { color: var(--text); font-weight: 700; }
+.lp-scope { color: var(--muted); font-weight: 500; }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 12px 14px; text-align: left; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); transition: border-color .15s, box-shadow .15s, transform .15s; }
 button.tile:hover:not(:disabled) { border-color: var(--border-2); box-shadow: var(--shadow-2); transform: translateY(-1px); }
@@ -427,6 +430,7 @@ button.dep:hover { border-color: var(--accent); color: var(--accent); background
 .sico { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none; background: var(--s3); color: var(--skip); }
 .sico.passed { background: var(--pass-soft); color: var(--pass); } .sico.failed { background: var(--fail-soft); color: var(--fail); } .sico.error { background: var(--err-soft); color: var(--err); }
 .sico.skipped { background: var(--skip-soft); color: var(--skip); }
+.sico.warn { background: var(--warn-soft); color: var(--warn); }
 .sico.sm { width: 20px; height: 20px; }
 .mth { padding: 0 6px; border-radius: 6px; font: 700 10.5px/18px var(--mono); letter-spacing: .02em; background: var(--s3); color: var(--text-2); flex: none; }
 .m-GET { background: var(--pos-soft); color: var(--pos); } .m-POST { background: var(--pass-soft); color: var(--pass); } .m-PUT { background: var(--warn-soft); color: var(--warn); } .m-PATCH { background: var(--accent-soft); color: var(--accent); } .m-DELETE { background: var(--fail-soft); color: var(--fail); }
@@ -491,6 +495,8 @@ table.kv td.act { width: 1%; text-align: right; padding-left: 0; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
 .as { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; margin-bottom: 7px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--s2); }
 .as.bad { background: var(--fail-soft); border-color: var(--fail-line); }
+.as.warn { background: var(--warn-soft); border-color: var(--warn-line); }
+.as.warn .as-msg { color: var(--warn); }
 .as-desc { font-weight: 580; font-size: 13px; word-break: break-word; }
 .as-msg { margin-top: 3px; color: var(--fail); font-size: 12.5px; word-break: break-word; }
 .ea { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 6px 0 0; font: 12px/1.45 var(--mono); }
@@ -557,6 +563,7 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
 .lc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .lc-name.wrap { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lc-el { flex: none; font: 12.5px var(--mono); color: var(--accent); min-width: 56px; text-align: right; }
+.lc-poll { flex: none; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-2); background: var(--surface); font: 600 11.5px var(--mono); color: var(--text-2); }
 .livecounts { grid-column: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .livebar.stopped .livecounts, .livebar.aborted .livecounts, .livebar.interrupted .livecounts { grid-column: 3; }
 .fr-top .hpill, .fr-top .tdur { flex: none; }
@@ -1078,7 +1085,7 @@ const STATUSES = ['passed', 'failed', 'error', 'skipped'];
 const SI = { passed: ic('check', 13), failed: ic('x', 13), error: ic('alert', 12), skipped: ic('minus', 13) };
 const LABEL = { passed: 'Passed', failed: 'Failed', error: 'Error', skipped: 'Skipped' };
 const TABS = ['response', 'request', 'assertions', 'info'];
-const SCNS = ['positive', 'negative', 'all'];
+const SCNS = ['all', 'positive', 'negative'];   // tab order of the Runs view: All first
 const SCN_LABEL = { positive: 'Positive', negative: 'Negative', all: 'All scenarios' };
 const ST_FILTERS = ['all', 'failed', 'passed', 'skipped', 'setup', 'slower'];
 const ACTIVE = ['running', 'paused'];
@@ -1175,7 +1182,7 @@ const S = {
   group: 'all',                                       // the group tab (all | a tag of config.groups): narrows the run view AND the APIs view to the APIs of that group
   runs: [], runsErr: null, runFilter: '', runsAll: false, newRuns: 0,
   runId: null, loading: true, loadErr: null,
-  scn: 'positive', st: 'all', q: '', sort: store.get('viewer.sort') || 'flow', view: store.get('viewer.view') || 'cards',
+  scn: 'all', st: 'all', q: '', sort: store.get('viewer.sort') || 'flow', view: store.get('viewer.view') || 'cards',
   api: null, test: null, tab: null, failOnly: false, detailOpen: true,
   rail: true, theme: store.get('viewer.theme') || 'auto', listW: null,      // null = automatic width
   apiWanted: null, testWanted: null, ovScroll: 0, ovRestore: false,
@@ -1189,7 +1196,7 @@ const S = {
 /** What the server allows (from /api/info). An exported report talks to no server, so nothing is allowed there. */
 const can = { run: false, apis: false, del: false, known: false };
 /** The APIs tab. */
-const A = { list: null, groups: [], loading: false, err: null, sel: null, q: '', filter: 'all', tScn: 'positive', tq: '', onlyIssues: false, onlySkipped: false, descOpen: false, open: new Set(), at: 0 };
+const A = { list: null, groups: [], loading: false, err: null, sel: null, q: '', filter: 'all', tScn: 'all', tq: '', onlyIssues: false, onlySkipped: false, descOpen: false, open: new Set(), at: 0 };
 Object.defineProperty(A, 'group', { get: () => S.group, set: (v) => { S.group = v; }, enumerable: true });   // one group tab for both views: choose it in Runs and it is still chosen in APIs
 let D = null;                              // prepared run data
 let loadToken = 0;
@@ -1241,7 +1248,7 @@ function prepare(raw) {
       t.name = String(t.name ?? `Test ${ti + 1}`);
       t._i = ti; t._a = a; t._st = t.status === 'known' ? 'failed' : STATUSES.includes(t.status) ? t.status : 'error'; t.issue = String(t.issue ?? t.knownIssue ?? '');   // old runs: status known -> failed, knownIssue -> issue
       t._setup = t.setup === true;
-      t._slow = Boolean(t.perf);                           // performance WARNING: passed, but slower than the last time (the status stays passed)
+      t._slow = Boolean(t.perf || t.overLimit);            // performance WARNING (never a failure): slower than the last time, or over the test's own time limit
       t._scn = scnOf(t) === 'negative' ? 'negative' : 'positive';
       if (t._scn === 'positive') t._step = ++step;
       a._by.set(t.name, t);
@@ -1339,10 +1346,9 @@ function ensureSel(a, list) {
   return pick;
 }
 
-/** Scenario a run opens on when the link names none: a negative-only run has no positive flow to show. Old runs: positive. */
-function defScn(id = S.runId) {
-  const f = S.runs.find((x) => x.id === id)?.filters ?? (id === S.runId ? D?.raw?.meta?.filters : null);
-  return f?.scenario === 'negative' ? 'negative' : 'positive';
+/** Scenario a run opens on when the link names none: All (the user's choice), for every run - the All tab of a positive-only or negative-only run holds exactly its tests. */
+function defScn() {
+  return 'all';
 }
 /** The entry of the run that executes right now (also one started from a terminal), or null. */
 const activeEntry = () => S.runs.find((r) => isAct(r.status)) ?? null;
@@ -1781,12 +1787,14 @@ const pickModule = (countOf) => (A.groups.find((g) => countOf(g.tag) > 0) ?? A.g
 function renderRunGroups() {
   const el = $('#runGroups');
   if (!el) return;
-  if (A.groups.length && D && (S.group === 'all' || !groupOf(S.group))) { S.group = pickModule((t) => D.groupCounts[t] ?? 0); syncGroup(); }   // no link, or a module that does not exist (any more)
+  // a module with no API in this run has no tab (the user's rule): when the selected module is such a module, the first module that has APIs opens instead
+  const has = (t) => (D?.groupCounts[t] ?? 0) > 0, anyHas = A.groups.some((g) => has(g.tag));
+  if (A.groups.length && D && (S.group === 'all' || !groupOf(S.group) || (anyHas && !has(S.group)))) { S.group = pickModule((t) => D.groupCounts[t] ?? 0); syncGroup(); }   // no link, a module that does not exist (any more), or one that is not in this run
   el.hidden = !D || EXPORT || !A.groups.length;
   if (el.hidden) return;
   const n = D.groupCounts;
   const tab = (g) => `<button class="gtab${S.group === g.tag ? ' on' : ''}${n[g.tag] ? '' : ' blank'}" role="tab" aria-selected="${S.group === g.tag}" data-rgroup="${esc(g.tag)}" title="${n[g.tag] ? '' : 'No API of this module in this run'}">${esc(g.name)}<span class="cnt">${n[g.tag] ?? 0}</span></button>`;
-  setHtml(el, A.groups.map(tab).join(''));
+  setHtml(el, (anyHas ? A.groups.filter((g) => has(g.tag)) : A.groups).map(tab).join(''));
 }
 /**
  * Level 2: one tab per API of the selected module, in run order, with an Overview tab first (the summary and the API cards). Each tab shows the result of
@@ -1824,8 +1832,12 @@ function renderControls() {
   ctl.hidden = false;
   const a = curApi();
   const SCN_INFO = { positive: ['Positive', 'Happy-path flow: tests that expect a success response'], negative: ['Negative', 'Tests that expect an error response'], all: ['All', 'Every test'] };
-  // level 3: the scenario tabs count the selected API (the whole module while the Overview is open)
-  setHtml($('#scnSeg'), SCNS.map((k) => {
+  // level 3: the scenario tabs count the selected API (the whole module while the Overview is open). A tab whose count is 0 is not shown (the user's rule);
+  // when the selected scenario is one of them the first one that has tests opens instead. Nothing finished yet: all three stay, so the bar is never empty.
+  const scnTotal = (k) => (a ? a._tl[k] : D.tl[k]).total;
+  const scnShown = SCNS.filter((k) => scnTotal(k) > 0);
+  if (scnShown.length && !scnShown.includes(S.scn)) S.scn = scnShown[0];
+  setHtml($('#scnSeg'), (scnShown.length ? scnShown : SCNS).map((k) => {
     const c = a ? a._tl[k] : D.tl[k], bad = c.failed + c.error + (k !== 'negative' ? (a ? (a.setupError ? 1 : 0) : D.setupErrors) : 0);
     return `<button role="tab" aria-selected="${!S.feed && S.scn === k}" class="s-${k}${!S.feed && S.scn === k ? ' on' : ''}" data-scn="${k}" title="${esc(SCN_INFO[k][1])}"><span class="dot"></span>${SCN_INFO[k][0]}<span class="cnt">${c.passed}/${c.total}</span>${bad ? `<span class="bdg" title="${plural(bad, 'failing test')}">${bad}</span>` : ''}</button>`;
   }).join('') + feedTab());
@@ -2026,10 +2038,15 @@ function heroHtml(c, errs) {
     : ringSvg([
       { n: c.passed, cls: 'pass', label: 'Passed' }, { n: failedOnly, cls: 'fail', label: 'Failed' }, { n: errs, cls: 'err', label: 'Errors' }, { n: c.skipped, cls: 'skip', label: 'Skipped' },
     ], ran, `Pass rate ${rate == null ? 'not available' : `${rateTxt} percent`}: ${c.passed} passed, ${failedOnly} failed, ${errs} errors, ${c.skipped} skipped`);
+  // The ring counts the tests of the selected tab (module + scenario); the live bar above counts the WHOLE run. They are the same number when the tab is the whole
+  // run; on any other tab both say what they count, and the whole-run figure is repeated under the ring, so the two percentages can never look contradictory.
+  const lp = D.running ? S.live?.progress : null, wDone = nn(lp?.done), wTotal = nn(lp?.total);
+  const wholePct = wTotal ? Math.min(100, Math.round((wDone / wTotal) * 100)) : null;
+  const scoped = D.running && wholePct != null && (wDone !== scnDone || wTotal !== scnPlanned);
   const ringNum = D.running ? String(Math.round(progress * 100)) : rateTxt;
-  const ringLbl = D.running ? (paused ? 'paused' : 'complete') : 'pass rate';
+  const ringLbl = D.running ? (paused ? 'paused' : scoped ? (S.scn === 'all' ? 'this module' : `${S.scn} done`) : 'complete') : 'pass rate';
   const ringCap = D.running
-    ? `${S.scn === 'all' ? '' : `${esc(scnLbl)} · `}${rate == null ? 'no result yet' : `${pctOf(rate)}% passing so far`} · ${plural(pending, 'test')} to go`
+    ? `${S.scn === 'all' ? '' : `${esc(scnLbl)} · `}${rate == null ? 'no result yet' : `${pctOf(rate)}% passing so far`} · ${plural(pending, 'test')} to go${scoped ? `<span class="ring-whole" title="The live bar above counts the whole run: every module and every scenario">Whole run · <b>${wholePct}%</b> · ${fmtNum(wDone)} / ${fmtNum(wTotal)} tests</span>` : ''}`
     : esc(scnLbl);
   const tile = (cls, label, value, sub, attrs = '', tag = 'button') => `<${tag} class="tile ${cls}" ${attrs}><span class="t-l"><i class="sw"></i>${label}</span><b class="t-v">${value}</b><span class="t-s">${sub}</span></${tag}>`;
   const started = run?.startedAt ?? meta?.startedAt, dur = run?.durationMs ?? meta?.durationMs;
@@ -2040,7 +2057,7 @@ function heroHtml(c, errs) {
     tile(`err${errs ? ' hot' : ''}`, 'Errors', fmtNum(errs), errs ? 'request or setup could not complete' : 'none', 'data-st="failed" title="Errors count as failing: they are shown with the failed tests"'),
     tile('skip', 'Skipped', fmtNum(c.skipped), c.skipped ? pct(c.skipped) : 'none', 'data-st="skipped" title="Filter: skipped"'),
     tile('setup', 'Setup steps', fmtNum(D.setupCount), D.setupCount ? 'prepare data for other tests' : 'none in this run', D.setupCount ? 'data-setup-jump title="Show the setup steps (all scenarios)"' : 'disabled'),
-    ...(D.slowCount ? [tile('slow hot', 'Slower', fmtNum(D.slowCount), 'than the previous run (warning)', 'data-st="slower" title="Tests that passed but took clearly longer than the last time: a warning, not a failure"')] : []),
+    ...(D.slowCount ? [tile('slow hot', 'Slower', fmtNum(D.slowCount), 'slow or slower than before (warning)', 'data-st="slower" title="Tests that took clearly longer than the last time, or longer than their own time limit: a warning, not a failure"')] : []),
     tile('time', 'Duration', D.running ? `<span data-live-el="${esc(started)}"></span>` : esc(fmtDur(dur) || '—'), D.running ? 'elapsed' : 'wall-clock time', '', 'div'),
   ].join('');
   const nodes = D.apis.filter((a) => a._sc.positive.length || isActiveApi(a));
@@ -2104,7 +2121,7 @@ function renderOverview(el) {
     banner = progressBanner;
   }
   // performance warnings: tests that passed but took clearly longer than in the previous run (never a failure)
-  const slowBanner = D.slowCount && !filtering ? `<div class="banner warn">${ic('clock', 17)}<span>${plural(D.slowCount, 'test')} passed but took clearly longer than in the previous run: a performance warning, not a failure.</span><button class="link" data-st="slower">Show them</button></div>` : '';
+  const slowBanner = D.slowCount && !filtering ? `<div class="banner warn">${ic('clock', 17)}<span>${plural(D.slowCount, 'test')} took clearly longer than in the previous run or longer than their own time limit: a performance warning, not a failure.</span><button class="link" data-st="slower">Show them</button></div>` : '';
   const ctl = `<div class="ov-ctl"><label class="select"><select id="sort" aria-label="Sort APIs">${[['flow', 'Flow order'], ['failures', 'Failures first'], ['slowest', 'Slowest first']].map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>${ic('down', 14)}</label>
     <div class="seg sm" role="group" aria-label="Layout">${[['cards', 'grid', 'Cards'], ['list', 'list', 'List']].map(([k, i, l]) => `<button data-view="${k}" class="${S.view === k ? 'on' : ''}" aria-pressed="${S.view === k}" title="${l} layout" aria-label="${l} layout">${ic(i, 15)}</button>`).join('')}</div></div>`;
   const body = rows.length || pend.length
@@ -2147,7 +2164,7 @@ function cardHtml(r) {
     fail ? `<span class="chip bad">${fail} failing</span>` : '',
     causes.size ? `<span class="chip" title="${esc(issueTitle(failing))}">${ic('info', 11)}${plural(causes.size, 'root cause')}</span>` : '',
     t.skipped ? `<span class="chip">${t.skipped} skipped</span>` : '',
-    a._slow ? `<span class="chip warn" title="Tests of this API that passed but were slower than in the previous run (a warning, not a failure)">${ic('clock', 11)}${a._slow} slower</span>` : '',
+    a._slow ? `<span class="chip warn" title="Tests of this API that were slower than in the previous run or over their own time limit (a warning, not a failure)">${ic('clock', 11)}${a._slow} slower</span>` : '',
     t.setup && S.scn !== 'negative' ? `<span class="chip setup" title="Steps that ran only because other tests need their data">${plural(t.setup, 'setup step')}</span>` : '',
     !D.running && D.status !== 'finished' && a._planTotal > a.tests.length ? `<span class="chip" title="The run stopped before these tests started">${a._planTotal - a.tests.length} not run</span>` : '',
     filtering ? `<span class="chip acc">${plural(hits.length, 'match').replace('matchs', 'matches')}</span>` : '',
@@ -2232,7 +2249,7 @@ function rowHtml(t, sel) {
   const tip = `${t.name}${t.description ? `\n${t.description}` : ''}${t._setup ? '\nSetup step: ran only because other tests need its data' : ''}${isBad(t) && t.issue ? `\nRoot cause: ${t.issue}` : ''}`;
   return `<button class="trow ${st}${sel ? ' sel' : ''}" data-t="${t._i}"${sel ? ' aria-current="true"' : ''} title="${esc(tip)}">
     <span class="sico ${st}">${SI[st]}</span>
-    <span class="tmain"><span class="tname">${lead}${esc(t.name)}</span><span class="tsub">${req ? `<span class="mth m-${m}">${m}</span>${pathHtml(req.url)}` : `<span class="tpath faint">${st === 'skipped' ? 'skipped — not sent' : 'request not sent'}</span>`}${t._setup ? setupChip : ''}${t._slow ? `<span class="chip warn sm" title="${esc(slowText(t.perf))}">${ic('clock', 10)}Slower</span>` : ''}</span></span>
+    <span class="tmain"><span class="tname">${lead}${esc(t.name)}</span><span class="tsub">${req ? `<span class="mth m-${m}">${m}</span>${pathHtml(req.url)}` : `<span class="tpath faint">${st === 'skipped' ? 'skipped — not sent' : 'request not sent'}</span>`}${t._setup ? setupChip : ''}${t._slow ? `<span class="chip warn sm" title="${esc(t.perf ? slowText(t.perf) : `Over its time limit: ${fmtDur(t.overLimit.ms)} against ${fmtDur(t.overLimit.limitMs)}. A warning only.`)}">${ic('clock', 10)}${t.perf ? 'Slower' : 'Slow'}</span>` : ''}</span></span>
     <span class="tright">${res ? `<span class="hpill ${hpillCls(t)}">${num(res.status)}</span>` : ''}<span class="tdur">${st === 'skipped' ? '' : esc(fmtDur(t.durationMs))}</span></span></button>`;
 }
 const rowFor = (t) => (t ? $(`#tlBody [data-t="${t._i}"]`) : null);
@@ -2261,7 +2278,8 @@ function renderDetail() {
   const badges = [
     `<span class="badge b-${st}">${SI[st]}${LABEL[st]}</span>`,
     `<span class="badge b-${t._scn}">${cap(t._scn)}</span>`,
-    t._slow ? `<span class="badge b-warn" title="${esc(slowText(t.perf))}">${ic('clock', 11)}Slower than before · ${esc(fmtDur(t.perf.ms))} vs ${esc(fmtDur(t.perf.previousMs))} (+${num(t.perf.percent)}%)</span>` : '',
+    t.perf ? `<span class="badge b-warn" title="${esc(slowText(t.perf))}">${ic('clock', 11)}Slower than before · ${esc(fmtDur(t.perf.ms))} vs ${esc(fmtDur(t.perf.previousMs))} (+${num(t.perf.percent)}%)</span>` : '',
+    t.overLimit ? `<span class="badge b-warn" title="${esc(`Over the time limit of this test: ${fmtDur(t.overLimit.ms)} against ${fmtDur(t.overLimit.limitMs)}. A warning only: it does not fail the test.`)}">${ic('clock', 11)}Slow · ${esc(fmtDur(t.overLimit.ms))} (limit ${esc(fmtDur(t.overLimit.limitMs))})</span>` : '',
     t._setup ? `<span class="badge b-setup" title="Setup step: it ran only because other tests need the data it creates">${ic('wrench', 11)}Setup</span>` : '',
     t._step ? `<span class="badge">Step ${t._step}</span>` : '',
     res ? `<span class="hpill ${hpillCls(t)}">${num(res.status)} ${esc(HTTP_TEXT[res.status] ?? '')}</span>` : '',
@@ -2337,7 +2355,7 @@ function assertionsTab(t) {
   if (!list.length) return `<div class="empty-note">${t._st === 'skipped' ? 'Skipped tests have no assertions.' : t.error ? 'No assertions were evaluated — the request failed before a response arrived.' : 'This test has no assertions.'}</div>`;
   const bad = list.filter((x) => !x.pass).length, shown = S.failOnly ? list.filter((x) => !x.pass) : list;
   return `<div class="as-head"><b>${list.length - bad} of ${list.length} passed</b>${bad ? `<span class="chip bad">${bad} failing</span>` : ''}<span class="spacer"></span>${bad && list.length > bad ? `<label class="chk"><input type="checkbox" id="failOnly"${S.failOnly ? ' checked' : ''}>Failures only</label>` : ''}</div>
-    ${shown.map((a) => `<div class="as ${a.pass ? 'ok' : 'bad'}"><span class="sico sm ${a.pass ? 'passed' : 'failed'}">${a.pass ? ic('check', 12) : ic('x', 12)}</span><div><div class="as-desc">${esc(a.desc)}${a.polls ? ` <span class="badge" style="margin-left:6px">${num(a.polls)} requests</span>` : ''}</div>${!a.pass && a.message ? `<div class="as-msg">${esc(a.message)}</div>` : ''}${eaHtml(a)}</div></div>`).join('')}`;
+    ${shown.map((a) => `<div class="as ${a.warn ? 'warn' : a.pass ? 'ok' : 'bad'}"><span class="sico sm ${a.warn ? 'warn' : a.pass ? 'passed' : 'failed'}">${a.warn ? ic('clock', 12) : a.pass ? ic('check', 12) : ic('x', 12)}</span><div><div class="as-desc">${esc(a.desc)}${a.warn ? ' <span class="badge b-warn" style="margin-left:6px">warning</span>' : ''}${a.polls ? ` <span class="badge" style="margin-left:6px">${num(a.polls)} requests</span>` : ''}</div>${(!a.pass || a.warn) && a.message ? `<div class="as-msg">${esc(a.message)}</div>` : ''}${eaHtml(a)}</div></div>`).join('')}`;
 }
 function infoTab(t) {
   const a = t._a, vars = Object.entries(t.extracted || {});
@@ -2532,10 +2550,10 @@ function liveBarHtml(L) {
   if (isAct(st)) {
     const paused = st === 'paused';
     const badge = paused ? `<span class="livebadge warn">${ic('pause', 13)}Paused</span>` : '<span class="livebadge"><i class="pulse"></i>Running</span>';
-    const prog = `<div class="liveprog"><div class="lp-top"><b>${pct}%</b><span>${done} / ${total} tests</span><span class="lv-age" data-live-age title="How long ago this page last got an answer from the server (it asks every second)"></span><span class="lp-el">${ic('timer', 12)}<span data-live-el="${esc(started)}"></span></span></div><div class="lp-bar${paused ? ' paused' : ''}"><i style="width:${pct}%"></i></div></div>`;
+    const prog = `<div class="liveprog"><div class="lp-top"><b title="Progress of the whole run: every module and every scenario">${pct}%</b><span>${done} / ${total} tests<span class="lp-scope"> · whole run</span></span><span class="lv-age" data-live-age title="How long ago this page last got an answer from the server (it asks every second)"></span><span class="lp-el">${ic('timer', 12)}<span data-live-el="${esc(started)}"></span></span></div><div class="lp-bar${paused ? ' paused' : ''}"><i style="width:${pct}%"></i></div></div>`;
     let cur;
     if (paused) cur = `<div class="livecur paused">${ic('pause', 14)}<span class="lc-name">Paused - waiting between tests</span></div>`;
-    else if (L.current) cur = `<div class="livecur" title="${esc(`${L.current.api} › ${L.current.test}`)}"><span class="spin"></span><span class="lc-name">${esc(shortName(L.current.api))} › ${esc(L.current.test)}</span><span class="lc-el" data-live-el="${esc(L.current.startedAt)}"></span></div>`;
+    else if (L.current) cur = `<div class="livecur" title="${esc(`${L.current.api} › ${L.current.test}`)}"><span class="spin"></span><span class="lc-name">${esc(shortName(L.current.api))} › ${esc(L.current.test)}</span>${L.current.poll ? `<span class="lc-poll" title="${esc(`This test asks the API again and again until the operation is finished: poll ${L.current.poll.done} of at most ${L.current.poll.max}, then the test fails. The run is waiting, not stuck.`)}">poll ${fmtNum(L.current.poll.done)} / ${fmtNum(L.current.poll.max)}</span>` : ''}<span class="lc-el" data-live-el="${esc(L.current.startedAt)}"></span></div>`;
     else cur = '<div class="livecur"><span class="spin"></span><span class="lc-name muted">Starting…</span></div>';
     return `${badge}${prog}<div class="livectl">${ctlHtml(L)}</div>${cur}${counts}`;
   }
@@ -2847,13 +2865,34 @@ function feedTab() {
    run-list polling (new runs, runs that finished or changed state elsewhere: terminal, another tab)
    ===================================================================================================== */
 let seenIds = new Set();
+/**
+ * The browser tab title says what the runs are doing, so it is visible from any other tab: "▶ 61% · 70% Running" while runs execute, and
+ * "✔ Run finished" / "✖ Run finished: N failing" when one ended while the page was in the background (until the page is looked at again).
+ */
+const BASE_TITLE = document.title;
+let titleNote = '';
+function syncTitle() {
+  if (EXPORT) return;
+  const act = activeEntries();
+  const pcts = act.map((r) => { const p = r.progress ?? {}; return p.total ? Math.min(100, Math.round((nn(p.done) / nn(p.total)) * 100)) : 0; });
+  const paused = act.length > 0 && act.every((r) => r.status === 'paused');
+  const head = act.length ? `${paused ? '⏸' : '▶'} ${pcts.map((x) => `${x}%`).join(' · ')} ${paused ? 'Paused' : 'Running'}` : '';
+  const t = [titleNote, head].filter(Boolean).join(' · ');
+  const next = t ? `${t} — ${BASE_TITLE}` : BASE_TITLE;
+  if (document.title !== next) document.title = next;
+}
 async function pollRuns(manual) {
   try {
     const prevNewest = S.runs[0]?.id;
+    const wasActive = new Set(activeEntries().map((r) => r.id));
     const runs = await fetchRuns();
     const fresh = runs.filter((r) => !seenIds.has(r.id));
     S.runs = runs; S.runsErr = null;
     fresh.forEach((r) => seenIds.add(r.id));
+    for (const id of wasActive) {                         // a run that ended since the last answer: say so in the tab title when nobody is looking
+      const e = entryOf(id);
+      if (e && !isAct(e.status) && document.hidden) { const bad = runCounts(e).bad; titleNote = e.status === 'finished' ? (bad ? `✖ Run finished: ${bad} failing` : '✔ Run finished') : `■ Run ${e.status}`; }
+    }
     const newest = runs[0];
     if (fresh.length && newest) {
       if (isAct(newest.status)) {
@@ -2872,7 +2911,7 @@ async function pollRuns(manual) {
       } else if (sel.status === 'finished' && D.running) await onFinished(sel.id, { status: 'finished' });   // the list noticed the end before the live loop (or the tab was hidden)
     }
     if (liveTarget()) startLive(); else stopLive();     // any run that executes keeps the 1 s loop (and the sidebar) going
-    renderNav(); renderRail(); renderRunHead(); renderLive();
+    renderNav(); renderRail(); renderRunHead(); renderLive(); syncTitle();
     if (C.open) { cmpGroupsBox(); cmpFoot(); }           // the dialog says "a run is in progress" (and which group is busy) the moment one starts elsewhere
   } catch (e) { if (manual) toast('Could not reload the run list'); }
 }
@@ -2883,7 +2922,7 @@ async function pollRuns(manual) {
    What to run (Full run | By group | Select APIs, the pre-test is locked) · Scenario (All by default) · Environment · Run name · summary
    By group: every ticked group is its own run; two or more groups start at the same moment and execute side by side.
    ===================================================================================================== */
-const SCN3 = ['positive', 'negative', 'all'];
+const SCN3 = ['all', 'positive', 'negative'];
 const C = { open: false, loading: false, err: null, plan: null, mode: 'full', sel: new Set(), groupSel: new Set(), scn: 'all', env: null, nameEdited: false, suggestion: '', results: {}, busy: false, tok: 0, pt: 0, q: '', confirm: '', submitting: false, serr: null, prefix: '' };
 
 const cmpShort = (n) => (C.prefix && n.startsWith(C.prefix) && n.length > C.prefix.length ? n.slice(C.prefix.length) : n);
@@ -3306,11 +3345,15 @@ function lastTally(a, k) {
 }
 /** Level 3 of the APIs view: Positive / Negative / All tabs of the selected API; the tests and the sample request below follow the chosen one. */
 function scenarioTabs(a) {
+  // a scenario in which the API has no test has no tab (the user's rule); the chosen one falls back to the first that has tests
+  const shown = ['all', 'positive', 'negative'].filter((k) => lastTally(a, k).total > 0);
+  const tabs = shown.length ? shown : ['all', 'positive', 'negative'];
+  if (!tabs.includes(A.tScn)) A.tScn = tabs[0];
   const tab = (k) => {
     const t = lastTally(a, k);
     return `<button role="tab" class="s-${k}${A.tScn === k ? ' on' : ''}" aria-selected="${A.tScn === k}" data-ascn="${k}" title="${k === 'all' ? 'Every test of this API' : `The ${k} tests of this API`}"><span class="dot"></span>${cap(k)}<span class="cnt">${t.ran ? `${t.passed}/${t.total}` : t.total}</span>${t.failed ? `<span class="bdg" title="${plural(t.failed, 'test')} failed in the last results">${t.failed}</span>` : ''}</button>`;
   };
-  return `<div class="scn-bar"><div class="seg" id="aScnSeg" role="tablist" aria-label="Scenario of this API">${['positive', 'negative', 'all'].map(tab).join('')}</div><span class="hint">passed / tests, from the last results of each test</span></div>`;
+  return `<div class="scn-bar"><div class="seg" id="aScnSeg" role="tablist" aria-label="Scenario of this API">${tabs.map(tab).join('')}</div><span class="hint">passed / tests, from the last results of each test</span></div>`;
 }
 function renderApiDetail() {
   const a = curApiDef(), det = $('#apiDetail');
@@ -3699,9 +3742,10 @@ setRail(narrow() || EXPORT ? false : store.get('viewer.rail') !== '0');
 applyTheme();
 init();
 if (!EXPORT) {                                              // an export has no server to ask
-  setInterval(() => { if (!document.hidden) pollRuns(false); }, 3000);     // new / finished runs and state changes made elsewhere show up within seconds
+  let hiddenTicks = 0;
+  setInterval(() => { if (!document.hidden || ++hiddenTicks % 5 === 0) pollRuns(false); }, 3000);     // new / finished runs and state changes made elsewhere show up within seconds; in a background tab every 15 s (the run itself never depends on the page)
   setInterval(() => { if (!document.hidden) checkInfo(); }, 10000);        // an outdated server is reported within 10 s
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pollRuns(false); checkInfo(); if (liveOn) liveTick(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { titleNote = ''; syncTitle(); pollRuns(false); checkInfo(); if (liveOn) liveTick(); } });
 }
 
 })();
