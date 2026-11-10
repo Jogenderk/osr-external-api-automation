@@ -1145,6 +1145,7 @@
     },
     {
       "name": "Get DC data after the partial delete: PageListId6 is gone",
+      "scenario": "negative",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
@@ -3526,6 +3527,7 @@
     },
     {
       "name": "Get DC data after the last item is deleted: the blank template item is back (like the empty row of a table)",
+      "scenario": "negative",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {

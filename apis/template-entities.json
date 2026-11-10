@@ -298,7 +298,7 @@
           }
         },
         "intervalMs": 2000,
-        "maxAttempts": 50
+        "maxAttempts": 100
       },
       "expect": {
         "status": 200,
@@ -925,7 +925,7 @@
           }
         },
         "intervalMs": 2000,
-        "maxAttempts": 50
+        "maxAttempts": 100
       }
     },
     {

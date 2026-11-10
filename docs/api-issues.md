@@ -119,10 +119,10 @@ Affected tests (12):
 - **Statutory Reporting - Reports** - Download the report returns the PDF
 - **Statutory Reporting - Reports** - Download again returns a PDF too (the report stays available)
 - **Statutory Reporting - Reports** - Report status answers Success also with Accept: application/json
-- **Statutory Reporting - Reports (Template)** - Report status becomes Success (polled every 2 seconds)
-- **Statutory Reporting - Reports (Template)** - Download the report returns the PDF
-- **Statutory Reporting - Reports (Template)** - Download again returns a PDF too (the report stays available)
-- **Statutory Reporting - Reports (Template)** - Report status answers Success also with Accept: application/json
+- **Statutory Reporting - Reports (Template)** - Report status becomes Success (polled every 2 seconds) - *passes in the latest run: remove the issue text*
+- **Statutory Reporting - Reports (Template)** - Download the report returns the PDF - *passes in the latest run: remove the issue text*
+- **Statutory Reporting - Reports (Template)** - Download again returns a PDF too (the report stays available) - *passes in the latest run: remove the issue text*
+- **Statutory Reporting - Reports (Template)** - Report status answers Success also with Accept: application/json - *passes in the latest run: remove the issue text*
 - **Smoke - Reporting Entity APIs** - Reports: the report status becomes Success
 - **Smoke - Reporting Entity APIs** - Reports: download the report (PDF)
 - **Smoke - Template Entity APIs** - Reports: the report status becomes Success
@@ -151,7 +151,7 @@ Affected tests (8):
 - **Statutory Reporting - Template Update** - Status of two operationIds (the update and an unknown one) answers one result each
 - **Statutory Reporting - Template Update (Template)** - Template update status (osr-template-update-result) is polled until the update is finished (Success or Completed)
 - **Statutory Reporting - Template Update (Template)** - Template update status asked again for the same operationId gives the same answer
-- **Statutory Reporting - Template Update (Template)** - Status of two operationIds (the update and an unknown one) answers one result each
+- **Statutory Reporting - Template Update (Template)** - Status of two operationIds (the update and an unknown one) answers one result each - *passes in the latest run: remove the issue text*
 - **Smoke - Reporting Entity APIs** - Template Update: the template update status becomes Completed (osr-template-update-result)
 - **Smoke - Template Entity APIs** - Template Update: the template update status becomes Completed (osr-template-update-result)
 

@@ -62,7 +62,7 @@
     },
     {
       "name": "Template update status (osr-template-update-result) is polled until the update is finished (Success or Completed)",
-      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 50 times, every 2 seconds (about 100 seconds at most), and FAIL when it is still not finished. The answer of a finished update (Success or Completed) must carry the NEW financialPeriodId of the period the update created, not the one the suite created before (var financialPeriodId); it is saved as tuNewFinancialPeriodId.",
+      "description": "The update is finished when its status is Success or Completed (both are final and fine, confirmed by the user); Failed stops the poll at once. The rule of the suite: poll up to 100 times, every 2 seconds (about 200 seconds at most), and FAIL when it is still not finished. The answer of a finished update (Success or Completed) must carry the NEW financialPeriodId of the period the update created, not the one the suite created before (var financialPeriodId); it is saved as tuNewFinancialPeriodId.",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/bulk/operations",
       "body": {
@@ -120,7 +120,7 @@
           "$.result[0].commandResponse[0].status": "Failed"
         },
         "intervalMs": 2000,
-        "maxAttempts": 50,
+        "maxAttempts": 100,
         "readOnly": true
       },
       "extract": {

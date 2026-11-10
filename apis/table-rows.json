@@ -4166,6 +4166,7 @@
     },
     {
       "name": "Get DC data of the table page: the existing row of the partial delete is gone, the rest remains",
+      "scenario": "negative",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {

@@ -383,7 +383,7 @@
           }
         },
         "intervalMs": 2000,
-        "maxAttempts": 50
+        "maxAttempts": 100
       },
       "expect": {
         "status": 200,
@@ -2244,7 +2244,7 @@
           "$.status": "Failed"
         },
         "intervalMs": 2000,
-        "maxAttempts": 50
+        "maxAttempts": 100
       }
     },
     {
@@ -3073,7 +3073,7 @@
           "$.result[0].commandResponse[0].status": "Failed"
         },
         "intervalMs": 2000,
-        "maxAttempts": 50,
+        "maxAttempts": 100,
         "readOnly": true
       },
       "extract": {

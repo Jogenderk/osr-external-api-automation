@@ -1553,7 +1553,7 @@ describe('settings.delayBetweenTestsMs: a pause after every test, and the estima
   });
 });
 
-describe('the poll limit of the suite: every 2000 ms, at most 50 polls, then the test fails', () => {
+describe('the poll limit of the suite: every 2000 ms, at most 100 polls, then the test fails', () => {
   const file = () => path.join(process.env.API_APIS_DIR, 'polllimit.json');
   before(() => {
     fs.writeFileSync(file(), JSON.stringify({ name: 'PollLimit', order: 77, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: [
@@ -1563,16 +1563,16 @@ describe('the poll limit of the suite: every 2000 ms, at most 50 polls, then the
     ] }));
   });
   after(() => fs.rmSync(file(), { force: true }));
-  test('the default is 50 polls and 2000 ms; the test FAILS when the condition is never met; an explicit maxAttempts still wins', async () => {
+  test('the default is 100 polls and 2000 ms; the test FAILS when the condition is never met; an explicit maxAttempts still wins', async () => {
     const { PollDefaults } = await import('../src/execute.js');
-    assert.deepEqual(PollDefaults, { intervalMs: 2000, maxAttempts: 50 });
+    assert.deepEqual(PollDefaults, { intervalMs: 2000, maxAttempts: 100 });
     const result = await runSuite({ apis: ['PollLimit'], scenario: 'all', live: false });
     const [never, explicit] = result.apis.find((a) => a.name === 'PollLimit').tests;
     const poll = (t) => t.assertions.find((a) => a.polls);
     assert.equal(never.status, 'failed', 'a poll that never reaches its condition FAILS');
-    assert.equal(poll(never).polls, 50);
-    assert.match(poll(never).desc, /max 50\)/);
-    assert.match(poll(never).message, /not reached after 50 request\(s\)/);
+    assert.equal(poll(never).polls, 100);
+    assert.match(poll(never).desc, /max 100\)/);
+    assert.match(poll(never).message, /not reached after 100 request\(s\)/);
     assert.equal(explicit.status, 'failed');
     assert.equal(poll(explicit).polls, 7);
   });
