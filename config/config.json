@@ -4,7 +4,7 @@
     "timeoutMs": 30000,
     "retries": 0,
     "bail": false,
-    "delayBetweenTestsMs": 0,
+    "delayBetweenTestsMs": 600,
     "reportsKeep": 40,
     "reportBodyLimit": 200000
   },

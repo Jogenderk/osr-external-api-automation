@@ -1526,6 +1526,33 @@ describe('an on-demand group (the Smoke Suite): left out of the full run, run wh
   });
 });
 
+describe('settings.delayBetweenTestsMs: a pause after every test, and the estimate counts it', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  const apiFile = () => path.join(process.env.API_APIS_DIR, 'pause.json');
+  let savedConfig;
+  const setDelay = (ms) => { const cfg = JSON.parse(savedConfig); cfg.settings.delayBetweenTestsMs = ms; fs.writeFileSync(cfgFile(), JSON.stringify(cfg)); };
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    fs.writeFileSync(apiFile(), JSON.stringify({ name: 'PauseApi', order: 8, dependsOn: ['Auth'], auth: 'none', tests: ['a', 'b', 'c', 'd'].map((n) => ({ name: `Test ${n}`, method: 'GET', path: '/missing', expect: { status: 404 } })) }));
+  });
+  after(() => { fs.writeFileSync(cfgFile(), savedConfig); fs.rmSync(apiFile(), { force: true }); });
+  const timed = async () => { const t0 = Date.now(); const r = await runSuite({ apis: ['PauseApi'], scenario: 'all', dependencies: 'setup', live: false }); return { ms: Date.now() - t0, total: r.summary.total }; };
+
+  test('the engine waits after every test (5 tests x 250 ms)', async () => {
+    setDelay(0); const fast = await timed();
+    setDelay(250); const slow = await timed();
+    assert.equal(fast.total, 5); assert.equal(slow.total, 5);
+    assert.ok(slow.ms - fast.ms >= 900, `with the pause the run took ${slow.ms - fast.ms} ms longer (expected about 1250)`);
+  });
+
+  test('the estimate of the viewer adds the pause to every test', async () => {
+    const { previewPlan } = await import('../src/viewer-api.js');
+    setDelay(0); const a = previewPlan({ apis: ['PauseApi'], scenario: 'all' });
+    setDelay(1000); const b = previewPlan({ apis: ['PauseApi'], scenario: 'all' });
+    assert.equal(b.estimateMs - a.estimateMs, a.total * 1000);
+  });
+});
+
 describe('the poll limit of the suite: every 2000 ms, at most 50 polls, then the test fails', () => {
   const file = () => path.join(process.env.API_APIS_DIR, 'polllimit.json');
   before(() => {

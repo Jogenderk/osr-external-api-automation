@@ -99,9 +99,10 @@ function previewOne({ asked, scenario, env, group }) {
   try { p = planRun({ apis: asked, scenario, env, group, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
   const known = knownResults();
   let estimateMs = 0;
+  const delayMs = Number(loadConfig().settings?.delayBetweenTestsMs) || 0;
   for (const entry of p.selected) {
     if (entry.errors.length) continue;
-    for (const { test } of p.testsFor(entry)) estimateMs += known.get(`${entry.def.name}::${test.name}`)?.durationMs ?? 1500;
+    for (const { test } of p.testsFor(entry)) estimateMs += (known.get(`${entry.def.name}::${test.name}`)?.durationMs ?? 1500) + delayMs;   // the pause after every test (settings.delayBetweenTestsMs) is part of the run time
   }
   return {
     name: defaultRunName(p, { apis: asked }), fullRun: !asked.length && !p.group, group: p.group ?? null, groups: p.groups, scenario: p.scenario, env: p.envName, envLabel: labelOf(p.envName, p.envCfg), baseUrl: p.envCfg.baseUrl,
