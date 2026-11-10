@@ -2579,6 +2579,7 @@
     },
     {
       "name": "Get DC data shows that the valid item of the rejected request WAS applied (the request is not atomic)",
+      "scenario": "negative",
       "description": "By design (confirmed by the user): a PUT with a valid and an invalid item answers 400 but keeps the valid item, so the value of the previous test is saved.",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",

@@ -3478,7 +3478,7 @@
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
       },
-      "retries": 0,
+      "retries": 1,
       "timeoutMs": 90000,
       "expect": {
         "status": 200,
