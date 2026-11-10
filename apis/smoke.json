@@ -2146,7 +2146,7 @@
     },
     {
       "name": "Reports: the report status becomes Success",
-      "description": "Smoke test of this API operation. The request and the checks are those of \"Report status becomes Success (polled every 2 seconds)\" (apis/reports.json, test 6), without the checks that need data this flow does not create.",
+      "description": "Smoke test of this API operation. The request and the checks are those of \"Report status becomes Success (polled every 10 seconds)\" (apis/reports.json, test 6), without the checks that need data this flow does not create.",
       "scenario": "positive",
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}/status",
@@ -2181,7 +2181,7 @@
         "abortOn": {
           "$.status": "Failed"
         },
-        "intervalMs": 2000,
+        "intervalMs": 10000,
         "maxAttempts": 100
       }
     },

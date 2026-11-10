@@ -1104,7 +1104,8 @@
       }
     },
     {
-      "name": "Edit with a start date that has a time answers the date only (00:00:00), as the get shows",
+      "name": "Edit with a start date that has a time answers that date (the time of day is not checked)",
+      "description": "Only the DATE of the answered start date is checked (2021-01-06): the edit answers the time that was sent (10:30:00) while a get shows 00:00:00, and the user decided on 2026-11-10 that the minutes and seconds do not matter here.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/bulk/operations",
       "body": {
@@ -1136,13 +1137,14 @@
           "$.result[0].commandParams[0].comparativePeriodId": "{{vars.comparativeId3}}",
           "$.result[0].commandParams[0].startDate": "2021-01-06T10:30:00",
           "$.result[0].commandResponse.comparativePeriods[0].id": "{{vars.comparativeId3}}",
-          "$.result[0].commandResponse.comparativePeriods[0].startDate": "2021-01-06T00:00:00",
+          "$.result[0].commandResponse.comparativePeriods[0].startDate": {
+            "matches": "^2021-01-06T"
+          },
           "$.result[0].commandResponse.comparativePeriods[0].endDate": "2021-12-31T00:00:00",
           "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
           "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
         }
-      },
-      "issue": "Edit answers the start date WITH the time that was sent (10:30:00) although only the date is stored (a get shows 00:00:00)"
+      }
     },
     {
       "name": "Get comparative periods shows the start date without the time",

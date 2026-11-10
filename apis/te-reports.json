@@ -183,8 +183,8 @@
       }
     },
     {
-      "name": "Report status becomes Success (polled every 2 seconds)",
-      "description": "Generating a report takes from a few seconds to several minutes on SAT (4 s to more than 4 minutes were seen for the same report). The rule of the suite (confirmed by the user): poll up to 100 times, every 2 seconds (about 200 seconds at most), and FAIL when it is still not ready; stops at once when the status is Failed.",
+      "name": "Report status becomes Success (polled every 10 seconds)",
+      "description": "Generating a report takes from a few seconds to several minutes on SAT (4 s to more than 4 minutes were seen for the same report). The rule of the suite (confirmed by the user): poll up to 100 times, every 10 seconds (about 1000 seconds, 17 minutes, at most; the user asked for 10 seconds on 2026-11-10 because a report takes time, the other polls of the suite stay at 2 seconds), and FAIL when it is still not ready; stops at once when the status is Failed.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/reports/{{vars.reportRequestId}}/status",
       "retries": 0,
@@ -218,7 +218,7 @@
         "abortOn": {
           "$.status": "Failed"
         },
-        "intervalMs": 2000,
+        "intervalMs": 10000,
         "maxAttempts": 100
       }
     },

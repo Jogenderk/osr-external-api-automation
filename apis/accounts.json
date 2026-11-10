@@ -1823,6 +1823,7 @@
     },
     {
       "name": "Get accounts after the partial delete",
+      "scenario": "negative",
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
       "retries": 1,
