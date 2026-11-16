@@ -529,6 +529,10 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
 .toast { position: fixed; right: 20px; bottom: 20px; z-index: 120; display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100vw - 40px)); padding: 11px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 550; box-shadow: var(--shadow-2); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s; }
 .toast.on { opacity: 1; transform: none; }
 .toast.err { background: var(--fail-fill); color: #fff; }
+.toast .spin { border-color: rgba(128, 128, 128, .45); border-top-color: currentColor; }
+.run.deleting { opacity: .55; pointer-events: none; }
+.run-busy { position: absolute; right: 10px; top: 38px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--fail); }
+.run.pickable .run-busy { top: 12px; }
 .toast.has-action { pointer-events: auto; }
 .toast button { padding: 2px 10px; border: 1px solid currentColor; border-radius: 7px; background: transparent; color: inherit; font-weight: 650; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -1190,7 +1194,7 @@ const S = {
   live: null, etag: null, liveAt: 0,       // live.json of the followed run / ETag of its results.json / when the server last answered for it
   feed: false, feedAuto: false, feedFail: false, feedPause: false, feedFrozen: null, feedLimit: 200,   // responses feed
   edit: null,                          // rename in progress: { id, where: 'rail' | 'head' }
-  sel: null, deleting: false,          // choosing runs to delete: null = off, else the Set of chosen run ids; true while a delete request is in flight
+  sel: null, deleting: false, deleteIds: null,          // choosing runs to delete: null = off, else the Set of chosen run ids; deleting is true (and deleteIds holds the ids) while a delete request is in flight
   cmd: null,                           // a control command that was sent and is not confirmed yet: { id, command, at }
 };
 /** What the server allows (from /api/info). An exported report talks to no server, so nothing is allowed there. */
@@ -1577,20 +1581,23 @@ function runItemHtml(r) {
     : `<span class="rc ok">${k.passed}/${k.total} passed</span>${k.bad ? `<span class="rc bad">${k.bad} failing</span>` : ''}${k.skipped ? `<span class="rc">${k.skipped} skipped</span>` : ''}`;
   const bars = k.open && live ? liveBarMini(r) : barHtml({ total: k.open ? Math.max(k.total, nn(r.progress?.done)) : k.total, passed: k.passed, failed: k.bad, skipped: k.skipped }, `${k.passed} passed, ${k.bad} failing, ${k.skipped} skipped`);
   const title = `${runName(r)}\n${r.id}${r.error ? `\n${r.error}` : ''}`;
+  const busy = Boolean(S.deleteIds?.has(r.id));   // this run is being deleted right now
+  const busyChip = busy ? '<span class="run-busy" role="status"><span class="spin sm"></span>Deleting…</span>' : '';
   if (S.sel && !editing) {          // choosing runs to delete: a click ticks the run instead of opening it; a run that executes cannot be chosen
     const on = S.sel.has(r.id);
-    return `<div class="run pickable${on ? ' picked' : ''}">
+    return `<div class="run pickable${on ? ' picked' : ''}${busy ? ' deleting' : ''}">
     <button class="run-main" role="checkbox" aria-checked="${on}" data-pick="${esc(r.id)}" ${live ? `disabled title="${esc(`${runName(r)}\nThis run is ${r.status}: stop it first to delete it`)}"` : `title="${esc(title)}"`}>
       <span class="run-l1"><span class="ck${on ? ' on' : ''}" aria-hidden="true">${ic('check', 11)}</span><b class="run-name">${esc(runName(r))}</b></span>
       <span class="run-l2">${l2}</span>
       <span class="run-l3">${statusChip(r)}${counts}${scope.label !== 'Full run' ? `<span class="rc" title="${esc(scope.title)}">${esc(scope.label)}</span>` : ''}</span>
     </button>
+    ${busyChip}
   </div>`;
   }
   if (editing) {
     return `<div class="run editing${sel ? ' active' : ''}"><div class="run-main"><span class="run-l1"><span class="rdot ${dotCls}"></span><input id="rnInput" class="rn-input" value="${esc(runName(r))}" maxlength="80" spellcheck="false" aria-label="Run name (Enter saves, Esc cancels)"></span><span class="rn-hint">Enter to save · Esc to cancel</span></div></div>`;
   }
-  return `<div class="run${sel ? ' active' : ''}${live ? ` live-${esc(r.status)}` : ''}">
+  return `<div class="run${sel ? ' active' : ''}${live ? ` live-${esc(r.status)}` : ''}${busy ? ' deleting' : ''}">
     <button class="run-main" data-run="${esc(r.id)}" title="${esc(title)}"${sel ? ' aria-current="true"' : ''}>
       <span class="run-l1"><span class="rdot ${dotCls}"></span><b class="run-name">${esc(runName(r))}</b></span>
       <span class="run-l2">${l2}</span>
@@ -1598,7 +1605,7 @@ function runItemHtml(r) {
       ${bars}
     </button>
     ${can.run && !EXPORT ? `<button class="ibtn run-pen" data-rename="${esc(r.id)}" data-where="rail" title="Rename this run" aria-label="Rename run ${esc(runName(r))}">${ic('edit', 14)}</button>` : ''}
-    ${can.del && !EXPORT && !live ? `<button class="ibtn run-del" data-del="${esc(r.id)}" title="Delete this run" aria-label="Delete run ${esc(runName(r))}">${ic('trash', 14)}</button>` : ''}
+    ${busy ? busyChip : can.del && !EXPORT && !live ? `<button class="ibtn run-del" data-del="${esc(r.id)}" title="Delete this run" aria-label="Delete run ${esc(runName(r))}">${ic('trash', 14)}</button>` : ''}
   </div>`;
 }
 function renderRail() {
@@ -1645,11 +1652,11 @@ function renderRailTools() {
   if (!S.sel) { el._html = null; return; }
   const n = S.sel.size, all = deletableRuns().length, filtered = Boolean(S.runFilter.trim());
   setHtml(el, `<div class="sel-count" role="status" aria-live="polite">${n ? `${n} of ${plural(all, 'run')} chosen` : 'Choose the runs to delete'}</div>
-    <button class="btn sm" data-sel="all"${all ? '' : ' disabled'}>${filtered ? 'Choose all shown' : 'Choose all'}</button>
-    <button class="btn sm" data-sel="none"${n ? '' : ' disabled'}>None</button>
+    <button class="btn sm" data-sel="all"${all && !S.deleting ? '' : ' disabled'}>${filtered ? 'Choose all shown' : 'Choose all'}</button>
+    <button class="btn sm" data-sel="none"${n && !S.deleting ? '' : ' disabled'}>None</button>
     <span class="sel-sp"></span>
-    <button class="btn sm" data-sel="done">Cancel</button>
-    <button class="btn sm danger" data-sel="delete"${n && !S.deleting ? '' : ' disabled'}>${ic('trash', 13)}Delete${n ? ` ${n}` : ''}</button>
+    <button class="btn sm" data-sel="done"${S.deleting ? ' disabled' : ''}>Cancel</button>
+    <button class="btn sm danger" data-sel="delete"${n && !S.deleting ? '' : ' disabled'}>${S.deleting ? '<span class="spin sm on-accent"></span>Deleting…' : `${ic('trash', 13)}Delete${n ? ` ${n}` : ''}`}</button>
     <div class="sel-hint">A run that is executing cannot be chosen. Deleting removes the saved results of the run for good.</div>`);
 }
 function setSelectMode(on) {
@@ -1680,7 +1687,8 @@ async function deleteRunsFlow(ids) {
     ok: one ? 'Delete run' : `Delete ${ids.length} runs`, danger: true, icon: 'trash',
   });
   if (!ok) return;
-  S.deleting = true; renderRail();
+  S.deleting = true; S.deleteIds = new Set(ids); railMemo = null; renderAll();
+  toastBusy(one ? 'Deleting the run…' : `Deleting ${ids.length} runs…`);
   try {
     const r = await callOk('POST', '/api/runs/delete', { ids });
     const gone = new Set(r.deleted ?? []), skipped = r.skipped ?? [];
@@ -1697,7 +1705,7 @@ async function deleteRunsFlow(ids) {
     if (skipped.length) bits.push(`${skipped.length} not deleted${skipped[0]?.reason ? ` (${skipped[0].reason})` : ''}`);
     toast(bits.join(' · ') || 'Nothing was deleted', null, { err: !gone.size && skipped.length > 0 });
   } catch (e) { toast(`Could not delete: ${e.message}`, null, { err: true }); }
-  S.deleting = false;
+  S.deleting = false; S.deleteIds = null;
   await pollRuns(false);                                                 // the server's list replaces ours (a poll that was in flight may still carry the deleted runs)
   renderAll();
 }
@@ -1759,7 +1767,11 @@ function renderRunHead() {
     }
   }
   raw.hidden = !S.runId;
-  $('#delRun').hidden = !(can.del && !EXPORT && r && !isAct(r.status));      // a run that executes cannot be deleted
+  const dr = $('#delRun');
+  dr.hidden = !(can.del && !EXPORT && r && !isAct(r.status));      // a run that executes cannot be deleted
+  dr.disabled = Boolean(S.deleting);
+  const drHtml = S.deleting && S.deleteIds?.has(S.runId) ? '<span class="spin sm"></span>Deleting…' : `${ic('trash', 13)}Delete`;
+  if (dr._html !== drHtml) { dr.innerHTML = drHtml; dr._html = drHtml; }
   if (EXPORT) {                                       // the exported file: no server, so the raw data downloads from the embedded copy
     ex.hidden = csv.hidden = true;
     if (!raw._blob) {
@@ -1916,8 +1928,19 @@ function closeConfirm(v) {
 /* =====================================================================================================
    toast, clipboard, rail, theme, help
    ===================================================================================================== */
+/** A message with a spinner that stays until the next toast(): shown while something takes time (deleting runs), so it is clear that the viewer is working. */
+function toastBusy(msg) {
+  const el = $('#toast');
+  el.textContent = '';
+  const sp = document.createElement('span'); sp.className = 'spin sm'; sp.setAttribute('aria-hidden', 'true');
+  const span = document.createElement('span'); span.textContent = msg;
+  el.append(sp, span);
+  el.classList.remove('err', 'has-action'); el.classList.add('on', 'busy');
+  clearTimeout(toast.t);
+}
 function toast(msg, action, opts = {}) {
   const el = $('#toast');
+  el.classList.remove('busy');
   el.textContent = '';
   const span = document.createElement('span'); span.textContent = msg; el.append(span);
   el.classList.toggle('has-action', Boolean(action)); el.classList.toggle('err', Boolean(opts.err));
