@@ -504,6 +504,70 @@ describe('export of a run', () => {
   });
 });
 
+// ============================================================ prerequisite APIs run only the setup steps that are needed ============================================================
+describe('prerequisite APIs: only the necessary setup steps run', () => {
+  const fixtures = ['provider', 'dependent', 'dependentc', 'providerb'];
+  const read = (n) => `{{vars.${n}}}`;
+  const post = (name, extra = {}) => ({ name, method: 'POST', path: '/items', body: { name: 'x' }, expect: { status: 201 }, ...extra });
+  const get = (name, extra = {}) => ({ name, method: 'GET', path: '/items', expect: { status: 200 }, ...extra });
+  const bearer = { type: 'bearer', token: '{{vars.accessToken}}' };
+  const setupNames = (o, api) => { const p = planRun(o); return p.testsFor(p.selected.find((e) => e.def.name === api)).map((i) => i.test.name); };
+  let planRun;
+
+  before(async () => {
+    ({ planRun } = await import('../src/runner.js'));
+    const write = (name, def) => fs.writeFileSync(path.join(process.env.API_APIS_DIR, `${name}.json`), JSON.stringify(def));
+    write('provider', { name: 'Provider', order: 30, dependsOn: ['Auth'], auth: bearer, tests: [
+      post('Step A stores a', { extract: { a: '$.id' } }),
+      post('Step C reads a, stores c', { headers: { 'X-A': read('a') }, extract: { c: '$.id' } }),
+      post('Step D stores d that nobody reads', { extract: { d: '$.id' } }),
+      get('Read-back without a value to store'),
+      post('Leaves data used by name', { provides: 'accounts the dependent APIs use by name' }),
+      post('Rejected create stores nothing', { expect: { status: 400 }, extract: { e: '$.id' } }),
+      post('Skipped step', { skip: 'blocked', extract: { f: '$.id' } }),
+    ] });
+    write('dependent', { name: 'Dependent', order: 40, dependsOn: ['Provider'], auth: bearer, tests: [get('Reads c', { headers: { 'X-C': read('c') } })] });
+    write('dependentc', { name: 'DependentC', order: 41, dependsOn: ['Provider'], auth: bearer, tests: [get('Reads nothing of the provider')] });
+    // an API's own settings read variables too: the globals of the API are resolved when it starts
+    write('providerb', { name: 'ProviderB', order: 45, dependsOn: ['Provider'], auth: bearer, setVars: { fromD: 'v-{{vars.d}}' }, tests: [get('Reads the global', { headers: { 'X-V': read('fromD') } })] });
+  });
+  after(() => { for (const f of fixtures) fs.rmSync(path.join(process.env.API_APIS_DIR, `${f}.json`), { force: true }); });
+
+  test('a prerequisite keeps a step only when a variable it stores is read later, or when the step provides data', () => {
+    // Dependent reads c; c is stored by a step that reads a, so Step A stays too (transitive); the data step stays; the rest is left out
+    assert.deepEqual(setupNames({ apis: ['Dependent'], dependencies: 'setup' }, 'Provider'), ['Step A stores a', 'Step C reads a, stores c', 'Leaves data used by name']);
+    // nothing read at all: only the step that provides data
+    assert.deepEqual(setupNames({ apis: ['DependentC'], dependencies: 'setup' }, 'Provider'), ['Leaves data used by name']);
+    // a variable read by the API's own settings counts (here the global of ProviderB reads d)
+    assert.deepEqual(setupNames({ apis: ['ProviderB'], dependencies: 'setup' }, 'Provider'), ['Step D stores d that nobody reads', 'Leaves data used by name']);
+  });
+
+  test('the pre-test keeps its token step, the planned APIs are the same, and "full" still runs every test of a prerequisite', () => {
+    const p = planRun({ apis: ['DependentC'], dependencies: 'setup' });
+    assert.equal(p.plan.find((a) => a.name === 'Auth').total, 1, 'the token step is never dropped');
+    assert.deepEqual(p.plan.map((a) => a.name), ['Auth', 'Provider', 'DependentC']);
+    assert.equal(p.plan.find((a) => a.name === 'Provider').setup, 1, 'the planned numbers follow the kept steps');
+    assert.equal(setupNames({ apis: ['DependentC'], dependencies: 'full' }, 'Provider').length, 7, 'dependencies: full is not pruned');
+  });
+
+  test('the APIs that were asked for are never pruned (all of their tests, or the scenario\'s setup steps)', () => {
+    assert.equal(setupNames({ apis: ['Provider'] }, 'Provider').length, 7);
+    assert.ok(setupNames({ apis: ['Provider'], scenario: 'negative' }, 'Provider').includes('Step D stores d that nobody reads'), 'a negative run still runs every positive write of the API itself as a setup step');
+  });
+
+  test('"provides" must be a text and means nothing on a test that is not a positive setup step', () => {
+    const lint = (provides, extra = {}) => lintSuite(
+      [{ file: 'p.json', errors: [], def: { name: 'P', tags: [], tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 }, provides, ...extra }] } }],
+      { config: { environments: { sat: { vars: {} } } } },
+    ).filter((i) => /provides/.test(i.message));
+    assert.deepEqual(lint('accounts used by name'), []);
+    assert.equal(lint(true)[0].level, 'error', 'a flag without a reason is refused: the text documents why the step has to run');
+    assert.equal(lint('')[0].level, 'error');
+    assert.equal(lint('why', { expect: { status: 404 } })[0].level, 'warning', 'a negative test is never a setup step');
+    assert.equal(lint('why', { skip: 'blocked' })[0].level, 'warning', 'nor a skipped one');
+  });
+});
+
 // ============================================================ scenarios, names, pause / stop, starting from the viewer ============================================================
 describe('run scope, names and control', () => {
   const readText = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -554,7 +618,7 @@ describe('run scope, names and control', () => {
     const second = planRun({ apis: ['Second'], dependencies: 'setup' });
     assert.deepEqual(second.plan.map((a) => `${a.role}:${a.name}`), ['pre-test:Auth', 'dependency:Items', 'selected:Second']);
     assert.equal(names(second.plan, 'Auth').total, 1);
-    assert.deepEqual(second.testsFor(second.selected.find((e) => e.def.name === 'Items')).map((i) => i.test.name), ['Create item', 'List shows the item']);
+    assert.deepEqual(second.testsFor(second.selected.find((e) => e.def.name === 'Items')).map((i) => i.test.name), ['Create item'], 'Second reads only itemId: the read-back that stores itemObj is not needed');
     assert.ok(planRun({ apis: ['Second'] }).total > second.total, 'dependencies: full runs all of them');
     assert.throws(() => planRun({ scenario: 'weird' }), /Unknown scenario/);
     assert.throws(() => planRun({ dependencies: 'some' }), /Unknown dependencies/);
@@ -578,7 +642,7 @@ describe('run scope, names and control', () => {
     assert.equal(find(r, 'Items', 'Create item').setup, true);
     assert.equal(find(r, 'Auth', 'Get token').setup, true);
     assert.equal(find(r, 'Second', 'Uses a variable from another API').setup, undefined);
-    assert.equal(r.apis.find((a) => a.name === 'Items').tests.length, 2);
+    assert.equal(r.apis.find((a) => a.name === 'Items').tests.length, 1, 'only the step whose value Second reads');
     assert.equal(r.meta.filters.scenario, 'positive');
     assert.equal(r.meta.filters.dependencies, 'setup');
   });

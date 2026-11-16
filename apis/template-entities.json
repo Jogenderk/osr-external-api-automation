@@ -282,6 +282,7 @@
     },
     {
       "name": "Poll operation until Success",
+      "provides": "The template entity and its financial period are Ready (the create is asynchronous): Template Versions (Template) lists nothing until the period exists and reads no variable of this step. Not verified yet (the template-entity APIs were never run): kept to be safe.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/operations/{{vars.financialPeriodOperationId}}",
       "poll": {

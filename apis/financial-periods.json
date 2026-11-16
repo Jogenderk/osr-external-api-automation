@@ -174,6 +174,7 @@
     },
     {
       "name": "Create financial period",
+      "provides": "The entity has a financial period: Template Versions lists nothing (404 No Templates found) until a period exists, and reads no variable of this step.",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods",
       "body": {
@@ -246,6 +247,7 @@
     },
     {
       "name": "Poll operation until Success",
+      "provides": "The financial period is Ready (the create is asynchronous): Template Versions needs a period of the entity and reads no variable of this step.",
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/operations/{{vars.financialPeriodOperationId}}",
       "poll": {

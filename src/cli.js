@@ -39,7 +39,7 @@ Run options:
   --parallel           Run every API group that has APIs as its own run, all at the same time (same as one --group per group)
   --test <text>        Run only tests whose name contains <text> (in the APIs you named)
   --scenario <s>       positive | negative | all (default all). A negative run also executes the positive steps that create the data the negative tests need (marked setup)
-  --deps <mode>        full (default): the APIs a chosen API depends on run all their tests; setup: only their setup steps (what the viewer does)
+  --deps <mode>        full (default): the APIs a chosen API depends on run all their tests; setup: only the setup steps that are needed (what the viewer does)
   --name <text>        Name of the run (default: a suggestion such as "Accounts · Positive · sat · 4 Nov 02:46")
   --env, -e <name>     Environment from config/config.json (default: config.defaultEnv or $API_ENV): its base URL, its login client (envPrefix) and its tenant header
   --confirm-env <name> Needed for a production environment (config environments.<name>.production): repeat the environment name to confirm the run

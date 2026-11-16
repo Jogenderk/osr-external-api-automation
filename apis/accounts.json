@@ -173,6 +173,7 @@
     },
     {
       "name": "Create bulk accounts",
+      "provides": "The accounts api-tests-acc0 (special characters), acc1 and acc2 are used BY NAME (descriptions equal account names) by Journals and Bulk Journals, so this create has to run before them even though they read no variable of it.",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
       "body": "{{vars.bulkAccounts}}",

@@ -66,11 +66,48 @@ async function runTest(api, test, ctx, baseUrl, settings, control, hooks = {}) {
 
 /** A positive test that stores values (extract / setVars): later tests need them. This is all a prerequisite API (token, entity, period) has to run. */
 const producesValues = (t) => !t.skip && scenarioOf(t) === 'positive' && Boolean(t.extract || t.setVars);
+/** A positive test marked `provides`: it leaves data or a state the dependent APIs use WITHOUT reading a variable (accounts they use by name, a period that must exist). */
+const providesData = (t) => !t.skip && scenarioOf(t) === 'positive' && Boolean(t.provides);
+/** The tests of a prerequisite API that can be setup steps: the ones that store values and the ones marked `provides`. */
+const isSetupStep = (t) => producesValues(t) || providesData(t);
 /**
  * A positive test that a negative test may need: one that stores values OR changes data (not a GET/HEAD). A negative "duplicate" or "already deleted"
  * test only means something after the create / delete ran. Pure verification reads are left out. Such steps run marked `setup` in a negative run.
  */
 const changesState = (t) => producesValues(t) || (!t.skip && scenarioOf(t) === 'positive' && !['GET', 'HEAD'].includes(String(t.method).toUpperCase()));
+
+/** The variable names ({{vars.NAME}}) that a piece of a definition reads. */
+const VAR_REF = /\{\{\s*vars\.([^\s}.|]+)/g;
+const varsRead = (value) => new Set([...JSON.stringify(value ?? null).matchAll(VAR_REF)].map((m) => m[1]));
+/** What a test reads / writes. The prose fields (name, description, issue) are text, not requests. */
+const testReads = ({ name, description, issue, ...request }) => varsRead(request);
+const testWrites = (t) => [...Object.keys(t.extract ?? {}), ...Object.keys(t.setVars ?? {})];
+/** What an API's own settings read (auth, headers, query, setVars, baseUrl...): every one of its tests, and its start, use them. */
+const apiReads = ({ tests, name, description, tags, dependsOn, order, ...settings }) => varsRead(settings);
+
+/**
+ * Which setup steps of the prerequisite APIs a run really needs. A prerequisite runs only to provide values, so a step stays only when a variable
+ * it stores is read by a later step that runs (a test of a requested API, or another step that stays) or by an API's own settings (the token in `auth`),
+ * or when the step is marked `provides` (data / state the dependent APIs use without a variable, e.g. accounts used by name).
+ * Anything else (a read-back that only checks a write the run skipped, a value nobody uses) is left out: it would fail or just cost time.
+ * The pre-test (the token) always keeps its steps. Conservative on purpose: a variable read anywhere later keeps the step, even if another step stores it again.
+ * apis: [{ entry, items: [{test, setup}], prerequisite, preTest }] in run order. Returns Map(file -> the items to run) for the prerequisite APIs.
+ */
+export function neededSetupSteps(apis, envHeaders) {
+  const needed = varsRead(envHeaders);
+  const result = new Map();
+  for (const { entry, items, prerequisite, preTest } of [...apis].reverse()) {
+    apiReads(entry.def ?? {}).forEach((v) => needed.add(v));
+    const kept = [];
+    for (const item of [...items].reverse()) {
+      if (prerequisite && !preTest && !item.test.provides && !testWrites(item.test).some((v) => needed.has(v))) continue;
+      kept.unshift(item);
+      testReads(item.test).forEach((v) => needed.add(v));
+    }
+    if (prerequisite) result.set(entry.file, kept);
+  }
+  return result;
+}
 
 /**
  * What a run would execute, without sending anything (the viewer previews it before a run starts).
@@ -128,11 +165,11 @@ export function planRun(options = {}) {
   if (preTest && !included.has(preTest.file)) { included.add(preTest.file); addDeps(preTest); }
   selected = everything.filter((a) => included.has(a.file));
 
-  /** The tests of one API that this run executes, in order: [{ test, setup }]. */
-  const testsFor = (entry) => {
+  /** The tests of one API that this run would execute before the unnecessary prerequisite steps are removed: [{ test, setup }]. */
+  const candidatesFor = (entry) => {
     const tests = applicableTests(entry.def, envCfg.vars);   // a test with `when` that does not fit this environment is not part of the run at all (src/when.js)
     if (!requested.has(entry.file)) {
-      return dependencies === 'full' ? tests.map((test) => ({ test, setup: false })) : tests.filter(producesValues).map((test) => ({ test, setup: true }));
+      return dependencies === 'full' ? tests.map((test) => ({ test, setup: false })) : tests.filter(isSetupStep).map((test) => ({ test, setup: true }));
     }
     const wanted = (t) => !options.test || t.name.toLowerCase().includes(options.test.toLowerCase()); // --test only narrows the APIs you asked for
     return tests.filter(wanted).flatMap((test) => {
@@ -140,6 +177,12 @@ export function planRun(options = {}) {
       return scenario === 'negative' && changesState(test) ? [{ test, setup: true }] : [];
     });
   };
+  // A prerequisite API runs only the setup steps whose values are read later (neededSetupSteps): no step runs "just in case".
+  const prerequisiteItems = dependencies === 'setup'
+    ? neededSetupSteps(selected.filter((e) => !e.errors.length).map((e) => ({ entry: e, items: candidatesFor(e), prerequisite: !requested.has(e.file), preTest: e.file === preTest?.file })), envCfg.headers)
+    : new Map();
+  /** The tests of one API that this run executes, in order: [{ test, setup }]. */
+  const testsFor = (entry) => prerequisiteItems.get(entry.file) ?? candidatesFor(entry);
   const plan = selected.map((e) => {
     const items = e.errors.length ? [] : testsFor(e);
     return {
