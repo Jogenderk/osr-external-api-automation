@@ -1836,6 +1836,26 @@ function setGroup(tag) {
   syncGroup();                                      // the run data is rebuilt for this group: cards, counts, ring and tiles follow it
   renderAll();
 }
+/** The scenarios that have tests in what is shown (the selected API, else the whole module), in tab order, and the only kind when there is just one (positive OR negative). */
+function scenarioKinds() {
+  const a = curApi();
+  const shown = SCNS.filter((k) => (a ? a._tl[k] : D.tl[k]).total > 0);
+  const kinds = shown.filter((k) => k !== 'all');
+  return { shown, sole: kinds.length === 1 ? kinds[0] : null };
+}
+/**
+ * The status chips of the Runs view. An option whose count is 0 is not drawn (the user's rule); "All" is left out when only one other option is drawn, because it would
+ * show the same tests. `sole` is that one option: it is drawn as selected while nothing else is chosen. Nothing finished yet: "All" stays so the bar is never empty.
+ */
+function statusOptions() {
+  const a = curApi(), c = a ? a._tl[S.scn] : D.tl[S.scn];
+  const all = [['failed', 'Failed', c.failed + c.error], ['passed', 'Passed', c.passed], ['skipped', 'Skipped', c.skipped]];
+  if (D.setupCount) all.push(['setup', 'Setup steps', c.setup]);
+  if (D.slowCount) all.push(['slower', 'Slower', (a ? [a] : D.apis).flatMap((x) => x._sc[S.scn]).filter((t) => t._slow).length]);
+  const drawn = all.filter(([, , n]) => n > 0);
+  const sole = drawn.length === 1 ? drawn[0][0] : null;
+  return { opts: sole ? drawn : [['all', 'All', c.total], ...drawn], sole };
+}
 function renderControls() {
   renderRunGroups();
   renderRunApis();
@@ -1846,18 +1866,17 @@ function renderControls() {
   const SCN_INFO = { positive: ['Positive', 'Happy-path flow: tests that expect a success response'], negative: ['Negative', 'Tests that expect an error response'], all: ['All', 'Every test'] };
   // level 3: the scenario tabs count the selected API (the whole module while the Overview is open). A tab whose count is 0 is not shown (the user's rule);
   // when the selected scenario is one of them the first one that has tests opens instead. Nothing finished yet: all three stay, so the bar is never empty.
-  const scnTotal = (k) => (a ? a._tl[k] : D.tl[k]).total;
-  const scnShown = SCNS.filter((k) => scnTotal(k) > 0);
+  const { shown: scnShown, sole: scnSole } = scenarioKinds();
   if (scnShown.length && !scnShown.includes(S.scn)) S.scn = scnShown[0];
-  setHtml($('#scnSeg'), (scnShown.length ? scnShown : SCNS).map((k) => {
+  // when the run holds only one kind of test (all positive, or all negative) the All tab would show the same tests as that tab: it is not drawn, and the one tab stands for "all"
+  const scnOn = (k) => !S.feed && (S.scn === k || (k === scnSole && S.scn === 'all'));
+  setHtml($('#scnSeg'), (scnShown.length ? (scnSole ? [scnSole] : scnShown) : SCNS).map((k) => {
     const c = a ? a._tl[k] : D.tl[k], bad = c.failed + c.error + (k !== 'negative' ? (a ? (a.setupError ? 1 : 0) : D.setupErrors) : 0);
-    return `<button role="tab" aria-selected="${!S.feed && S.scn === k}" class="s-${k}${!S.feed && S.scn === k ? ' on' : ''}" data-scn="${k}" title="${esc(SCN_INFO[k][1])}"><span class="dot"></span>${SCN_INFO[k][0]}<span class="cnt">${c.passed}/${c.total}</span>${bad ? `<span class="bdg" title="${plural(bad, 'failing test')}">${bad}</span>` : ''}</button>`;
+    return `<button role="tab" aria-selected="${scnOn(k)}" class="s-${k}${scnOn(k) ? ' on' : ''}" data-scn="${k}" title="${esc(SCN_INFO[k][1])}"><span class="dot"></span>${SCN_INFO[k][0]}<span class="cnt">${c.passed}/${c.total}</span>${bad ? `<span class="bdg" title="${plural(bad, 'failing test')}">${bad}</span>` : ''}</button>`;
   }).join('') + feedTab());
-  const c = a ? a._tl[S.scn] : D.tl[S.scn];
-  const opts = [['all', 'All', c.total], ['failed', 'Failed', c.failed + c.error], ['passed', 'Passed', c.passed], ['skipped', 'Skipped', c.skipped]];
-  if (D.setupCount) opts.push(['setup', 'Setup steps', c.setup]);
-  if (D.slowCount) opts.push(['slower', 'Slower', (a ? [a] : D.apis).flatMap((x) => x._sc[S.scn]).filter((t) => t._slow).length]);
-  setHtml($('#stSeg'), opts.map(([k, l, n]) => `<button data-st="${k}" class="${S.st === k ? 'on' : ''}" aria-pressed="${S.st === k}"${k === 'setup' ? ' title="Steps that ran only because other tests need their data"' : ''}>${l}<span class="cnt">${n}</span></button>`).join(''));
+  const { opts, sole: stSole } = statusOptions();
+  if (S.st !== 'all' && !opts.some(([k]) => k === S.st)) S.st = 'all';   // the chosen status has no test any more (another API / scenario): back to everything
+  setHtml($('#stSeg'), opts.map(([k, l, n]) => { const on = S.st === k || (k === stSole && S.st === 'all'); return `<button data-st="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"${k === 'setup' ? ' title="Steps that ran only because other tests need their data"' : ''}>${l}<span class="cnt">${n}</span></button>`; }).join(''));
   $('#stSeg').hidden = S.feed;
   const chip = $('#causeChip');
   chip.hidden = S.cause == null || S.feed;
@@ -2402,8 +2421,9 @@ function infoTab(t) {
 /* =====================================================================================================
    actions
    ===================================================================================================== */
-function setScn(k) { S.feed = false; S.scn = k; refresh(); }
-function setSt(k) { S.st = S.st === k && k !== 'all' ? 'all' : k; refresh(); }
+// the one tab / chip that is drawn instead of "All" stands for All: choosing it keeps All, so a kind of test that shows up later in a live run is not hidden by it
+function setScn(k) { S.feed = false; S.scn = k === scenarioKinds().sole ? 'all' : k; refresh(); }
+function setSt(k) { S.st = k === statusOptions().sole ? 'all' : S.st === k && k !== 'all' ? 'all' : k; refresh(); }
 function refresh() { renderControls(); renderStage(); writeHash(false); }
 
 function openApi(name, opts = {}) {
@@ -3366,15 +3386,22 @@ function lastTally(a, k) {
   }
   return r;
 }
+/** The only kind of test an API has (positive OR negative), or null when it has both (or none). */
+function soleKindOf(a) {
+  const kinds = ['positive', 'negative'].filter((k) => lastTally(a, k).total > 0);
+  return kinds.length === 1 ? kinds[0] : null;
+}
 /** Level 3 of the APIs view: Positive / Negative / All tabs of the selected API; the tests and the sample request below follow the chosen one. */
 function scenarioTabs(a) {
   // a scenario in which the API has no test has no tab (the user's rule); the chosen one falls back to the first that has tests
   const shown = ['all', 'positive', 'negative'].filter((k) => lastTally(a, k).total > 0);
-  const tabs = shown.length ? shown : ['all', 'positive', 'negative'];
-  if (!tabs.includes(A.tScn)) A.tScn = tabs[0];
+  const valid = shown.length ? shown : ['all', 'positive', 'negative'];
+  if (!valid.includes(A.tScn)) A.tScn = valid[0];
+  // an API with only one kind of test (all positive, or all negative) has no All tab: it would list the same tests; that one tab stands for "all"
+  const sole = soleKindOf(a), tabs = sole ? [sole] : valid;
   const tab = (k) => {
-    const t = lastTally(a, k);
-    return `<button role="tab" class="s-${k}${A.tScn === k ? ' on' : ''}" aria-selected="${A.tScn === k}" data-ascn="${k}" title="${k === 'all' ? 'Every test of this API' : `The ${k} tests of this API`}"><span class="dot"></span>${cap(k)}<span class="cnt">${t.ran ? `${t.passed}/${t.total}` : t.total}</span>${t.failed ? `<span class="bdg" title="${plural(t.failed, 'test')} failed in the last results">${t.failed}</span>` : ''}</button>`;
+    const t = lastTally(a, k), on = A.tScn === k || (k === sole && A.tScn === 'all');
+    return `<button role="tab" class="s-${k}${on ? ' on' : ''}" aria-selected="${on}" data-ascn="${k}" title="${k === 'all' ? 'Every test of this API' : `The ${k} tests of this API`}"><span class="dot"></span>${cap(k)}<span class="cnt">${t.ran ? `${t.passed}/${t.total}` : t.total}</span>${t.failed ? `<span class="bdg" title="${plural(t.failed, 'test')} failed in the last results">${t.failed}</span>` : ''}</button>`;
   };
   return `<div class="scn-bar"><div class="seg" id="aScnSeg" role="tablist" aria-label="Scenario of this API">${tabs.map(tab).join('')}</div><span class="hint">passed / tests, from the last results of each test</span></div>`;
 }
@@ -3422,7 +3449,8 @@ function updateApiTests() {
   const a = curApiDef(); if (!a) return;
   const list = apiTestsFiltered(a), body = $('#aTable');
   $('#aCount').textContent = `${list.length} of ${a.tests.length} tests`;
-  $$('[data-ascn]').forEach((b) => { b.classList.toggle('on', b.dataset.ascn === A.tScn); b.setAttribute('aria-selected', String(b.dataset.ascn === A.tScn)); });
+  const sole = soleKindOf(a);   // the one tab drawn instead of All stands for All
+  $$('[data-ascn]').forEach((b) => { const on = b.dataset.ascn === A.tScn || (b.dataset.ascn === sole && A.tScn === 'all'); b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   $$('[data-atoggle]').forEach((b) => { const on = b.dataset.atoggle === 'issues' ? A.onlyIssues : A.onlySkipped; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   const inScn = a.tests.filter((t) => A.tScn === 'all' || t.scenario === A.tScn).length;       // 0 = the API has no test of the chosen scenario
   const other = A.tScn === 'positive' ? 'negative' : 'positive';
@@ -3601,7 +3629,7 @@ document.addEventListener('click', (e) => {
   if ((n = t.closest('[data-apirun]'))) return void openComposer({ apis: [n.dataset.apirun] });
   if ((n = t.closest('[data-apidef]'))) return void openDefinition(n.dataset.apidef);
   if (t.closest('[data-adesc]')) { A.descOpen = !A.descOpen; return void renderApiDetail(); }
-  if ((n = t.closest('[data-ascn]'))) { A.tScn = n.dataset.ascn; return void updateApiTests(); }
+  if ((n = t.closest('[data-ascn]'))) { const a = curApiDef(); A.tScn = a && n.dataset.ascn === soleKindOf(a) ? 'all' : n.dataset.ascn; return void updateApiTests(); }
   if ((n = t.closest('[data-atoggle]'))) { if (n.dataset.atoggle === 'issues') A.onlyIssues = !A.onlyIssues; else A.onlySkipped = !A.onlySkipped; return void updateApiTests(); }
   if (t.closest('[data-aclear-tests]')) { A.tq = ''; A.onlyIssues = A.onlySkipped = false; const i = $('#aTq'); if (i) i.value = ''; return void updateApiTests(); }
   if (t.closest('[data-aclear]')) { A.q = ''; A.filter = 'all'; $('#apiQ').value = ''; renderApis(); return void writeHash(false); }
