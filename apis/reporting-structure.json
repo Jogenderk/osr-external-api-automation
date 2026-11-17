@@ -487,7 +487,7 @@
               "equals": "true"
             }
           },
-          "$[0].parameters[*].Message": {
+          "$[0].parameters[*].message": {
             "every": {
               "equals": "Entity Created"
             }
@@ -1349,7 +1349,7 @@
         "status": 200,
         "body": {
           "$[0].parameters[0].isSuccess": "true",
-          "$[0].parameters[0].Message": "Entity Created"
+          "$[0].parameters[0].message": "Entity Created"
         }
       },
       "extract": {
@@ -1996,7 +1996,7 @@
             ]
           },
           "$[0].parameters[0].isSuccess": "true",
-          "$[0].parameters[0].Message": "Entity Created",
+          "$[0].parameters[0].message": "Entity Created",
           "$[0].parameters[0].code": "AS-{{vars.structTag}}-AO1",
           "$[1].parameters[0].message": "Entity updated",
           "$[2].parameters[0].message": "Entity deleted",
@@ -2110,7 +2110,7 @@
           },
           "$[0].parameters[0].message": "Entity deleted",
           "$[1].parameters[0].message": "Entity updated",
-          "$[2].parameters[0].Message": "Entity Created"
+          "$[2].parameters[0].message": "Entity Created"
         }
       },
       "extract": {
@@ -2417,7 +2417,7 @@
         "status": 400,
         "body": {
           "$[0].parameters[0].isSuccess": "false",
-          "$[0].parameters[0].Message": {
+          "$[0].parameters[0].message": {
             "contains": "Unable to save the entity structure for entity code"
           }
         }
@@ -2580,7 +2580,7 @@
         "status": 200,
         "body": {
           "$[0].parameters[0].isSuccess": "true",
-          "$[0].parameters[0].Message": "Entity Created"
+          "$[0].parameters[0].message": "Entity Created"
         }
       }
     },
@@ -2690,7 +2690,7 @@
         "status": 400,
         "body": {
           "$[0].parameters[0].isSuccess": "false",
-          "$[0].parameters[0].Message": {
+          "$[0].parameters[0].message": {
             "contains": "Unable to save the entity structure for entity code"
           }
         }
@@ -2719,7 +2719,7 @@
         "status": 200,
         "body": {
           "$[0].parameters[0].isSuccess": "true",
-          "$[0].parameters[0].Message": "Entity Group Created"
+          "$[0].parameters[0].message": "Entity Group Created"
         }
       }
     },

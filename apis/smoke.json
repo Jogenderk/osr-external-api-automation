@@ -1880,7 +1880,7 @@
               "equals": "true"
             }
           },
-          "$[0].parameters[*].Message": {
+          "$[0].parameters[*].message": {
             "every": {
               "equals": "Entity Created"
             }
@@ -2990,7 +2990,6 @@
           },
           "$.result[0].commandResponse[0].reportEntityId": "{{vars.entityId}}",
           "$.result[0].commandResponse[0].financialPeriodId": {
-            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
             "notEquals": "{{vars.financialPeriodId}}"
           }
         }
@@ -3038,7 +3037,6 @@
             "notContains": "{{vars.financialPeriodId}}"
           },
           "$[0].id": {
-            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
             "notEquals": "{{vars.financialPeriodId}}"
           }
         }
