@@ -1831,6 +1831,25 @@
       }
     },
     {
+      "name": "V2 update of only the shortDescription (entries sent unchanged) [restore V2]",
+      "derivedFrom": "V2 update of only the shortDescription (entries sent unchanged)",
+      "description": "Restores the data after the lower-version copies of \"V2 update of only the shortDescription (entries sent unchanged)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "{{vars.v2jNewShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
       "name": "Get journals shows the new shortDescription and the entries unchanged",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -1962,6 +1981,58 @@
       "description": "Lower version copy of \"V2 update of all four entries (balanced)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jBObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jBE1}}",
+                  {
+                    "amount": 300
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE2}}",
+                  {
+                    "amount": 100
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE3}}",
+                  {
+                    "amount": -250
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE4}}",
+                  {
+                    "amount": -150
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "V2 update of all four entries (balanced) [restore V2]",
+      "derivedFrom": "V2 update of all four entries (balanced)",
+      "description": "Restores the data after the lower-version copies of \"V2 update of all four entries (balanced)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jBId}}",
       "body": {
         "$merge": [
           "{{vars.v2jBObj}}",
@@ -2191,6 +2262,44 @@
       }
     },
     {
+      "name": "V2 update of two entries, the other two sent unchanged [restore V2]",
+      "derivedFrom": "V2 update of two entries, the other two sent unchanged",
+      "description": "Restores the data after the lower-version copies of \"V2 update of two entries, the other two sent unchanged\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jCObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jCE1}}",
+                  {
+                    "amount": 400
+                  }
+                ]
+              },
+              "{{vars.v2jCE2}}",
+              {
+                "$merge": [
+                  "{{vars.v2jCE3}}",
+                  {
+                    "amount": -450
+                  }
+                ]
+              },
+              "{{vars.v2jCE4}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
       "name": "Get journals shows two new amounts and two old ones",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -2353,6 +2462,43 @@
       }
     },
     {
+      "name": "V2 update that adds an entry and modifies one [restore V2]",
+      "derivedFrom": "V2 update that adds an entry and modifies one",
+      "description": "Restores the data after the lower-version copies of \"V2 update that adds an entry and modifies one\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jDId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jDObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jDE1}}",
+                  {
+                    "amount": 150
+                  }
+                ]
+              },
+              "{{vars.v2jDE2}}",
+              "{{vars.v2jDE3}}",
+              "{{vars.v2jDE4}}",
+              {
+                "amount": -50,
+                "code": "v2j-a5",
+                "description": "V2J Account 5",
+                "conversionRate": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
       "name": "Get journals shows the added entry and the modified one",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -2465,6 +2611,25 @@
       "description": "Lower version copy of \"V2 update with an empty entries list is accepted (200)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jEId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jEObj}}",
+          {
+            "entries": []
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "V2 update with an empty entries list is accepted (200) [restore V2]",
+      "derivedFrom": "V2 update with an empty entries list is accepted (200)",
+      "description": "Restores the data after the lower-version copies of \"V2 update with an empty entries list is accepted (200)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jEId}}",
       "body": {
         "$merge": [
           "{{vars.v2jEObj}}",
@@ -2631,6 +2796,44 @@
       }
     },
     {
+      "name": "V2 update with only some of the entries is rejected [restore V2]",
+      "derivedFrom": "V2 update with only some of the entries is rejected",
+      "description": "Restores the data after the lower-version copies of \"V2 update with only some of the entries is rejected\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jGObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jGE1}}",
+                  {
+                    "amount": 120
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jGE3}}",
+                  {
+                    "amount": -120
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
       "name": "V2 update with unbalanced entries is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
@@ -2665,6 +2868,37 @@
       "description": "Lower version copy of \"V2 update with unbalanced entries is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jGObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jGE1}}",
+                  {
+                    "amount": 137
+                  }
+                ]
+              },
+              "{{vars.v2jGE3}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "V2 update with unbalanced entries is rejected [restore V2]",
+      "derivedFrom": "V2 update with unbalanced entries is rejected",
+      "description": "Restores the data after the lower-version copies of \"V2 update with unbalanced entries is rejected\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
       "body": {
         "$merge": [
           "{{vars.v2jGObj}}",
@@ -2793,6 +3027,28 @@
       }
     },
     {
+      "name": "V2 update without auth token is rejected [restore V2]",
+      "derivedFrom": "V2 update without auth token is rejected",
+      "description": "Restores the data after the lower-version copies of \"V2 update without auth token is rejected\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "auth": "none",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "no token"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
       "name": "V3 update of journal A still works after the V2 update",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
@@ -2842,6 +3098,29 @@
       "description": "Lower version copy of \"V3 update of journal A still works after the V2 update\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "{{vars.v2jNewShort3}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": "{{vars.v2jAId}}",
+          "$.shortDescription": "{{vars.v2jNewShort3}}"
+        }
+      }
+    },
+    {
+      "name": "V3 update of journal A still works after the V2 update [restore V3]",
+      "derivedFrom": "V3 update of journal A still works after the V2 update",
+      "description": "Restores the data after the lower-version copies of \"V3 update of journal A still works after the V2 update\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
       "body": {
         "$merge": [
           "{{vars.v2jAObj}}",
@@ -3042,6 +3321,68 @@
       }
     },
     {
+      "name": "V2 bulk edit of all four entries [restore V2]",
+      "derivedFrom": "V2 bulk edit of all four entries",
+      "description": "Restores the data after the lower-version copies of \"V2 bulk edit of all four entries\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.v2jHObj}}",
+                {
+                  "entries": [
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE1}}",
+                        {
+                          "amount": 500
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE2}}",
+                        {
+                          "amount": 100
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE3}}",
+                        {
+                          "amount": -400
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE4}}",
+                        {
+                          "amount": -200
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit"
+        }
+      }
+    },
+    {
       "name": "Get journals shows the four amounts of the bulk edit",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -3164,6 +3505,35 @@
       "description": "Lower version copy of \"V2 bulk edit of only the shortDescription\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.v2jIObj}}",
+                {
+                  "shortDescription": "{{vars.v2jNewShort4}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit"
+        }
+      }
+    },
+    {
+      "name": "V2 bulk edit of only the shortDescription [restore V2]",
+      "derivedFrom": "V2 bulk edit of only the shortDescription",
+      "description": "Restores the data after the lower-version copies of \"V2 bulk edit of only the shortDescription\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",

@@ -1514,6 +1514,42 @@
       }
     },
     {
+      "name": "Update only the shortDescription [restore V3]",
+      "derivedFrom": "Update only the shortDescription",
+      "description": "Restores the data after the lower-version copies of \"Update only the shortDescription\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort1}}",
+          "$.yearToDate": true,
+          "$.included": true,
+          "$.enableCurrencyConversion": false,
+          "$.referenceId": "{{vars.judARef}}",
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows the new shortDescription and nothing else changed",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -1719,6 +1755,34 @@
       "description": "Lower version copy of \"Update the referenceId\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "referenceId": "{{vars.judNewReference}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.referenceId": "{{vars.judNewReference}}"
+        }
+      }
+    },
+    {
+      "name": "Update the referenceId [restore V3]",
+      "derivedFrom": "Update the referenceId",
+      "description": "Restores the data after the lower-version copies of \"Update the referenceId\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
       "body": {
         "$merge": [
           "{{vars.judAObj}}",
@@ -1967,6 +2031,33 @@
       }
     },
     {
+      "name": "Update isReadOnly is ignored (the journal stays editable) [restore V3]",
+      "derivedFrom": "Update isReadOnly is ignored (the journal stays editable)",
+      "description": "Restores the data after the lower-version copies of \"Update isReadOnly is ignored (the journal stays editable)\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "isReadOnly": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}"
+        }
+      }
+    },
+    {
       "name": "Get journals shows isReadOnly unchanged",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -2070,6 +2161,36 @@
       "description": "Lower version copy of \"Update yearToDate and included (both to false)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": false,
+            "included": false
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": false,
+          "$.included": false
+        }
+      }
+    },
+    {
+      "name": "Update yearToDate and included (both to false) [restore V3]",
+      "derivedFrom": "Update yearToDate and included (both to false)",
+      "description": "Restores the data after the lower-version copies of \"Update yearToDate and included (both to false)\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
       "body": {
         "$merge": [
           "{{vars.judBObj}}",
@@ -2319,6 +2440,36 @@
       }
     },
     {
+      "name": "Update yearToDate and included back to true [restore V3]",
+      "derivedFrom": "Update yearToDate and included back to true",
+      "description": "Restores the data after the lower-version copies of \"Update yearToDate and included back to true\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": true,
+            "included": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": true,
+          "$.included": true
+        }
+      }
+    },
+    {
       "name": "Get journals shows yearToDate and included true again",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -2518,6 +2669,36 @@
       "description": "Lower version copy of \"Enable currency conversion with a conversion account\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a conversion account [restore V3]",
+      "derivedFrom": "Enable currency conversion with a conversion account",
+      "description": "Restores the data after the lower-version copies of \"Enable currency conversion with a conversion account\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
       "body": {
         "$merge": [
           "{{vars.judCObj}}",
@@ -2775,6 +2956,34 @@
       }
     },
     {
+      "name": "Change the conversion account [restore V3]",
+      "derivedFrom": "Change the conversion account",
+      "description": "Restores the data after the lower-version copies of \"Change the conversion account\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "conversionAccountId": "{{vars.judConvAccountId2}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.conversionAccountId": "{{vars.judConvAccountId2}}"
+        }
+      }
+    },
+    {
       "name": "Get journals shows the new conversion account",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -2988,6 +3197,36 @@
       "description": "Lower version copy of \"Disable currency conversion\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": false,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": false,
+          "$.conversionAccountId": null
+        }
+      }
+    },
+    {
+      "name": "Disable currency conversion [restore V3]",
+      "derivedFrom": "Disable currency conversion",
+      "description": "Restores the data after the lower-version copies of \"Disable currency conversion\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
       "body": {
         "$merge": [
           "{{vars.judCObj}}",
@@ -3481,6 +3720,57 @@
       }
     },
     {
+      "name": "Update the conversion rates of the entries [restore V3]",
+      "derivedFrom": "Update the conversion rates of the entries",
+      "description": "Restores the data after the lower-version copies of \"Update the conversion rates of the entries\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judDId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judDObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judDCashEntry}}",
+                  {
+                    "conversionRate": 5
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.judDSalesEntry}}",
+                  {
+                    "conversionRate": 1.5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judDId}}",
+          "$.enableCurrencyConversion": true,
+          "$.entries[*].conversionRate": {
+            "containsAll": [
+              5,
+              1.5
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows the new rates and the recalculated reporting amounts",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -3654,6 +3944,42 @@
       "description": "Lower version copy of \"Update shortDescription, yearToDate, included and the currency conversion at once\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judEId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judEObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort3}}",
+            "yearToDate": false,
+            "included": false,
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judEId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort3}}",
+          "$.yearToDate": false,
+          "$.included": false,
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Update shortDescription, yearToDate, included and the currency conversion at once [restore V3]",
+      "derivedFrom": "Update shortDescription, yearToDate, included and the currency conversion at once",
+      "description": "Restores the data after the lower-version copies of \"Update shortDescription, yearToDate, included and the currency conversion at once\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judEId}}",
       "body": {
         "$merge": [
           "{{vars.judEObj}}",
@@ -3892,6 +4218,29 @@
       "auth": "none"
     },
     {
+      "name": "Update without auth token is rejected [restore V3]",
+      "derivedFrom": "Update without auth token is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update without auth token is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "no auth"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
       "name": "Enable currency conversion without a conversion account is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
@@ -3945,6 +4294,31 @@
       "description": "Lower version copy of \"Enable currency conversion without a conversion account is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion without a conversion account is rejected [restore V3]",
+      "derivedFrom": "Enable currency conversion without a conversion account is rejected",
+      "description": "Restores the data after the lower-version copies of \"Enable currency conversion without a conversion account is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -4038,6 +4412,31 @@
       }
     },
     {
+      "name": "Enable currency conversion with an unknown conversion account is rejected [restore V3]",
+      "derivedFrom": "Enable currency conversion with an unknown conversion account is rejected",
+      "description": "Restores the data after the lower-version copies of \"Enable currency conversion with an unknown conversion account is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
       "name": "Enable currency conversion with a malformed conversion account is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
@@ -4091,6 +4490,31 @@
       "description": "Lower version copy of \"Enable currency conversion with a malformed conversion account is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$badGuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a malformed conversion account is rejected [restore V3]",
+      "derivedFrom": "Enable currency conversion with a malformed conversion account is rejected",
+      "description": "Restores the data after the lower-version copies of \"Enable currency conversion with a malformed conversion account is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -4211,6 +4635,40 @@
       }
     },
     {
+      "name": "Update with unbalanced entries is rejected [restore V3]",
+      "derivedFrom": "Update with unbalanced entries is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with unbalanced entries is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judHFirstEntry}}",
+                  {
+                    "amount": 37
+                  }
+                ]
+              },
+              "{{vars.judHSecondEntry}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update the requested journal"
+          }
+        }
+      }
+    },
+    {
       "name": "Update with an unknown classification is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
@@ -4262,6 +4720,30 @@
       "description": "Lower version copy of \"Update with an unknown classification is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "classification": "No Such Classification"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an unknown classification is rejected [restore V3]",
+      "derivedFrom": "Update with an unknown classification is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with an unknown classification is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -4352,6 +4834,30 @@
       }
     },
     {
+      "name": "Update with an endingDate outside the financial period is rejected [restore V3]",
+      "derivedFrom": "Update with an endingDate outside the financial period is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with an endingDate outside the financial period is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "endingDate": "2030-06-01T00:00:00"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Journal ending date shouldn't be outside the Financial Period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update with a non-boolean included is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
@@ -4403,6 +4909,30 @@
       "description": "Lower version copy of \"Update with a non-boolean included is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "included": "maybe"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with a non-boolean included is rejected [restore V3]",
+      "derivedFrom": "Update with a non-boolean included is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with a non-boolean included is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -4480,6 +5010,26 @@
       "rawBody": ""
     },
     {
+      "name": "Update with an empty JSON body is rejected [restore V3]",
+      "derivedFrom": "Update with an empty JSON body is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with an empty JSON body is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      },
+      "headers": {
+        "content-type": "application/json"
+      },
+      "rawBody": ""
+    },
+    {
       "name": "Update without a body and content type is rejected (415)",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
@@ -4503,6 +5053,16 @@
       "description": "Lower version copy of \"Update without a body and content type is rejected (415)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 415
+      }
+    },
+    {
+      "name": "Update without a body and content type is rejected (415) [restore V3]",
+      "derivedFrom": "Update without a body and content type is rejected (415)",
+      "description": "Restores the data after the lower-version copies of \"Update without a body and content type is rejected (415)\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "expect": {
         "status": 415
       }
@@ -4559,6 +5119,30 @@
       "description": "Lower version copy of \"Update with the id of an unknown journal in the body is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "id": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with the id of an unknown journal in the body is rejected [restore V3]",
+      "derivedFrom": "Update with the id of an unknown journal in the body is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with the id of an unknown journal in the body is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -4640,6 +5224,27 @@
       }
     },
     {
+      "name": "Update with an unknown journal id in the URL is rejected [restore V3]",
+      "derivedFrom": "Update with an unknown journal id in the URL is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with an unknown journal id in the URL is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$uuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
       "name": "Update with a malformed journal id in the URL is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
@@ -4686,6 +5291,27 @@
       "description": "Lower version copy of \"Update with a malformed journal id in the URL is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update with a malformed journal id in the URL is rejected [restore V3]",
+      "derivedFrom": "Update with a malformed journal id in the URL is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update with a malformed journal id in the URL is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -4766,6 +5392,28 @@
       }
     },
     {
+      "name": "Update in an unknown financial period is denied (API returns 401, not 404) [restore V3]",
+      "derivedFrom": "Update in an unknown financial period is denied (API returns 401, not 404)",
+      "description": "Restores the data after the lower-version copies of \"Update in an unknown financial period is denied (API returns 401, not 404)\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown period"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
       "name": "Update with a malformed financial period id is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals/{{vars.judHId}}",
@@ -4812,6 +5460,27 @@
       "description": "Lower version copy of \"Update with a malformed financial period id is a client error\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed period"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update with a malformed financial period id is a client error [restore V3]",
+      "derivedFrom": "Update with a malformed financial period id is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update with a malformed financial period id is a client error\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -5161,6 +5830,30 @@
       "description": "Lower version copy of \"Update a deleted journal is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judFId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judFObj}}",
+          {
+            "shortDescription": "after delete"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update a deleted journal is rejected [restore V3]",
+      "derivedFrom": "Update a deleted journal is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update a deleted journal is rejected\": the same request sent to V3 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V3 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judFId}}",
       "body": {
         "$merge": [
           "{{vars.judFObj}}",

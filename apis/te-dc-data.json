@@ -159,7 +159,7 @@
     {
       "name": "Get DC data without filter returns every element of the period (rowId=true) [V1]",
       "derivedFrom": "Get DC data without filter returns every element of the period (rowId=true)",
-      "description": "Lower version copy of \"Get DC data without filter returns every element of the period (rowId=true)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Get DC data without filter returns every element of the period (rowId=true)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 writes dates as MM/DD/YYYY (V2: YYYY-MM-DD), so the date checks expect that format.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
@@ -238,7 +238,7 @@
           },
           "$[?(@.description=='CYStart')].value": {
             "equals": [
-              "{{vars.startDate}}"
+              "{{vars.startDate|usDate}}"
             ]
           },
           "$[?(@.description=='CYStart')].type": {
@@ -251,7 +251,7 @@
           },
           "$[?(@.description=='CYEnd')].value": {
             "equals": [
-              "{{vars.endDate}}"
+              "{{vars.endDate|usDate}}"
             ]
           },
           "$[?(@.description=='CYEnd')].type": {
@@ -352,7 +352,7 @@
     {
       "name": "Get DC data without the rowId parameter numbers the table rows (0, 1, 2...) [V1]",
       "derivedFrom": "Get DC data without the rowId parameter numbers the table rows (0, 1, 2...)",
-      "description": "Lower version copy of \"Get DC data without the rowId parameter numbers the table rows (0, 1, 2...)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Get DC data without the rowId parameter numbers the table rows (0, 1, 2...)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 writes dates as MM/DD/YYYY (V2: YYYY-MM-DD), so the date checks expect that format.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "retries": 0,
@@ -367,12 +367,12 @@
         "body": {
           "$[?(@.description=='CYStart')].value": {
             "equals": [
-              "{{vars.startDate}}"
+              "{{vars.startDate|usDate}}"
             ]
           },
           "$[?(@.description=='CYEnd')].value": {
             "equals": [
-              "{{vars.endDate}}"
+              "{{vars.endDate|usDate}}"
             ]
           },
           "$[?(@.description=='table: Variables, column: [Name], row: 0')]": {
@@ -441,7 +441,7 @@
     {
       "name": "Get DC data with rowId=false is the same as without the parameter [V1]",
       "derivedFrom": "Get DC data with rowId=false is the same as without the parameter",
-      "description": "Lower version copy of \"Get DC data with rowId=false is the same as without the parameter\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Get DC data with rowId=false is the same as without the parameter\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 writes dates as MM/DD/YYYY (V2: YYYY-MM-DD), so the date checks expect that format.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
@@ -454,7 +454,7 @@
         "body": {
           "$[?(@.description=='CYStart')].value": {
             "equals": [
-              "{{vars.startDate}}"
+              "{{vars.startDate|usDate}}"
             ]
           },
           "$[?(@.description=='table: Variables, column: [Name], row: 0')].path": {
@@ -2099,6 +2099,57 @@
       }
     },
     {
+      "name": "Update DC data changes the values of the elements sent (header rowId=true) [restore V2]",
+      "derivedFrom": "Update DC data changes the values of the elements sent (header rowId=true)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data changes the values of the elements sent (header rowId=true)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcTitle}}",
+            {
+              "value": "{{vars.dcNewTitle}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcCompany}}",
+            {
+              "value": "{{vars.dcNewCompany}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcGroup}}",
+            {
+              "value": "{{vars.dcNewGroup}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 3,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with filter shows the updated values and nothing else changed",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -2229,7 +2280,7 @@
     {
       "name": "Get DC data shows that the update changed only those three elements [V1]",
       "derivedFrom": "Get DC data shows that the update changed only those three elements",
-      "description": "Lower version copy of \"Get DC data shows that the update changed only those three elements\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Get DC data shows that the update changed only those three elements\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 writes dates as MM/DD/YYYY (V2: YYYY-MM-DD), so the date checks expect that format.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
@@ -2247,12 +2298,12 @@
         "body": {
           "$[?(@.description=='CYStart')].value": {
             "equals": [
-              "{{vars.startDate}}"
+              "{{vars.startDate|usDate}}"
             ]
           },
           "$[?(@.description=='CYEnd')].value": {
             "equals": [
-              "{{vars.endDate}}"
+              "{{vars.endDate|usDate}}"
             ]
           }
         }
@@ -2292,6 +2343,36 @@
       "description": "Lower version copy of \"Update DC data with one element (partial list) changes only that element\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcTitle}}",
+            {
+              "value": "{{vars.dcOnlyTitle}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with one element (partial list) changes only that element [restore V2]",
+      "derivedFrom": "Update DC data with one element (partial list) changes only that element",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with one element (partial list) changes only that element\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2420,6 +2501,32 @@
       "description": "Lower version copy of \"Update DC data with only url and value (the url identifies the element)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "url": "{{vars.dcCompanyUrl}}",
+          "value": "{{vars.dcUrlOnly}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with only url and value (the url identifies the element) [restore V2]",
+      "derivedFrom": "Update DC data with only url and value (the url identifies the element)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with only url and value (the url identifies the element)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2579,6 +2686,39 @@
       }
     },
     {
+      "name": "Update DC data finds the element by its path when the url is unknown (url or path is enough) [restore V2]",
+      "derivedFrom": "Update DC data finds the element by its path when the url is unknown (url or path is enough)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data finds the element by its path when the url is unknown (url or path is enough)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "url": "/templates/00000000-0000-4000-8000-000000000000/elements/00000000-0000-4000-8000-000000000001",
+          "path": [
+            "AdditionalDisclosures",
+            "AdditionalDisclosures1-10",
+            "Item1",
+            "Narrative",
+            "AdditionalDisclosureTitle"
+          ],
+          "value": "{{vars.dcPathOnly}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with filter shows the value set through the path alone",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -2686,6 +2826,36 @@
       "description": "Lower version copy of \"Update DC data with value null clears the element\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcTitle}}",
+            {
+              "value": null
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with value null clears the element [restore V2]",
+      "derivedFrom": "Update DC data with value null clears the element",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with value null clears the element\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2849,6 +3019,39 @@
       }
     },
     {
+      "name": "Update DC data accepts rowId as a query parameter too (no header) [restore V2]",
+      "derivedFrom": "Update DC data accepts rowId as a query parameter too (no header)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data accepts rowId as a query parameter too (no header)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": null
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcGroup}}",
+            {
+              "value": "{{vars.dcQueryGroup}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      },
+      "query": {
+        "rowId": "true"
+      }
+    },
+    {
       "name": "Get DC data with filter shows the value set with the rowId query parameter",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -2947,6 +3150,27 @@
       "description": "Lower version copy of \"Update DC data with an empty list changes nothing (200, successCount 0)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with an empty list changes nothing (200, successCount 0) [restore V2]",
+      "derivedFrom": "Update DC data with an empty list changes nothing (200, successCount 0)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with an empty list changes nothing (200, successCount 0)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -3107,6 +3331,35 @@
       "auth": "none"
     },
     {
+      "name": "Update DC data without auth token is rejected [restore V2]",
+      "derivedFrom": "Update DC data without auth token is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update DC data without auth token is rejected\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": "{{vars.dcNewTitle}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
       "name": "Update DC data of unknown financial period is denied (API returns 401, not 404)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/data",
@@ -3161,6 +3414,34 @@
       }
     },
     {
+      "name": "Update DC data of unknown financial period is denied (API returns 401, not 404) [restore V2]",
+      "derivedFrom": "Update DC data of unknown financial period is denied (API returns 401, not 404)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data of unknown financial period is denied (API returns 401, not 404)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": "{{vars.dcNewTitle}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
       "name": "Update DC data with a body that is not a list is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -3192,6 +3473,34 @@
       "description": "Lower version copy of \"Update DC data with a body that is not a list is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": {
+        "$merge": [
+          "{{vars.dcCurTitle}}",
+          {
+            "value": "{{vars.dcNewTitle}}"
+          }
+        ]
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a body that is not a list is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a body that is not a list is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a body that is not a list is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -3273,6 +3582,36 @@
       }
     },
     {
+      "name": "Update DC data with a value that is not text is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a value that is not text is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a value that is not text is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": 123
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a body that is not JSON (text/plain) is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -3292,6 +3631,22 @@
       "description": "Lower version copy of \"Update DC data with a body that is not JSON (text/plain) is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true",
+        "content-type": "text/plain"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "rawBody": "[]"
+    },
+    {
+      "name": "Update DC data with a body that is not JSON (text/plain) is rejected [restore V2]",
+      "derivedFrom": "Update DC data with a body that is not JSON (text/plain) is rejected",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a body that is not JSON (text/plain) is rejected\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true",
         "content-type": "text/plain"
@@ -3427,6 +3782,32 @@
       }
     },
     {
+      "name": "Update DC data with an element that matches neither path nor url is rejected (400 PATHNOTFOUND) [restore V2]",
+      "derivedFrom": "Update DC data with an element that matches neither path nor url is rejected (400 PATHNOTFOUND)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with an element that matches neither path nor url is rejected (400 PATHNOTFOUND)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "url": "/templates/00000000-0000-4000-8000-000000000000/elements/00000000-0000-4000-8000-000000000001",
+          "value": "{{vars.dcNewTitle}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with an invalid rowId header is a client error (like the GET)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -3475,6 +3856,51 @@
       "description": "Lower version copy of \"Update DC data with an invalid rowId header is a client error (like the GET)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "abc"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": null
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcCurCompany}}",
+            {
+              "value": "{{vars.dcUrlOnly}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcCurGroup}}",
+            {
+              "value": "{{vars.dcQueryGroup}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": {
+            "contains": "The parameter rowId must be boolean (true/false)"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with an invalid rowId header is a client error (like the GET) [restore V2]",
+      "derivedFrom": "Update DC data with an invalid rowId header is a client error (like the GET)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with an invalid rowId header is a client error (like the GET)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "abc"
       },
@@ -4020,6 +4446,121 @@
       }
     },
     {
+      "name": "Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers) [restore V2]",
+      "derivedFrom": "Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtA}}",
+            {
+              "value": "{{vars.dcRndDate1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "{{vars.dcRndDate2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcdtC}}",
+            {
+              "value": "{{vars.dcRndDate3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxA}}",
+            {
+              "value": "{{vars.dcRndText1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxB}}",
+            {
+              "value": "{{vars.dcRndText2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxC}}",
+            {
+              "value": "{{vars.dcRndText3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnA}}",
+            {
+              "value": "{{vars.dcRndBool1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "{{vars.dcRndBool2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnC}}",
+            {
+              "value": "{{vars.dcRndBool3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuA}}",
+            {
+              "value": "{{vars.dcRndMoney1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "{{vars.dcRndMoney2}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 11,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -4107,7 +4648,7 @@
     {
       "name": "Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals [V1]",
       "derivedFrom": "Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals",
-      "description": "Lower version copy of \"Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 writes dates as MM/DD/YYYY (V2: YYYY-MM-DD), so the date checks expect that format.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
@@ -4125,17 +4666,17 @@
         "body": {
           "$[?(@.description=='Date of incorporation')].value": {
             "equals": [
-              "{{vars.dcRndDate1}}"
+              "{{vars.dcRndDate1|usDate}}"
             ]
           },
           "$[?(@.description=='Trading start date')].value": {
             "equals": [
-              "{{vars.dcRndDate2}}"
+              "{{vars.dcRndDate2|usDate}}"
             ]
           },
           "$[?(@.description=='Trading ceased date')].value": {
             "equals": [
-              "{{vars.dcRndDate3}}"
+              "{{vars.dcRndDate3|usDate}}"
             ]
           },
           "$[?(@.description=='Registration number')].value": {
@@ -4180,12 +4721,12 @@
           },
           "$[?(@.description=='CYStart')].value": {
             "equals": [
-              "{{vars.startDate}}"
+              "{{vars.startDate|usDate}}"
             ]
           },
           "$[?(@.description=='CYEnd')].value": {
             "equals": [
-              "{{vars.endDate}}"
+              "{{vars.endDate|usDate}}"
             ]
           }
         }
@@ -4251,9 +4792,60 @@
     {
       "name": "Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals [V1]",
       "derivedFrom": "Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals",
-      "description": "Lower version copy of \"Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 does not accept a date written with a time (2031-02-03T10:30:00): it answers 400 \"invalid date value\" for that element, where V2 keeps the date and answers 200. The restore step after it puts the data back as V2 stores it.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtA}}",
+            {
+              "value": "2031-02-03T10:30:00"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnA}}",
+            {
+              "value": "TRUE"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuA}}",
+            {
+              "value": "123.456"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "-5"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "bodyContains": [
+          "invalid date value"
+        ]
+      }
+    },
+    {
+      "name": "Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals [restore V2]",
+      "derivedFrom": "Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals",
+      "description": "Restores the data after the lower-version copies of \"Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -4350,7 +4942,7 @@
     {
       "name": "Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00) [V1]",
       "derivedFrom": "Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00)",
-      "description": "Lower version copy of \"Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 writes dates as MM/DD/YYYY (V2: YYYY-MM-DD), so the date checks expect that format.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
@@ -4368,7 +4960,7 @@
         "body": {
           "$[?(@.description=='Date of incorporation')].value": {
             "equals": [
-              "2031-02-03"
+              "02/03/2031"
             ]
           },
           "$[?(@.description=='Is this the first period adopting IFRS?')].value": {
@@ -4423,6 +5015,36 @@
       "description": "Lower version copy of \"Update DC data with a DateTime that is not a date is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "not a date"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a DateTime that is not a date is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a DateTime that is not a date is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a DateTime that is not a date is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -4506,6 +5128,36 @@
       }
     },
     {
+      "name": "Update DC data with a date in day/month/year form is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a date in day/month/year form is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a date in day/month/year form is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "26/10/2026"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a date that does not exist (month 13) is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -4539,6 +5191,36 @@
       "description": "Lower version copy of \"Update DC data with a date that does not exist (month 13) is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "2026-13-45"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a date that does not exist (month 13) is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a date that does not exist (month 13) is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a date that does not exist (month 13) is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -4622,6 +5304,36 @@
       }
     },
     {
+      "name": "Update DC data with a Boolean of \"yes\" is a client error (only true / false) [restore V2]",
+      "derivedFrom": "Update DC data with a Boolean of \"yes\" is a client error (only true / false)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a Boolean of \"yes\" is a client error (only true / false)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "yes"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a Boolean of \"1\" is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -4655,6 +5367,36 @@
       "description": "Lower version copy of \"Update DC data with a Boolean of \"1\" is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Boolean of \"1\" is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a Boolean of \"1\" is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a Boolean of \"1\" is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -4738,6 +5480,36 @@
       }
     },
     {
+      "name": "Update DC data with a Boolean that is a JSON true (not text) is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a Boolean that is a JSON true (not text) is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a Boolean that is a JSON true (not text) is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": true
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a Currency that is not a number is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -4771,6 +5543,36 @@
       "description": "Lower version copy of \"Update DC data with a Currency that is not a number is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "abc"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Currency that is not a number is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a Currency that is not a number is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a Currency that is not a number is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -4854,6 +5656,36 @@
       }
     },
     {
+      "name": "Update DC data with a Currency with a thousands separator is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a Currency with a thousands separator is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a Currency with a thousands separator is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "1,000"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a Currency that is a JSON number (not text) is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -4887,6 +5719,36 @@
       "description": "Lower version copy of \"Update DC data with a Currency that is a JSON number (not text) is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": 12
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Currency that is a JSON number (not text) is a client error [restore V2]",
+      "derivedFrom": "Update DC data with a Currency that is a JSON number (not text) is a client error",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with a Currency that is a JSON number (not text) is a client error\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -4996,6 +5858,49 @@
       }
     },
     {
+      "name": "Update DC data with empty values clears a DateTime and a Currency [restore V2]",
+      "derivedFrom": "Update DC data with empty values clears a DateTime and a Currency",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with empty values clears a DateTime and a Currency\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": ""
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 2,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data shows the cleared elements and that the rejected updates changed nothing",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -5058,7 +5963,7 @@
     {
       "name": "Get DC data shows the cleared elements and that the rejected updates changed nothing [V1]",
       "derivedFrom": "Get DC data shows the cleared elements and that the rejected updates changed nothing",
-      "description": "Lower version copy of \"Get DC data shows the cleared elements and that the rejected updates changed nothing\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "description": "Lower version copy of \"Get DC data shows the cleared elements and that the rejected updates changed nothing\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Adjusted after the first run: V1 writes dates as MM/DD/YYYY (V2: YYYY-MM-DD), so the date checks expect that format.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
@@ -5076,7 +5981,7 @@
         "body": {
           "$[?(@.description=='Date of incorporation')].value": {
             "equals": [
-              "2031-02-03"
+              "02/03/2031"
             ]
           },
           "$[?(@.description=='Trading start date')].value": {
@@ -5086,7 +5991,7 @@
           },
           "$[?(@.description=='Trading ceased date')].value": {
             "equals": [
-              "{{vars.dcRndDate3}}"
+              "{{vars.dcRndDate3|usDate}}"
             ]
           },
           "$[?(@.description=='Registration number')].value": {
@@ -5155,6 +6060,40 @@
       "description": "Lower version copy of \"Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
       "method": "PUT",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dctxA}}",
+            {
+              "value": "Atomic test {{vars.dcRndText2}}"
+            }
+          ]
+        },
+        {
+          "url": "/templates/00000000-0000-4000-8000-000000000000/elements/00000000-0000-4000-8000-000000000001",
+          "value": "x"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND) [restore V2]",
+      "derivedFrom": "Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND)",
+      "description": "Restores the data after the lower-version copies of \"Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND)\": the same request sent to V2 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V2 would misread them. It belongs to the lower-version pass.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },

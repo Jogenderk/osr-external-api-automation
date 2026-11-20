@@ -4677,6 +4677,49 @@
       }
     },
     {
+      "name": "Bulk edit only the shortDescription [restore V4]",
+      "derivedFrom": "Bulk edit only the shortDescription",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit only the shortDescription\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": "{{vars.editShort1}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows the new shortDescription and nothing else changed",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -4925,6 +4968,49 @@
       "description": "Lower version copy of \"Bulk edit only yearToDate (true to false)\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "yearToDate": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit only yearToDate (true to false) [restore V4]",
+      "derivedFrom": "Bulk edit only yearToDate (true to false)",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit only yearToDate (true to false)\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -5257,6 +5343,51 @@
       }
     },
     {
+      "name": "Bulk edit with unbalanced entries is rejected [restore V4]",
+      "derivedFrom": "Bulk edit with unbalanced entries is rejected",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit with unbalanced entries is rejected\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "entries": [
+                    {
+                      "amount": 5000,
+                      "code": "api-tests-acc1",
+                      "description": "api-tests-acc1",
+                      "conversionRate": 1
+                    },
+                    {
+                      "amount": -4000,
+                      "code": "api-tests-acc2",
+                      "description": "api-tests-acc2",
+                      "conversionRate": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Sum of balances not zero"
+          }
+        }
+      }
+    },
+    {
       "name": "Bulk edit with an empty shortDescription is ignored (200)",
       "method": "POST",
       "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
@@ -5389,6 +5520,49 @@
       "description": "Lower version copy of \"Bulk edit with an empty shortDescription is ignored (200)\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": ""
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with an empty shortDescription is ignored (200) [restore V4]",
+      "derivedFrom": "Bulk edit with an empty shortDescription is ignored (200)",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit with an empty shortDescription is ignored (200)\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -5678,6 +5852,50 @@
       "description": "Lower version copy of \"Bulk edit: enable currency conversion with a conversion account\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": true,
+                  "conversionAccountId": "{{vars.acc0AccountId}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: enable currency conversion with a conversion account [restore V4]",
+      "derivedFrom": "Bulk edit: enable currency conversion with a conversion account",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit: enable currency conversion with a conversion account\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -6015,6 +6233,49 @@
       }
     },
     {
+      "name": "Bulk edit: change the conversion account [restore V4]",
+      "derivedFrom": "Bulk edit: change the conversion account",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit: change the conversion account\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "conversionAccountId": "{{vars.conversionAccountId}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows the new conversion account",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -6278,6 +6539,50 @@
       "description": "Lower version copy of \"Bulk edit: disable currency conversion\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": false,
+                  "conversionAccountId": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: disable currency conversion [restore V4]",
+      "derivedFrom": "Bulk edit: disable currency conversion",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit: disable currency conversion\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -6625,6 +6930,52 @@
       }
     },
     {
+      "name": "Bulk edit all four fields at once [restore V4]",
+      "derivedFrom": "Bulk edit all four fields at once",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit all four fields at once\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": "{{vars.editShort2}}",
+                  "yearToDate": true,
+                  "conversionAccountId": "{{vars.acc0AccountId}}",
+                  "enableCurrencyConversion": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows all four edited fields",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -6871,6 +7222,36 @@
       "auth": "none"
     },
     {
+      "name": "Bulk edit without auth token [restore V4]",
+      "derivedFrom": "Bulk edit without auth token",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit without auth token\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": "no-auth"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
       "name": "Bulk edit: enable currency conversion without a conversion account is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
@@ -6973,6 +7354,39 @@
       "description": "Lower version copy of \"Bulk edit: enable currency conversion without a conversion account is rejected\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": true,
+                  "conversionAccountId": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: enable currency conversion without a conversion account is rejected [restore V4]",
+      "derivedFrom": "Bulk edit: enable currency conversion without a conversion account is rejected",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit: enable currency conversion without a conversion account is rejected\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -7131,6 +7545,39 @@
       }
     },
     {
+      "name": "Bulk edit: unknown conversion account is rejected [restore V4]",
+      "derivedFrom": "Bulk edit: unknown conversion account is rejected",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit: unknown conversion account is rejected\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "enableCurrencyConversion": true,
+                  "conversionAccountId": "{{$uuid}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
       "name": "Bulk edit: malformed conversion account is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
@@ -7224,6 +7671,36 @@
       "description": "Lower version copy of \"Bulk edit: malformed conversion account is rejected\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "conversionAccountId": "{{$badGuid}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit: malformed conversion account is rejected [restore V4]",
+      "derivedFrom": "Bulk edit: malformed conversion account is rejected",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit: malformed conversion account is rejected\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -7379,6 +7856,39 @@
       }
     },
     {
+      "name": "Bulk edit of an unknown journal id is rejected [restore V4]",
+      "derivedFrom": "Bulk edit of an unknown journal id is rejected",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit of an unknown journal id is rejected\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "id": "{{$uuid}}",
+                  "shortDescription": "unknown"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
       "name": "Bulk edit without journal id is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
@@ -7463,6 +7973,33 @@
       "description": "Lower version copy of \"Bulk edit without journal id is rejected\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "shortDescription": "no id"
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters[0].isSuccess": "false",
+          "$[0].parameters[0].message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit without journal id is rejected [restore V4]",
+      "derivedFrom": "Bulk edit without journal id is rejected",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit without journal id is rejected\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -7603,6 +8140,36 @@
       }
     },
     {
+      "name": "Bulk edit with a non-boolean yearToDate is rejected [restore V4]",
+      "derivedFrom": "Bulk edit with a non-boolean yearToDate is rejected",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit with a non-boolean yearToDate is rejected\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "yearToDate": "maybe"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "body": {
+          "$[0].parameters[0].message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
       "name": "Bulk edit with an empty parameter list is a no-op (200)",
       "method": "POST",
       "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
@@ -7672,6 +8239,28 @@
       "description": "Lower version copy of \"Bulk edit with an empty parameter list is a no-op (200)\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": []
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with an empty parameter list is a no-op (200) [restore V4]",
+      "derivedFrom": "Bulk edit with an empty parameter list is a no-op (200)",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit with an empty parameter list is a no-op (200)\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -7771,6 +8360,32 @@
       "description": "Lower version copy of \"Bulk edit with an empty shortDescription of a conversion-enabled journal is rejected (shortDescription is mandatory with currency conversion)\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers. Source: With currency conversion enabled the shortDescription of a journal is mandatory, so an empty one is rejected with HTTP 400 (the message of the API names $.conversionAccount); without conversion an empty value is ignored (200), see the test before.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObj}}",
+                {
+                  "shortDescription": ""
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "Bulk edit with an empty shortDescription of a conversion-enabled journal is rejected (shortDescription is mandatory with currency conversion) [restore V4]",
+      "derivedFrom": "Bulk edit with an empty shortDescription of a conversion-enabled journal is rejected (shortDescription is mandatory with currency conversion)",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit with an empty shortDescription of a conversion-enabled journal is rejected (shortDescription is mandatory with currency conversion)\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass. Source: With currency conversion enabled the shortDescription of a journal is mandatory, so an empty one is rejected with HTTP 400 (the message of the API names $.conversionAccount); without conversion an empty value is ignored (200), see the test before.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
@@ -7924,6 +8539,49 @@
       "description": "Lower version copy of \"Bulk edit with a stale copy of the journal is accepted (no concurrency check)\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.editObjOriginal}}",
+                {
+                  "shortDescription": "edited from a stale copy"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit",
+          "$[0].parameters": {
+            "type": "array",
+            "length": 1
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Updated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Bulk edit with a stale copy of the journal is accepted (no concurrency check) [restore V4]",
+      "derivedFrom": "Bulk edit with a stale copy of the journal is accepted (no concurrency check)",
+      "description": "Restores the data after the lower-version copies of \"Bulk edit with a stale copy of the journal is accepted (no concurrency check)\": the same request sent to V4 again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V4 would misread them. It belongs to the lower-version pass.",
+      "method": "POST",
+      "path": "/statutory-reporting/v4/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
       "body": [
         {
           "command": "edit",
