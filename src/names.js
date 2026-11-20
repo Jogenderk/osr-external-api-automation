@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeJsonAtomic } from './live.js';
+import { versionsLabel } from './versions.js';
 
 const API_PREFIX = 'Statutory Reporting - ';
 export const SCENARIOS = ['all', 'positive', 'negative'];
@@ -15,10 +16,11 @@ const stamp = (d) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: '
  * "Full run · All scenarios · sat · 4 Nov 02:46", "Accounts + Journals · Positive · sat · 4 Nov 02:46". `apis` = names of the APIs the user chose (empty = full run).
  * `scope` replaces the first part ("Reporting Entity APIs · All scenarios · sat · 4 Nov 02:46": a run of one group).
  */
-export function suggestRunName({ apis = [], scope: given, scenario = 'all', env, at = new Date() } = {}) {
+export function suggestRunName({ apis = [], scope: given, scenario = 'all', versions, env, at = new Date() } = {}) {
   const names = apis.map(shortApiName);
   const scope = given ?? (!names.length ? 'Full run' : names.length <= 3 ? names.join(' + ') : `${names.length} APIs`);
-  return [scope, SCENARIO_LABEL[scenario] ?? SCENARIO_LABEL.all, env, stamp(at)].filter(Boolean).join(' · ');
+  // a run limited to some API versions says which ("... · Positive · V1 + V2 · sat · ..."); every version = no mention
+  return [scope, SCENARIO_LABEL[scenario] ?? SCENARIO_LABEL.all, versionsLabel(versions), env, stamp(at)].filter(Boolean).join(' · ');
 }
 
 /** The name a user typed: control characters removed, spaces collapsed, 1-80 characters. */

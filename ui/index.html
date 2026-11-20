@@ -32,6 +32,8 @@
   --warn: #86570a; --warn-fill: #eaa40a; --warn-soft: #fff6d9; --warn-line: #ecd68e;
   --skip: #5d687e; --skip-fill: #a2abbe; --skip-soft: #eceef4;
   --pos: #0a73c2; --pos-soft: #e4f1fc; --neg: #a6379a; --neg-soft: #f8e7f5;
+  --vnew: #0b7f86; --vnew-fill: #14a3ab; --vnew-soft: #dff4f5; --vnew-line: #9fd9dc;   /* API versions: teal = the newest version of an API call, solid */
+  --vold: #2f7d1a; --vold-soft: #e6f6dc; --vold-line: #9ed283;                         /* lime = an older (lower) version, dashed outline; amber stays for warnings / slower / setup */
   --code: #f6f7fb; --k: #0a58a6; --s: #0a7236; --num: #9a4700; --b: #7138c4; --n: #5f6b7e;
   --shadow-1: 0 1px 2px rgba(19, 26, 46, .06), 0 1px 3px rgba(19, 26, 46, .05);
   --shadow-2: 0 6px 18px rgba(19, 26, 46, .10), 0 2px 5px rgba(19, 26, 46, .05);
@@ -56,6 +58,8 @@
   --warn: #f4c552; --warn-fill: #f1b928; --warn-soft: #30270a; --warn-line: #6a561b;
   --skip: #98a3b9; --skip-fill: #5b6479; --skip-soft: #1f2535;
   --pos: #6cb6ff; --pos-soft: #12263d; --neg: #e08bd6; --neg-soft: #34172f;
+  --vnew: #55d3da; --vnew-fill: #2bb3bb; --vnew-soft: #0d2b2e; --vnew-line: #1d5d62;
+  --vold: #8fe05c; --vold-soft: #14290d; --vold-line: #3d7a26;
   --code: #0e121a; --k: #7db7ff; --s: #7fe3ab; --num: #ffb870; --b: #c6a5ff; --n: #8f9aae;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .45);
   --shadow-2: 0 10px 26px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .4);
@@ -450,6 +454,34 @@ button.dep:hover { border-color: var(--accent); color: var(--accent); background
 .b-positive { background: var(--pos-soft); color: var(--pos); } .b-negative { background: var(--neg-soft); color: var(--neg); }
 .b-info { background: var(--accent-soft); color: var(--accent); }
 .b-setup { background: var(--warn-soft); color: var(--warn); }
+/* API versions: LATEST (teal, filled) is the newest version of an API call; LOWER (lime, dashed outline) is an older version of a call the suite also tests in a newer one */
+.b-ver-latest { background: var(--vnew-soft); color: var(--vnew); box-shadow: inset 0 0 0 1px var(--vnew-line); }
+.b-ver-lower { background: transparent; color: var(--vold); box-shadow: inset 0 0 0 1px var(--vold-line); border: 1px dashed var(--vold-line); }
+.vchip { display: inline-flex; align-items: center; gap: 4px; height: 17px; margin-right: 6px; padding: 0 6px; border-radius: 999px; font: 700 10px/1 var(--mono); letter-spacing: .03em; white-space: nowrap; vertical-align: 1px; }
+.vchip.latest { background: var(--vnew-soft); color: var(--vnew); box-shadow: inset 0 0 0 1px var(--vnew-line); }
+.vchip.lower { color: var(--vold); border: 1px dashed var(--vold-line); background: transparent; }
+.vcount { display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+.vcount b { font-variant-numeric: tabular-nums; }
+.vcount::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.vcount.latest { background: var(--vnew-soft); color: var(--vnew); box-shadow: inset 0 0 0 1px var(--vnew-line); }
+.vcount.latest::before { background: var(--vnew-fill); }
+.vcount.lower { color: var(--vold); border: 1px dashed var(--vold-line); }
+.vcount.lower::before { border: 1.5px solid var(--vold); }
+.vcount.lower.zero { opacity: .55; }
+.ac-ver { display: flex; flex-wrap: wrap; gap: 5px 6px; }
+/* the version filter of the run view: two checkboxes (only offered when the run includes lower versions) */
+.verbox { display: inline-flex; align-items: center; gap: 6px; }
+.vtog { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px 0 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background .12s, border-color .12s; }
+.vtog:hover { border-color: var(--border-2); }
+.vtog input { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--vnew-fill); }
+.vtog.lower input { accent-color: var(--vold); }
+.vtog b { font: 700 11px var(--mono); color: var(--muted); }
+.vtog.latest.on { background: var(--vnew-soft); color: var(--vnew); border-color: var(--vnew-line); }
+.vtog.lower.on { background: transparent; color: var(--vold); border: 1px dashed var(--vold-line); }
+.vtog.locked { cursor: not-allowed; }
+.vtog.locked input { cursor: not-allowed; }
+.vtog:focus-within { box-shadow: var(--ring); }
+.vlegend { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle; }
 .b-warn { background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn-line); }
 .tile.slow .sw { background: var(--warn-fill); } .tile.slow.hot .t-v { color: var(--warn); }
 .ptab .wb { display: inline-flex; align-items: center; gap: 3px; height: 17px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn-line); font: 700 10.5px var(--mono); }
@@ -685,6 +717,10 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
 .sc-note .ic { margin-top: 1px; color: var(--warn); }
 .sc-check { position: absolute; top: 12px; right: 12px; display: none; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .scn-card.on .sc-check { display: grid; }
+/* API versions: two tick boxes (Latest versions: always on; Including all the lower versions: optional) */
+.ver-help { margin: 0 0 10px; font-size: 12.5px; line-height: 1.4; color: var(--text-2); }
+.apirow .ar-sub .mono { font-weight: 600; color: var(--text-2); }
+.apirow input:disabled { cursor: not-allowed; }
 .env-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .envbadge { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--s2); font-size: 13px; }
 .envbadge .mono { font-size: 12px; color: var(--muted); padding-left: 8px; border-left: 1px solid var(--border-2); }
@@ -952,7 +988,8 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
           <section class="controls" id="controls" hidden>
             <div class="seg" id="scnSeg" role="tablist" aria-label="Scenario"></div>
             <div class="seg sm" id="stSeg" role="group" aria-label="Status filter"></div>
-            <label class="field search" id="searchField"><span data-icon="search" data-size="16"></span><input id="q" type="search" placeholder="Search APIs and tests…" aria-label="Search" autocomplete="off"><kbd>/</kbd></label>
+            <div class="verbox" id="verBox" role="group" aria-label="API versions to show" hidden></div>
+            <label class="field search" id="searchField"><span data-icon="search" data-size="16"></span><input id="q" type="search" placeholder="Search APIs and tests…" aria-label="Search" title="Search names, URLs, status codes, error texts and versions (v2, latest, lower)" autocomplete="off"><kbd>/</kbd></label>
             <span class="causechip" id="causeChip" hidden></span>
           </section>
 
@@ -1186,7 +1223,8 @@ const S = {
   group: 'all',                                       // the group tab (all | a tag of config.groups): narrows the run view AND the APIs view to the APIs of that group
   runs: [], runsErr: null, runFilter: '', runsAll: false, newRuns: 0,
   runId: null, loading: true, loadErr: null,
-  scn: 'all', st: 'all', q: '', sort: store.get('viewer.sort') || 'flow', view: store.get('viewer.view') || 'cards',
+  scn: 'all', st: 'all', q: '', ver: { latest: true, lower: true },   // ver: which kinds of API versions the run view shows (only offered when the run includes lower versions)
+  sort: store.get('viewer.sort') || 'flow', view: store.get('viewer.view') || 'cards',
   api: null, test: null, tab: null, failOnly: false, detailOpen: true,
   rail: true, theme: store.get('viewer.theme') || 'auto', listW: null,      // null = automatic width
   apiWanted: null, testWanted: null, ovScroll: 0, ovRestore: false,
@@ -1228,6 +1266,8 @@ async function callOk(method, url, body, timeoutMs) {
    data preparation (runs once per loaded run)
    ===================================================================================================== */
 const scnOf = (t) => t.scenario ?? ((t.response?.status ?? 0) >= 400 ? 'negative' : 'positive'); // runs saved before the scenario feature
+/** 'v3' for https://host/statutory-reporting/v3/..., null when the path has no /v<N>/ (what a result that carries no `version` falls back to). */
+const urlVersion = (url) => { try { const m = /\/v(\d+)(?=\/|$)/i.exec(new URL(url).pathname); return m ? `v${Number(m[1])}` : null; } catch { return null; } };
 const tally = (tests) => {
   const c = { total: tests.length, passed: 0, failed: 0, error: 0, skipped: 0, setup: 0 };
   for (const t of tests) { c[t._st]++; if (t._setup) c.setup++; }
@@ -1241,6 +1281,24 @@ function prepare(raw) {
   const everyPlan = Array.isArray(raw.meta?.plan) ? raw.meta.plan.map((p) => ({ ...p, name: String(p.name), file: String(p.file ?? ''), total: nn(p.total), setup: nn(p.setup), role: String(p.role ?? '') })) : [];
   const plan = everyPlan, apis = everyApi;               // (narrowed to the selected group below, after the numbering)
   const planBy = new Map(plan.map((p) => [p.name, p]));
+  // API versions: the tests of the APIs list know their version and whether it is an older one of a call the suite also tests in a newer one; that marks every run,
+  // also one saved before results carried the flag (a result of a newer run says it itself: version / lowerVersion)
+  const lowerKeys = new Set((A.list ?? []).flatMap((x) => (x.tests ?? []).filter((t) => t.lower).map((t) => `${x.name}::${t.name}`)));
+  // the version of every test first: whether the run includes lower versions decides if the version filter exists at all
+  apis.forEach((a) => {
+    a._role = planBy.get(a.name)?.role ?? '';
+    (a.tests = a.tests || []).forEach((t) => {
+      t._ver = a._role === 'pre-test' ? null : t.version ?? urlVersion(t.request?.url);          // 'v1' ... or null (no version: the token call)
+      t._lower = Boolean(t._ver) && (t.lowerVersion === true || lowerKeys.has(`${a.name}::${t.name}`));
+    });
+  });
+  // A run "includes the lower versions" when a lower-version test ran in it as a test of its own (not only as a setup step), or when it was planned with them.
+  // A run of the latest versions only has no use for the filter: it is not offered.
+  const lowerRun = apis.some((a) => a.tests.some((t) => t._lower && t.setup !== true)) || (raw.meta?.filters?.versions !== 'latest' && plan.some((p) => nn(p.lowerTests) > 0));
+  const verOn = lowerRun && !(S.ver.latest && S.ver.lower);          // the filter is in use: one of the two kinds is shown, the other one is left out of every count and list
+  const keepVer = (t) => !verOn || (S.ver.lower ? t._lower : !t._lower);
+  const verTotals = { latest: 0, lower: 0 };
+  for (const a of apis) for (const t of a.tests) if (t._ver) verTotals[t._lower ? 'lower' : 'latest']++;
   const prefix = commonPrefix([...new Map([...plan, ...apis].map((x) => [x.name, x])).values()]);
   let step = 0;
   apis.forEach((a, ai) => {
@@ -1258,8 +1316,9 @@ function prepare(raw) {
       a._by.set(t.name, t);
     });
     a._planTotal = Math.max(planBy.get(a.name)?.total ?? 0, a.tests.length);
-    a._slow = a.tests.filter((t) => t._slow).length;
-    a._sc = { all: a.tests, positive: a.tests.filter((t) => t._scn === 'positive'), negative: a.tests.filter((t) => t._scn === 'negative') };
+    const kept = a.tests.filter(keepVer);                  // the step numbers above count every test, so a filter never renumbers the flow
+    a._slow = kept.filter((t) => t._slow).length;
+    a._sc = { all: kept, positive: kept.filter((t) => t._scn === 'positive'), negative: kept.filter((t) => t._scn === 'negative') };
     a._tl = { all: tally(a._sc.all), positive: tally(a._sc.positive), negative: tally(a._sc.negative) };
     const sum = (l) => l.reduce((s, t) => s + nn(t.durationMs), 0);
     a._dur = { all: a.durationMs != null ? nn(a.durationMs) : sum(a._sc.all), positive: sum(a._sc.positive), negative: sum(a._sc.negative) };
@@ -1283,6 +1342,7 @@ function prepare(raw) {
   const status = raw.meta?.status ?? 'finished';          // running | finished | stopped | aborted | interrupted (old runs: finished)
   const all = flat('all');
   return {
+    lowerRun, verOn, verTotals,
     raw, apis: shown, allApis: everyApi, prefix, byName, plan: shownPlan, planBy, status, running: status === 'running', group: S.group, groupCounts,
     pending: shownPlan.filter((p) => !startedBy.has(p.name)), pendingAll: everyPlan.filter((p) => !startedBy.has(p.name)),
     tl: { all: tally(all), positive: tally(flat('positive')), negative: tally(flat('negative')) },
@@ -1305,7 +1365,7 @@ const pendStep = (p) => (D._flowTotal ?? D.apis.length) + D.pendingAll.indexOf(p
 const qOf = () => S.q.trim().toLowerCase();
 const isBad = (t) => t._st === 'failed' || t._st === 'error';
 const stOk = (t) => S.st === 'all' || (S.st === 'setup' ? t._setup : S.st === 'slower' ? t._slow : S.st === 'failed' ? isBad(t) : t._st === S.st);
-const hayOf = (t) => (t._hay ??= `${t.name} ${t.description ?? ''} ${t.request?.method ?? ''} ${t.request?.url ?? ''} ${t.response?.status ?? ''} ${t._st} ${t.error ?? ''} ${t.reason ?? ''} ${t.issue}`.toLowerCase());
+const hayOf = (t) => (t._hay ??= `${t.name} ${t.description ?? ''} ${t.request?.method ?? ''} ${t.request?.url ?? ''} ${t.response?.status ?? ''} ${t._st} ${t.error ?? ''} ${t.reason ?? ''} ${t.issue} ${t._ver ? `${t._ver} ${t._lower ? 'lower' : 'latest'}` : ''}`.toLowerCase());
 const causeOk = (t) => S.cause == null || (isBad(t) && t.issue === S.cause);   // root-cause filter ('' = failures without a documented cause)
 const isFiltering = () => Boolean(qOf()) || S.st !== 'all' || S.cause != null;
 
@@ -1396,6 +1456,7 @@ function writeHash(push) {
     if (S.scn !== defScn()) p.set('scn', S.scn);
     if (S.st !== 'all') p.set('st', S.st);
     if (S.q) p.set('q', S.q);
+    if (!(S.ver.latest && S.ver.lower)) p.set('ver', S.ver.lower ? 'lower' : 'latest');   // only one kind of version shown
     if (S.cause != null) p.set('cause', S.cause);
     if (S.feed) p.set('feed', '1');
     if (S.api) { p.set('api', S.api); if (S.test) p.set('test', S.test); if (S.tab) p.set('tab', S.tab); }
@@ -1422,6 +1483,7 @@ async function applyHash() {
   S.scn = SCNS.includes(h.scn) ? h.scn : defScn(want);
   S.st = ST_FILTERS.includes(h.st) ? h.st : 'all';
   S.q = h.q || '';
+  S.ver = h.ver === 'lower' ? { latest: false, lower: true } : h.ver === 'latest' ? { latest: true, lower: false } : { latest: true, lower: true };
   S.cause = h.cause ?? null;
   S.group = h.g || 'all';
   S.feed = h.feed === '1';
@@ -1759,6 +1821,8 @@ function renderRunHead() {
         <div class="rh-chips">
           ${chip('server', `<b>${esc(env ?? '')}</b>${host ? `<span class="mono">${esc(host)}</span>` : ''}`, meta?.baseUrl ?? '')}
           ${chip('', `<i class="sdot ${esc(f.scenario === 'negative' ? 'neg' : f.scenario === 'positive' ? 'pos' : 'all')}"></i>${esc(scenarioLabel(f))}`, 'Scenario that was run')}
+          ${f.versions === 'latest' ? chip('rocket', 'Latest versions', 'Only the newest version of every API call was run (older versions only ran their setup steps)')
+            : f.versions?.length ? chip('layers', esc(f.versions.map((v) => String(v).toUpperCase()).join(' + ')), 'API versions that were run (the other versions only ran their setup steps)') : ''}
           ${chip(scope.icon, esc(scope.label), scope.title)}
           ${chip('timer', live ? '<span data-live-el="' + esc(started) + '"></span>' : esc(fmtDur(dur) || '—'), 'Duration')}
           ${chip('clock', esc(fmtDate(started)), 'Started')}
@@ -1882,6 +1946,23 @@ function renderControls() {
   chip.hidden = S.cause == null || S.feed;
   if (S.cause != null) chip.innerHTML = `${ic('info', 13)}<span title="${esc(S.cause)}">Root cause: ${esc(S.cause || 'none documented')}</span><button class="ibtn" data-cause-clear aria-label="Clear the root-cause filter" title="Clear the root-cause filter">${ic('x', 13)}</button>`;
   $('#q').placeholder = S.feed ? 'Search the responses…' : a ? 'Filter tests in this API…' : 'Search APIs and tests…';
+  // API versions: two checkboxes, offered only when the run includes lower versions (a run of the latest versions only has nothing to filter); at least one stays ticked
+  const vb = $('#verBox');
+  vb.hidden = !D.lowerRun;
+  if (D.lowerRun) {
+    const box = (k, label, tip) => {
+      const on = S.ver[k], last = on && !S.ver[k === 'latest' ? 'lower' : 'latest'];
+      return `<label class="vtog ${k}${on ? ' on' : ''}${last ? ' locked' : ''}" title="${esc(last ? `${tip} At least one kind stays shown.` : tip)}"><input type="checkbox" data-ver="${k}"${on ? ' checked' : ''}${last ? ' disabled' : ''} aria-label="${esc(label)}">${label}<b>${fmtNum(D.verTotals[k])}</b></label>`;
+    };
+    setHtml(vb, box('latest', 'Latest versions', `${VER_LATEST_TIP}. Tick or untick to show or hide them.`) + box('lower', 'Lower versions', `${VER_LOWER_TIP}. Tick or untick to show or hide them.`));
+  }
+}
+/** Show the latest versions, the lower versions, or both (the numbers, the cards, the list and the responses all follow). */
+function setVer(kind, on) {
+  S.ver = { ...S.ver, [kind]: on };
+  if (!S.ver.latest && !S.ver.lower) S.ver = { latest: true, lower: true };   // the last ticked box is locked: this is only a safety net
+  if (D) { D = prepare(D.raw); if (S.api && !D.byName.has(S.api)) S.api = S.test = null; }
+  refresh();
 }
 
 /* =====================================================================================================
@@ -2038,6 +2119,46 @@ function causesPanel() {
   return `<details class="causes" id="causes"${S.causesOpen ? ' open' : ''}><summary>${ic('info', 15)}<b>Failures by root cause</b><span class="muted">${plural(documented, 'documented cause')} · ${plural(tests, 'failing test')}</span></summary>
     <div class="cause-list">${groups.map((g) => `<button class="cause${S.cause === g.issue ? ' on' : ''}" data-cause="${esc(g.issue)}" title="Show only the tests that fail for this reason (click again to clear)"><span class="cause-n">${g.tests.length}</span><span class="cause-t">${g.issue ? esc(g.issue) : '<i>No root cause documented</i>'}</span><span class="cause-a">${plural(g.apis.size, 'API')}</span></button>`).join('')}</div></details>`;
 }
+/* ---------- API versions: LATEST (teal) = the newest version of an API call, LOWER (lime, dashed) = an older version of a call the suite also tests in a newer one ---------- */
+const VER_LATEST_TIP = 'Latest version: the newest version of this API call that the suite tests';
+const VER_LOWER_TIP = 'Lower version: an older version of an API call that the suite also tests in a newer version';
+/** The marker of one test: "V3" (teal) or "V2 · lower" (lime, dashed); nothing for a test without a version. */
+const verChip = (t) => (!t._ver ? '' : t._lower
+  ? `<span class="vchip lower" title="${VER_LOWER_TIP}">${esc(t._ver.toUpperCase())} · lower</span>`
+  : `<span class="vchip latest" title="${VER_LATEST_TIP}">${esc(t._ver.toUpperCase())}</span>`);
+/**
+ * How many tests of one API are the latest version and how many a lower one. The plan of a run made by the current engine says it exactly (latestTests /
+ * lowerTests, counted over the whole plan: used on the "All scenarios" tab); otherwise, and for the Positive / Negative tabs, the tests that are in the results.
+ */
+function verCounts(a, hits) {
+  const count = (tests, extra) => {
+    let latest = 0, lower = 0;
+    for (const t of tests) if (t._ver) { if (t._lower) lower++; else latest++; }
+    return { latest, lower, planned: false, ...extra };
+  };
+  // while the search / a status / a root-cause filter is on, the numbers are those of the tests that match it (the "N matches" of the card), not of the whole API
+  if (hits && isFiltering()) return count(hits, { filtered: true });
+  if (D.verOn) return count(a._sc[S.scn], { filtered: true });   // only the chosen kind of version is shown: the plan's numbers (all versions) would not match
+  const p = D.planBy.get(a.name);
+  if (S.scn === 'all' && p && p.latestTests != null) return { latest: nn(p.latestTests), lower: nn(p.lowerTests), planned: true };
+  return count(a._sc[S.scn]);
+}
+/** "Latest 41" and "Lower 11" (the lower one dimmed at 0); nothing when the API has no versioned test. */
+function verCountChips(c) {
+  if (!c.latest && !c.lower) return '';
+  const src = c.filtered ? 'matching the search and filters' : c.planned ? 'planned in this run' : 'in the results of this run so far';
+  return `<span class="vcount latest" title="${esc(`${VER_LATEST_TIP}. ${plural(c.latest, 'test')} ${src}.`)}">Latest <b>${c.latest}</b></span><span class="vcount lower${c.lower ? '' : ' zero'}" title="${esc(`${VER_LOWER_TIP}. ${plural(c.lower, 'test')} ${src}.`)}">Lower <b>${c.lower}</b></span>`;
+}
+/** The legend beside the "APIs" heading: what the two colours mean, with the number of tests of the whole view. */
+function verLegend(rows, pend) {
+  const sum = { latest: 0, lower: 0 };
+  for (const r of rows) { const c = verCounts(r.a, r.hits); sum.latest += c.latest; sum.lower += c.lower; }
+  for (const p of pend) if (S.scn === 'all' && p.latestTests != null) { sum.latest += nn(p.latestTests); sum.lower += nn(p.lowerTests); }
+  if (!sum.latest && !sum.lower) return '';
+  return `<span class="vlegend" aria-label="API versions">`
+    + `<span class="vcount latest" title="${esc(`${VER_LATEST_TIP}. ${plural(sum.latest, 'test')} in the APIs below${isFiltering() ? ' that match the search and filters' : ''}.`)}">Latest versions <b>${sum.latest}</b></span>`
+    + `<span class="vcount lower${sum.lower ? '' : ' zero'}" title="${esc(`${VER_LOWER_TIP}. ${plural(sum.lower, 'test')} in the APIs below${isFiltering() ? ' that match the search and filters' : ''}.`)}">Lower versions <b>${sum.lower}</b></span></span>`;
+}
 const roleChip = (a) => (a._role === 'pre-test' ? `<span class="chip pre" title="Pre-test: runs first in every run">${ic('lock', 10)}Pre-test</span>`
   : a._role === 'dependency' ? `<span class="chip dep" title="Runs only its setup steps, because the APIs you selected need its data">${ic('wrench', 10)}Setup only</span>` : '');
 
@@ -2142,7 +2263,7 @@ function renderOverview(el) {
   const c = D.tl[S.scn], errs = c.error + (S.scn !== 'negative' ? D.setupErrors : 0);
   const ff = firstFailure(nodes);
   const filtering = isFiltering();
-  const pend = filtering ? [] : waitingApis();
+  const pend = filtering || D.verOn ? [] : waitingApis();
   const progressBanner = `<div class="banner live"><span class="spin"></span><span>Run in progress — ${nodes.length} of ${D.plan.length || nodes.length} APIs started${S.scn === 'positive' ? ', no failure so far' : ''}. Results appear here as each test finishes.</span></div>`;
   const endWord = D.status === 'stopped' ? 'stopped by the user' : D.status === 'aborted' ? 'aborted' : 'interrupted';
   let banner = '';
@@ -2174,7 +2295,7 @@ function renderOverview(el) {
     ${banner}
     ${slowBanner}
     ${causesPanel()}
-    <div class="sec-head"><h2>APIs<span class="count">${rows.length + pend.length}</span></h2><span class="sec-sub">${esc(SCN_LABEL[S.scn])}${filtering ? ' · filtered' : ''}</span>${ctl}</div>
+    <div class="sec-head"><h2>APIs<span class="count">${rows.length + pend.length}</span></h2><span class="sec-sub">${esc(SCN_LABEL[S.scn])}${filtering ? ' · filtered' : ''}</span>${verLegend(rows, pend)}${ctl}</div>
     ${body}</div></div>`;
   if (S.ovRestore) { $('#ovBody').scrollTop = S.ovScroll; S.ovRestore = false; }
 }
@@ -2184,6 +2305,7 @@ const apiTitle = (a) => `${a.name}\n${a.file}${a.order != null ? ` · order ${a.
  *  (a run saved without the positive / negative counts of the plan falls back to the API's total). */
 function apiProgress(a) {
   const c = a._tl[S.scn], p = D.planBy.get(a.name);
+  if (D.verOn) return { c, planned: c.total };         // the plan cannot say how many of the tests still to come are latest or lower
   const planned = S.scn === 'all' || p?.[S.scn] == null ? a._planTotal : nn(p[S.scn]);
   return { c, planned: Math.max(planned, c.total) };
 }
@@ -2208,7 +2330,7 @@ function cardHtml(r) {
     t.skipped ? `<span class="chip">${t.skipped} skipped</span>` : '',
     a._slow ? `<span class="chip warn" title="Tests of this API that were slower than in the previous run or over their own time limit (a warning, not a failure)">${ic('clock', 11)}${a._slow} slower</span>` : '',
     t.setup && S.scn !== 'negative' ? `<span class="chip setup" title="Steps that ran only because other tests need their data">${plural(t.setup, 'setup step')}</span>` : '',
-    !D.running && D.status !== 'finished' && a._planTotal > a.tests.length ? `<span class="chip" title="The run stopped before these tests started">${a._planTotal - a.tests.length} not run</span>` : '',
+    !D.running && D.status !== 'finished' && !D.verOn && a._planTotal > a.tests.length ? `<span class="chip" title="The run stopped before these tests started">${a._planTotal - a.tests.length} not run</span>` : '',
     filtering ? `<span class="chip acc">${plural(hits.length, 'match').replace('matchs', 'matches')}</span>` : '',
   ].join('');
   const barCounts = liveNow ? { ...lp.c, failed: lp.c.failed + lp.c.error, total: lp.planned } : { total: t.total, passed: t.passed, failed: t.failed + t.error, skipped: t.skipped };
@@ -2218,7 +2340,7 @@ function cardHtml(r) {
   return `<button class="acard ${cls}${liveNow ? ' live' : ''}" data-open="${esc(a.name)}" title="${esc(apiTitle(a))}">
     <span class="ac-top">${badge}<span class="ac-name">${esc(a._short)}</span><span class="ac-dur">${esc(fmtDur(r.dur))}</span></span>
     <span class="ac-file">${esc(a.file)}</span>${barHtml(barCounts, `${t.passed} passed, ${t.failed + t.error} failed, ${t.skipped} skipped`)}
-    <span class="ac-foot">${foot}${chips}</span>${issue}</button>`;
+    ${verChipsRow(verCountChips(verCounts(a, hits)))}<span class="ac-foot">${foot}${chips}</span>${issue}</button>`;
 }
 function listView(rows, pend = [], base = 0) {
   return `<div class="ltable"><div class="lhead"><span>${S.scn === 'positive' ? 'Step' : ''}</span><span>API</span><span>Progress</span><span class="r">Passed</span><span class="r">Status</span><span class="r">Time</span></div>${rows.map((r) => {
@@ -2227,16 +2349,17 @@ function listView(rows, pend = [], base = 0) {
     return `<button class="lrow${fail ? ' bad' : ''}${liveNow ? ' live' : ''}" data-open="${esc(a.name)}" title="${esc(apiTitle(a))}">
       ${S.scn === 'positive' ? `<span class="stepb">${a._flow}</span>` : `<span class="stepb file">${ic('file', 12)}</span>`}
       <span class="nm"><b>${esc(a._short)}</b><small>${esc(a.file)}</small></span>${barHtml(bc, `${t.passed} passed, ${t.failed + t.error} failed, ${t.skipped} skipped`)}
-      <span class="num r">${liveNow ? `${lp.c.total}/${lp.planned}` : `${t.passed}/${t.total}`}</span><span class="chips">${roleChip(a)}${liveNow ? '<span class="chip acc"><i class="pdot"></i>running</span>' : ''}${fail ? `<span class="chip bad">${fail} failing</span>` : ''}${!fail && !liveNow && !a._role ? '<span class="faint">—</span>' : ''}</span><span class="num r">${esc(fmtDur(r.dur))}</span></button>`;
+      <span class="num r">${liveNow ? `${lp.c.total}/${lp.planned}` : `${t.passed}/${t.total}`}</span><span class="chips">${verCountChips(verCounts(a, r.hits))}${roleChip(a)}${liveNow ? '<span class="chip acc"><i class="pdot"></i>running</span>' : ''}${fail ? `<span class="chip bad">${fail} failing</span>` : ''}${!fail && !liveNow && !a._role ? '<span class="faint">—</span>' : ''}</span><span class="num r">${esc(fmtDur(r.dur))}</span></button>`;
   }).join('')}${pend.map((p) => pendingRow(p, pendStep(p))).join('')}</div>`;
 }
+const verChipsRow = (chips) => (chips ? `<span class="ac-ver">${chips}</span>` : '');
 const shortName = (name) => (D?.prefix && name.startsWith(D.prefix) && name.length > D.prefix.length ? name.slice(D.prefix.length) : name);
 function pendingCard(p, n) {
   const label = D.running ? 'Waiting' : 'Not run';
   return `<div class="acard pending" aria-disabled="true" title="${esc(`${p.name}\n${p.file}\n${label}: ${p.total} tests planned`)}">
     <span class="ac-top">${S.scn === 'positive' ? `<span class="stepb">${n}</span>` : `<span class="stepb file">${ic('file', 12)}</span>`}<span class="ac-name">${esc(shortName(p.name))}</span><span class="ac-dur">${label}</span></span>
     <span class="ac-file">${esc(p.file)}</span><span class="bar"></span>
-    <span class="ac-foot"><span class="cnt"><b>0</b>/${p.total} tests</span><span class="chip">${label}</span></span></div>`;
+    ${verChipsRow(S.scn === 'all' && p.latestTests != null ? verCountChips({ latest: nn(p.latestTests), lower: nn(p.lowerTests), planned: true }) : '')}<span class="ac-foot"><span class="cnt"><b>0</b>/${p.total} tests</span><span class="chip">${label}</span></span></div>`;
 }
 function pendingRow(p, n) {
   return `<div class="lrow pending" title="${esc(`${p.name} — ${D.running ? 'waiting' : 'not run'}`)}">${S.scn === 'positive' ? `<span class="stepb">${n}</span>` : `<span class="stepb file">${ic('file', 12)}</span>`}
@@ -2287,7 +2410,7 @@ const listRowsHtml = (a, list) => list.map((t) => rowHtml(t, t.name === S.test))
 function rowHtml(t, sel) {
   const req = t.request, res = t.response, st = t._st, m = req ? methodOf(req.method) : '';
   const hint = isBad(t) && t.issue ? `<span class="hint" title="${esc(`Root cause: ${t.issue}`)}">${ic('info', 12)}</span>` : '';
-  const lead = hint + (S.scn === 'positive' && t._step ? `<span class="step">#${t._step}</span>` : S.scn === 'all' ? `<span class="tag ${t._scn}">${t._scn === 'positive' ? 'POS' : 'NEG'}</span>` : '');
+  const lead = hint + (S.scn === 'positive' && t._step ? `<span class="step">#${t._step}</span>` : S.scn === 'all' ? `<span class="tag ${t._scn}">${t._scn === 'positive' ? 'POS' : 'NEG'}</span>` : '') + verChip(t);
   const tip = `${t.name}${t.description ? `\n${t.description}` : ''}${t._setup ? '\nSetup step: ran only because other tests need its data' : ''}${isBad(t) && t.issue ? `\nRoot cause: ${t.issue}` : ''}`;
   return `<button class="trow ${st}${sel ? ' sel' : ''}" data-t="${t._i}"${sel ? ' aria-current="true"' : ''} title="${esc(tip)}">
     <span class="sico ${st}">${SI[st]}</span>
@@ -2320,6 +2443,7 @@ function renderDetail() {
   const badges = [
     `<span class="badge b-${st}">${SI[st]}${LABEL[st]}</span>`,
     `<span class="badge b-${t._scn}">${cap(t._scn)}</span>`,
+    t._ver ? `<span class="badge b-ver-${t._lower ? 'lower' : 'latest'}" title="${t._lower ? VER_LOWER_TIP : VER_LATEST_TIP}">${t._lower ? 'Lower version' : 'Latest version'} · ${esc(t._ver.toUpperCase())}</span>` : '',
     t.perf ? `<span class="badge b-warn" title="${esc(slowText(t.perf))}">${ic('clock', 11)}Slower than before · ${esc(fmtDur(t.perf.ms))} vs ${esc(fmtDur(t.perf.previousMs))} (+${num(t.perf.percent)}%)</span>` : '',
     t.overLimit ? `<span class="badge b-warn" title="${esc(`Over the time limit of this test: ${fmtDur(t.overLimit.ms)} against ${fmtDur(t.overLimit.limitMs)}. A warning only: it does not fail the test.`)}">${ic('clock', 11)}Slow · ${esc(fmtDur(t.overLimit.ms))} (limit ${esc(fmtDur(t.overLimit.limitMs))})</span>` : '',
     t._setup ? `<span class="badge b-setup" title="Setup step: it ran only because other tests need the data it creates">${ic('wrench', 11)}Setup</span>` : '',
@@ -2782,7 +2906,7 @@ let feedIdx = new Map(), feedKeys = new Set(), feedSig = '', feedNowMemo = null,
 const fkey = (t) => `${t._a.name}|${t.name}`;
 const fmtClock = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 /** Tests in run order: APIs execute one after the other and each API's tests are appended as they finish. */
-const runOrder = () => (D ? D.apis.flatMap((a) => a.tests) : []);
+const runOrder = () => (D ? D.apis.flatMap((a) => a.tests.filter((t) => !D.verOn || (S.ver.lower ? t._lower : !t._lower))) : []);   // (the version filter applies to the responses too)
 function stampTimes(initial) {
   const now = Date.now();
   for (const t of runOrder()) { const k = fkey(t); if (!seenAt.has(k)) seenAt.set(k, initial ? 0 : now); }
@@ -2966,7 +3090,7 @@ async function pollRuns(manual) {
    By group: every ticked group is its own run; two or more groups start at the same moment and execute side by side.
    ===================================================================================================== */
 const SCN3 = ['all', 'positive', 'negative'];
-const C = { open: false, loading: false, err: null, plan: null, mode: 'full', sel: new Set(), groupSel: new Set(), scn: 'all', env: null, nameEdited: false, suggestion: '', results: {}, busy: false, tok: 0, pt: 0, q: '', confirm: '', submitting: false, serr: null, prefix: '' };
+const C = { open: false, loading: false, err: null, plan: null, mode: 'full', sel: new Set(), groupSel: new Set(), scn: 'all', verMode: 'latest', vtot: null, env: null, nameEdited: false, suggestion: '', results: {}, busy: false, tok: 0, pt: 0, q: '', confirm: '', submitting: false, serr: null, prefix: '' };
 
 const cmpShort = (n) => (C.prefix && n.startsWith(C.prefix) && n.length > C.prefix.length ? n.slice(C.prefix.length) : n);
 const cmpEnvObj = () => C.plan?.environments.find((e) => e.name === C.env) ?? null;
@@ -2976,10 +3100,10 @@ const cmpApis = () => (C.plan?.apis ?? []).filter((a) => !a.preTest).sort((x, y)
 async function openComposer(opts = {}) {
   if (!can.run || EXPORT) return;
   if (!canStartAny()) { toast('A run is in progress'); return; }
-  Object.assign(C, { open: true, loading: true, err: null, plan: null, mode: opts.apis?.length ? 'select' : 'full', sel: new Set(opts.apis ?? []), groupSel: new Set(), scn: 'all', env: null, nameEdited: false, suggestion: '', results: {}, busy: false, q: '', confirm: '', submitting: false, serr: null });
+  Object.assign(C, { open: true, loading: true, err: null, plan: null, mode: opts.apis?.length ? 'select' : 'full', sel: new Set(opts.apis ?? []), groupSel: new Set(), scn: 'all', verMode: 'latest', vtot: null, env: null, nameEdited: false, suggestion: '', results: {}, busy: false, q: '', confirm: '', submitting: false, serr: null });
   const el = $('#composer');
   el.innerHTML = `<div class="drawer cmp" role="dialog" aria-modal="true" aria-labelledby="cmpTitle">
-    <header class="dr-head"><span class="dr-ic">${ic('rocket', 20)}</span><div class="dr-title"><h2 id="cmpTitle">New run</h2><p>Choose what to run and which scenario. The run starts at once and you follow it live.</p></div><button class="ibtn" data-cmp-close aria-label="Close" title="Close (Esc)">${ic('x', 18)}</button></header>
+    <header class="dr-head"><span class="dr-ic">${ic('rocket', 20)}</span><div class="dr-title"><h2 id="cmpTitle">New run</h2><p>Choose what to run, which scenario and which API versions. The run starts at once and you follow it live.</p></div><button class="ibtn" data-cmp-close aria-label="Close" title="Close (Esc)">${ic('x', 18)}</button></header>
     <div class="dr-body" id="cmpBody">
       <section class="cmp-sec" aria-labelledby="cmpH1"><h3 id="cmpH1"><span class="n">1</span>What to run</h3>
         <div class="seg wide" id="cmpMode" role="radiogroup" aria-label="What to run"></div>
@@ -2991,8 +3115,9 @@ async function openComposer(opts = {}) {
         </div>
       </section>
       <section class="cmp-sec" aria-labelledby="cmpH2"><h3 id="cmpH2"><span class="n">2</span>Scenario</h3><div class="scn-cards" id="cmpScn" role="radiogroup" aria-labelledby="cmpH2"></div></section>
-      <section class="cmp-sec" aria-labelledby="cmpH3"><h3 id="cmpH3"><span class="n">3</span>Environment</h3><div id="cmpEnv"></div></section>
-      <section class="cmp-sec" aria-labelledby="cmpH4"><h3 id="cmpH4"><span class="n">4</span>Run name</h3><div id="cmpName"></div></section>
+      <section class="cmp-sec" aria-labelledby="cmpHV"><h3 id="cmpHV"><span class="n">3</span>API versions</h3><div id="cmpVers"></div></section>
+      <section class="cmp-sec" aria-labelledby="cmpH3"><h3 id="cmpH3"><span class="n">4</span>Environment</h3><div id="cmpEnv"></div></section>
+      <section class="cmp-sec" aria-labelledby="cmpH4"><h3 id="cmpH4"><span class="n">5</span>Run name</h3><div id="cmpName"></div></section>
     </div>
     <footer class="dr-foot"><div class="plan-sum" id="cmpSum"></div><div class="plan-list" id="cmpPlan"></div><div class="why" id="cmpWhy" role="status" aria-live="polite"></div>
       <div class="dr-act"><button class="btn" data-cmp-close>Cancel</button><button class="btn primary lg" id="cmpRun" data-cmp-run></button></div></footer></div>`;
@@ -3087,6 +3212,61 @@ function cmpScn() {
       <span class="sc-top"><span class="sc-ic">${ic(info[k][1], 15)}</span><b>${info[k][0]}</b><span class="sc-n">${n == null ? (C.busy ? '<i class="sk sk-n"></i>' : '—') : `${fmtNum(n)} tests`}</span></span>
       <span class="sc-d">${info[k][2]}</span>${note}<span class="sc-check">${ic('check', 13)}</span></button>`;
   }).join(''));
+  cmpVers();   // the version choice follows the preview (its counts are those of the chosen scenario), so it is redrawn whenever the scenario cards are
+}
+/**
+ * API versions (the /v1/ /v2/ ... of the request paths): two tick boxes.
+ *   Latest versions                     - always ticked and disabled: the newest version of every API call always runs (src/versions.js, `--versions latest`)
+ *   Including all the lower versions    - optional (C.verMode 'all'): the older versions of the calls that exist in several versions run as well
+ * Not ticked (the default, C.verMode 'latest') = `versions: ['latest']` is sent; ticked = nothing is sent (every version). The numbers come from the previews:
+ * C.vtot = { latest, all } is the number of tests each choice would run for the chosen scenario (the other choice is asked for in cmpPreview).
+ */
+function cmpVerUniverse() {
+  if (!C.plan) return [];
+  const apis = cmpApis().filter((a) => (C.mode === 'select' ? C.sel.has(a.name) : C.mode === 'groups' ? [...C.groupSel].some((g) => (a.tags || []).includes(g)) : true));
+  const sum = {};
+  for (const a of apis) for (const [v, n] of Object.entries(a.versions || {})) sum[v] = (sum[v] ?? 0) + n;
+  return Object.keys(sum).sort((x, y) => Number(x.slice(1)) - Number(y.slice(1))).map((version) => ({ version, tests: sum[version] }));
+}
+/** { mode: 'latest' | 'all', list: the versions the selection uses, send: what the server is told (['latest'] or null = every version), label: what the footer says ('' = nothing to say) } */
+function cmpVerState() {
+  const pv = cmpPrev(), ok = pv && !pv._err ? pv : null;
+  const list = ok?.versions?.available?.length ? ok.versions.available : cmpVerUniverse();
+  const latestOnly = C.verMode === 'latest';
+  return { mode: C.verMode, list, send: latestOnly ? 'latest' : null, label: latestOnly && ok?.versions?.latest ? 'Latest versions' : '' };
+}
+/** The version parameters of a preview / start request: ['latest'] or [] (every version). */
+const cmpVerParams = () => (cmpVerState().send ? [cmpVerState().send] : []);
+
+function cmpVers() {
+  const el = $('#cmpVers'); if (!el) return;
+  if (C.loading || !C.plan) { setHtml(el, C.err ? '' : '<div class="sk" style="height:96px"></div>'); return; }
+  const st = cmpVerState(), pv = cmpPrev(), ok = pv && !pv._err ? pv : null;
+  if (!st.list.length) { setHtml(el, '<p class="ver-help" style="margin:0">No test of this selection belongs to an API version: every test runs.</p>'); return; }
+  const lower = ok?.versions?.lowerTests, setup = ok?.setupTotal ?? 0;
+  const n = (v) => (v == null ? (C.busy ? '<i class="sk sk-n"></i>' : '—') : `${fmtNum(v)} tests`);
+  const on = st.mode === 'all';
+  const lowerSub = lower === 0
+    ? '<span>This selection has no lower versions: ticking it changes nothing.</span>'
+    : `<span>Also runs the older versions of the calls that exist in several versions (${esc(st.list.map((v) => v.version.toUpperCase()).join(', '))}).</span>${lower != null ? `<span class="mono">${fmtNum(lower)} lower-version tests</span>` : ''}`;
+  const note = !on && ok?.versions?.latest && setup
+    ? `<p class="ver-help" style="margin:10px 0 0">Tests of lower versions that create data the other tests need still run as setup steps (${plural(setup, 'setup step')} in this run).</p>` : '';
+  const had = document.activeElement?.dataset?.cmpLower;
+  setHtml(el, `<p class="ver-help">The same call can exist in several versions (<code>/v1/</code>, <code>/v2/</code> … in the path).</p>
+    <div class="pick-list" style="max-height:none" role="group" aria-label="API versions to run">
+      <label class="apirow on" title="The newest version of every API call always runs"><input type="checkbox" checked disabled aria-label="Latest versions (always runs)">
+        <span class="ar-main"><span class="ar-t"><b>Latest versions</b><span class="chip pre">Always runs</span></span>
+          <span class="ar-sub"><span>The newest version of every API call, for example journal update v3 and not v2.</span><span class="mono">${n(C.vtot?.latest)}</span></span></span></label>
+      <label class="apirow${on ? ' on' : ''}"><input type="checkbox" data-cmp-lower${on ? ' checked' : ''} aria-label="Including all the lower versions">
+        <span class="ar-main"><span class="ar-t"><b>Including all the lower versions</b></span><span class="ar-sub">${lowerSub}</span></span></label>
+    </div>${note}`);
+  if (had !== undefined) $('[data-cmp-lower]', el)?.focus();
+}
+function cmpSetLower(on) {
+  const mode = on ? 'all' : 'latest';
+  if (C.verMode === mode) return;
+  C.verMode = mode; C.serr = null;
+  cmpVers(); cmpNameMeta(); cmpFoot(); cmpPreview();
 }
 function cmpEnv() {
   const el = $('#cmpEnv');
@@ -3139,9 +3319,10 @@ function cmpWhy() {
 }
 function cmpFoot() {
   const pv = cmpPrev(), why = cmpWhy(), act = cmpBlocker();
+  const vs = cmpVerState();
   const ok = pv && !pv._err ? pv : null;
   setHtml($('#cmpSum'), ok
-    ? `<b>${fmtNum(ok.total)} tests</b>${ok.setupTotal ? ` <span class="muted">(${plural(ok.setupTotal, 'setup step')})</span>` : ''}<span class="sep"></span><span>about ${esc(fmtEst(ok.estimateMs))}${ok.parallel ? ' in parallel' : ''}</span><span class="sep"></span><span class="muted">${esc(SCN_LABEL[C.scn])} · ${esc(cmpEnvObj()?.label || C.env || '')}</span>`
+    ? `<b>${fmtNum(ok.total)} tests</b>${ok.setupTotal ? ` <span class="muted">(${plural(ok.setupTotal, 'setup step')})</span>` : ''}<span class="sep"></span><span>about ${esc(fmtEst(ok.estimateMs))}${ok.parallel ? ' in parallel' : ''}</span><span class="sep"></span><span class="muted">${esc(SCN_LABEL[C.scn])}${vs.label ? ` · ${esc(vs.label)}` : ''} · ${esc(cmpEnvObj()?.label || C.env || '')}</span>`
     : `<span class="muted">${C.busy ? 'Calculating…' : 'Nothing to run yet'}</span>`);
   // one block per run: "By group" with several groups previews each group's run on its own (every one of them starts with the token pre-test)
   const blocks = ok?.runs && ok.runs.length > 1 ? ok.runs.map((r) => ({ title: r.group?.name, plan: r.plan })) : [{ title: null, plan: ok?.plan ?? [] }];
@@ -3170,13 +3351,21 @@ function cmpPreview(now) {
   clearTimeout(C.pt);
   const go = async () => {
     const tok = ++C.tok;
-    if ((C.mode === 'select' && !C.sel.size) || (C.mode === 'groups' && !C.groupSel.size)) { C.results = {}; C.busy = false; cmpScn(); cmpPre(); cmpNameMeta(); cmpFoot(); return; }
+    if ((C.mode === 'select' && !C.sel.size) || (C.mode === 'groups' && !C.groupSel.size)) { C.results = {}; C.vtot = null; C.busy = false; cmpScn(); cmpPre(); cmpNameMeta(); cmpFoot(); return; }
     C.busy = true; cmpScn(); cmpFoot();
     const apis = C.mode === 'select' ? [...C.sel] : [], groups = C.mode === 'groups' ? [...C.groupSel] : [];
-    const url = (s) => `/api/plan/preview?${[...apis.map((a) => `api=${enc(a)}`), ...groups.map((g) => `group=${enc(g)}`), `scenario=${s}`, ...(C.env ? [`env=${enc(C.env)}`] : [])].join('&')}`;
-    const out = await Promise.all(SCN3.map((s) => call('GET', url(s)).then((r) => (r.ok ? r.data : { _err: r.data?.error || `The server answered HTTP ${r.status}` })).catch((e) => ({ _err: e.message }))));
+    // what the server is told about versions: ['latest'], the ticked versions, or nothing (every version); it narrows them to the selection itself
+    const versions = cmpVerParams(), vs = cmpVerState();
+    const url = (s, vers = versions) => `/api/plan/preview?${[...apis.map((a) => `api=${enc(a)}`), ...groups.map((g) => `group=${enc(g)}`), `scenario=${s}`, ...vers.map((v) => `version=${enc(v)}`), ...(C.env ? [`env=${enc(C.env)}`] : [])].join('&')}`;
+    const ask = (s, vers) => call('GET', url(s, vers)).then((r) => (r.ok ? r.data : { _err: r.data?.error || `The server answered HTTP ${r.status}` })).catch((e) => ({ _err: e.message }));
+    const total = (r) => (r && !r._err ? r.total : null);
+    // the Latest / All cards say how many tests each would run: the chosen mode is already one of the previews, the other one is asked for the chosen scenario only
+    const needLatest = vs.mode !== 'latest', needAll = vs.mode !== 'all';
+    const got = await Promise.all([...SCN3.map((s) => ask(s)), needLatest ? ask(C.scn, ['latest']) : null, needAll ? ask(C.scn, []) : null]);
     if (tok !== C.tok || !C.open) return;
+    const out = got.slice(0, SCN3.length), current = out[SCN3.indexOf(C.scn)];
     C.results = Object.fromEntries(SCN3.map((s, i) => [s, out[i]]));
+    C.vtot = { latest: needLatest ? total(got[SCN3.length]) : total(current), all: needAll ? total(got[SCN3.length + 1]) : total(current) };
     C.busy = false;
     cmpScn(); cmpPre(); cmpNameMeta(); cmpFoot();
   };
@@ -3187,6 +3376,7 @@ async function submitComposer() {
   C.submitting = true; C.serr = null; cmpFoot();
   const e = cmpEnvObj(), inp = $('#cmpNameIn'), name = (inp?.value ?? '').replace(/\s+/g, ' ').trim();
   const body = { scenario: C.scn };
+  { const v = cmpVerParams(); if (v.length) body.versions = v; }   // ['latest'], the ticked versions, or nothing = every version
   if (C.mode === 'select') body.apis = [...C.sel];
   if (C.mode === 'groups') body.groups = [...C.groupSel];        // one run per group; the server starts them all at once
   if (C.env) body.env = C.env;
@@ -3219,7 +3409,7 @@ function cmpSetMode(k) {
   cmpMode(); cmpPick(); cmpGroupsBox(); cmpPreview();
   if (k === 'select') $('#cmpQ')?.focus();
 }
-function cmpSetScn(k) { if (C.scn === k) return; C.scn = k; C.serr = null; cmpScn(); cmpNameMeta(); cmpFoot(); }
+function cmpSetScn(k) { if (C.scn === k) return; C.scn = k; C.serr = null; cmpScn(); cmpNameMeta(); cmpFoot(); cmpPreview(); }   // the version cards count the tests of the chosen scenario, so the previews are asked again
 function cmpToggle(name, on) {
   if (on) C.sel.add(name); else C.sel.delete(name);
   const row = $(`#cmpList [data-row="${CSS.escape(name)}"]`);
@@ -3255,7 +3445,7 @@ function prepareApis(list) {
       if (s === 'passed') last.passed++; else if (s === 'skipped') last.skipped++; else last.failed++;
     }
     a._last = last; a._usedBy = [];
-    a._hay = `${a.name} ${a.file} ${a.tags.join(' ')} ${a.description ?? ''} ${a.tests.map((t) => `${t.name} ${t.path}`).join(' ')}`.toLowerCase();
+    a._hay = `${a.name} ${a.file} ${a.tags.join(' ')} ${a.description ?? ''} ${a.tests.map((t) => `${t.name} ${t.path}${t.lower ? ' lower' : ''}`).join(' ')}`.toLowerCase();
   });
   apis.forEach((a) => a.dependsOn.forEach((d) => byName.get(d)?._usedBy.push(a.name)));
   A.prefix = prefix;
@@ -3430,7 +3620,7 @@ function renderApiDetail() {
     <section class="scard" id="apiSample" aria-label="Sample request and response"></section>
     <section class="tcard" aria-label="Tests of this API">
       <div class="tc-tools">
-        <label class="field sm"><span>${ic('search', 14)}</span><input id="aTq" type="search" placeholder="Search tests, paths…" aria-label="Search the tests of this API" autocomplete="off" value="${esc(A.tq)}"></label>
+        <label class="field sm"><span>${ic('search', 14)}</span><input id="aTq" type="search" placeholder="Search tests, paths, versions…" aria-label="Search the tests of this API" autocomplete="off" value="${esc(A.tq)}"></label>
         <button class="fchip${A.onlyIssues ? ' on' : ''}" data-atoggle="issues" aria-pressed="${A.onlyIssues}">${ic('info', 12)}Only with issues</button>
         <button class="fchip${A.onlySkipped ? ' on' : ''}" data-atoggle="skipped" aria-pressed="${A.onlySkipped}">${ic('minus', 12)}Only skipped</button>
         <span class="spacer"></span><span class="tc-count" id="aCount"></span>
@@ -3443,7 +3633,7 @@ function renderApiDetail() {
 function apiTestsFiltered(a) {
   const q = A.tq.trim().toLowerCase();
   return a.tests.filter((t) => (A.tScn === 'all' || t.scenario === A.tScn) && (!A.onlyIssues || t.issue) && (!A.onlySkipped || t.skip)
-    && (!q || `${t.name} ${t.path} ${t.method} ${t.description ?? ''} ${t.issue ?? ''} ${t.skip ?? ''} ${(t.extracts ?? []).join(' ')} ${(t.setsVars ?? []).join(' ')}`.toLowerCase().includes(q)));
+    && (!q || `${t.name} ${t.path} ${t.method} ${t.description ?? ''} ${t.issue ?? ''} ${t.skip ?? ''} ${(t.extracts ?? []).join(' ')} ${(t.setsVars ?? []).join(' ')} ${t.version ? `${t.version} ${t.lower ? 'lower' : 'latest'}` : ''}`.toLowerCase().includes(q)));
 }
 function updateApiTests() {
   const a = curApiDef(); if (!a) return;
@@ -3486,7 +3676,7 @@ function apiTestRow(a, t) {
       <div class="xl"><button class="btn sm" data-sample-test="${esc(t.name)}">${ic('code', 12)}Show sample request and response</button></div>
     </div></td></tr>` : '';
   return `<tr class="atr${open ? ' open' : ''}${t.skip ? ' skipped' : ''}${t.issue ? ' hasissue' : ''}" data-atest="${esc(key)}" tabindex="0" aria-expanded="${open}">
-    <td class="c-n mono">${t.index}</td><td class="c-t"><span class="tn-name" title="${esc(`${t.name}${t.description ? `\n${t.description}` : ''}`)}">${esc(t.name)}</span></td>
+    <td class="c-n mono">${t.index}</td><td class="c-t"><span class="tn-name" title="${esc(`${t.name}${t.description ? `\n${t.description}` : ''}`)}">${verChip({ _ver: t.version, _lower: t.lower })}${esc(t.name)}</span></td>
     <td class="c-m"><span class="mth m-${m}">${m}</span></td><td class="c-p"><span class="pth mono" title="${esc(t.path)}">${esc(t.path)}</span></td>
     <td class="c-s"><span class="tag ${t.scenario === 'negative' ? 'negative' : 'positive'}">${t.scenario === 'negative' ? 'NEG' : 'POS'}</span></td>
     <td class="c-e">${exp ? `<span class="hpill ${httpCls(Number(exp))}">${esc(exp)}</span>` : '<span class="faint">—</span>'}</td>
@@ -3694,6 +3884,8 @@ document.addEventListener('change', (e) => {
   else if (id === 'apiTag') { A.filter = e.target.value ? `tag:${e.target.value}` : 'all'; renderApis(); writeHash(false); }
   else if (e.target.matches?.('[data-cmp-sel]')) cmpToggle(e.target.dataset.cmpSel, e.target.checked);
   else if (e.target.matches?.('[data-cmp-grp]')) cmpToggleGroup(e.target.dataset.cmpGrp, e.target.checked);
+  else if (e.target.matches?.('[data-cmp-lower]')) cmpSetLower(e.target.checked);
+  else if (e.target.matches?.('[data-ver]')) setVer(e.target.dataset.ver, e.target.checked);
 });
 document.addEventListener('focusout', (e) => { if (e.target.id === 'rnInput' && S.edit) commitRename(); });
 

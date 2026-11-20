@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { ROOT, REPORTS_DIR } from './paths.js';
 import { loadApis, loadConfig } from './store.js';
-import { planRun, scenarioOf, defaultRunName } from './runner.js';
+import { planRun, scenarioOf, defaultRunName, suiteLatest } from './runner.js';
 import { listRuns, readLive, readRun, renameRun, deleteRuns, MAX_DELETE, runFile, liveFile, allocateRunId } from './runs.js';
 import { forgetRuns } from './baseline.js';
 import { writeControl } from './control.js';
@@ -15,6 +15,7 @@ import { SCENARIOS, cleanRunName, readRunInfo } from './names.js';
 import { configuredGroups, resolveGroup, groupsConflict } from './groups.js';
 import { applicableTests } from './when.js';
 import { isProduction, labelOf } from './environments.js';
+import { parseVersionChoice, countVersions, versionOf, compareVersions, isLatestVersion } from './versions.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const httpError = (status, message, extra = {}) => Object.assign(new Error(message), { status, extra });
@@ -47,6 +48,7 @@ export function getCatalog() {
       name, file: e.file, order: e.def?.order ?? 1000, tags: e.def?.tags ?? [], dependsOn: e.def?.dependsOn ?? [], description: e.def?.description ?? '',
       tests: tests.length, positive: tests.filter((t) => scenarioOf(t) === 'positive').length, negative: tests.filter((t) => scenarioOf(t) === 'negative').length,
       skipped: tests.filter((t) => t.skip).length, valid: e.errors.length === 0, errors: e.errors, preTest: name === config.tokenRefresh?.api,
+      versions: name === config.tokenRefresh?.api ? {} : countVersions(tests),   // { v1: 12, v3: 4 }: the token pre-test belongs to no version
     };
   });
   // a group with no API of its own (the token pre-test is shared by every group) cannot be run yet: apis = 0 says so
@@ -58,6 +60,7 @@ export function getCatalog() {
     defaultEnv: config.defaultEnv,
     environments: Object.entries(config.environments).map(([name, v]) => ({ name, label: labelOf(name, v), baseUrl: v.baseUrl, isDefault: name === config.defaultEnv, production: isProduction(name, config) })),
     preTest: config.tokenRefresh ?? null, scenarios: SCENARIOS, groups, apis, active: activeRun(), activeRuns: activeRuns(),
+    versions: mergeVersionCounts(apis.filter((a) => !a.preTest).map((a) => a.versions)),   // [{ version, tests }] of the whole suite, lowest first
   };
 }
 
@@ -74,6 +77,18 @@ function knownResults() {
   }
   recent = { key, map };
   return map;
+}
+
+/** [{ v1: 3 }, { v1: 1, v2: 2 }] -> [{ version: 'v1', tests: 4 }, { version: 'v2', tests: 2 }] (lowest version first). */
+function mergeVersionCounts(list) {
+  const sum = {};
+  for (const counts of list) for (const [v, n] of Object.entries(counts ?? {})) sum[v] = (sum[v] ?? 0) + n;
+  return Object.keys(sum).sort(compareVersions).map((version) => ({ version, tests: sum[version] }));
+}
+
+/** The versions a request asks for: "latest" (the newest version of every call), a list ("v1", "V2", 3) or "v1,v2"; nothing = every version. A bad value is a 400. */
+function cleanVersionList(value) {
+  try { return parseVersionChoice(value); } catch (e) { throw httpError(400, e.message); }
 }
 
 function cleanApis(value) {
@@ -93,10 +108,10 @@ const cleanGroup = (v) => {
   return v;
 };
 
-function previewOne({ asked, scenario, env, group }) {
+function previewOne({ asked, scenario, env, group, versions }) {
   let p;
   // dependencies undefined = the engine decides: 'full', or 'setup' for the on-demand Smoke Suite
-  try { p = planRun({ apis: asked, scenario, env, group, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
+  try { p = planRun({ apis: asked, scenario, env, group, versions, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
   const known = knownResults();
   let estimateMs = 0;
   const delayMs = Number(loadConfig().settings?.delayBetweenTestsMs) || 0;
@@ -107,6 +122,7 @@ function previewOne({ asked, scenario, env, group }) {
   return {
     name: defaultRunName(p, { apis: asked }), fullRun: !asked.length && !p.group, group: p.group ?? null, groups: p.groups, scenario: p.scenario, env: p.envName, envLabel: labelOf(p.envName, p.envCfg), baseUrl: p.envCfg.baseUrl,
     production: isProduction(p.envName, loadConfig()), plan: p.plan, total: p.total, setupTotal: p.setupTotal, estimateMs: Math.round(estimateMs),
+    versions: p.versions,   // { available: [{ version, tests }], chosen: null (every version) | ['v1', ...], latest: only the newest version of every call, lowerTests: what 'latest' leaves out }
   };
 }
 
@@ -115,17 +131,23 @@ function previewOne({ asked, scenario, env, group }) {
  * `group` = one API group as a run of its own. `groups` = several groups, each its own run, executing at the same time: the answer then also has
  * `runs` (one preview per group) and its estimate is the slowest group, not the sum.
  */
-export function previewPlan({ apis, scenario = 'all', env, group, groups } = {}) {
+export function previewPlan({ apis, scenario = 'all', env, group, groups, versions } = {}) {
   const asked = cleanApis(apis);
   const one = cleanGroup(group);
+  const wantedVersions = cleanVersionList(versions);
   if ((one || groups !== undefined) && asked.length) throw httpError(400, 'Choose APIs or groups, not both');
-  if (groups === undefined) return previewOne({ asked, scenario, env, group: one });
-  const runs = cleanGroups(groups).map((g) => previewOne({ asked: [], scenario, env, group: g }));
+  if (groups === undefined) return previewOne({ asked, scenario, env, group: one, versions: wantedVersions });
+  const runs = cleanGroups(groups).map((g) => previewOne({ asked: [], scenario, env, group: g, versions: wantedVersions }));
   const first = runs[0];
   return {
     ...first, parallel: runs.length > 1, runs, group: null, fullRun: false, groups: [...new Set(runs.flatMap((r) => r.groups))],
     name: runs.length === 1 ? first.name : runs.map((r) => r.group.name).join(' + '), plan: runs.flatMap((r) => r.plan), total: runs.reduce((n, r) => n + r.total, 0),
     setupTotal: runs.reduce((n, r) => n + r.setupTotal, 0), estimateMs: Math.max(...runs.map((r) => r.estimateMs)),
+    versions: {   // every group's versions together; a limit (chosen / latest) is there when any of the runs is limited
+      available: mergeVersionCounts(runs.map((r) => Object.fromEntries(r.versions.available.map((v) => [v.version, v.tests])))),
+      chosen: runs.some((r) => r.versions.chosen) && Array.isArray(wantedVersions) ? wantedVersions : null,
+      latest: runs.some((r) => r.versions.latest), lowerTests: runs.reduce((n, r) => n + r.versions.lowerTests, 0),
+    },
   };
 }
 
@@ -143,10 +165,11 @@ function prepareRun(body = {}) {
   if (isProduction(envName, config) && body.confirmEnv !== envName) throw httpError(400, `"${envName}" looks like a production environment: confirm it by sending confirmEnv: "${envName}"`);
   const group = cleanGroup(body.group);
   if (group && asked.length) throw httpError(400, 'Choose APIs or a group, not both');
+  const versions = cleanVersionList(body.versions);
 
   const full = !asked.length;
   let p;
-  try { p = planRun({ apis: asked, scenario, env: envName, group, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
+  try { p = planRun({ apis: asked, scenario, env: envName, group, versions, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
   if (!p.total) throw httpError(400, 'Nothing to run: this selection contains no tests');
   let name = null;
   if (body.name !== undefined && body.name !== null && String(body.name).trim() !== '') {
@@ -173,6 +196,8 @@ async function launchRun({ asked, scenario, envName, full, p, name }) {
   if (isProduction(envName, loadConfig())) args.push('--confirm-env', envName);   // prepareRun has already checked that the name was typed in the viewer
   if (name) args.push('--name', name);
   if (p.group) args.push('--group', p.group.tag);
+  if (p.versions.latest) args.push('--versions', 'latest');                          // only when it limits the run: the plan already knows
+  else if (p.versions.chosen) args.push('--versions', p.versions.chosen.join(','));
   for (const a of asked) args.push('--api', a);
   const child = spawn(process.execPath, args, { cwd: ROOT, detached: true, stdio: ['ignore', logFd, logFd], windowsHide: true, env: process.env });
   let exited = null;
@@ -183,7 +208,7 @@ async function launchRun({ asked, scenario, envName, full, p, name }) {
 
   for (let i = 0; i < 100; i++) { // up to 15 s for the engine to write live.json and results.json
     if (fs.existsSync(liveFile(id)) && fs.existsSync(runFile(id))) {
-      return { id, name: readRunInfo(dir)?.name ?? name, env: envName, total: p.total, setupTotal: p.setupTotal, groups: p.groups, ...(p.group ? { group: p.group.tag } : {}) };
+      return { id, name: readRunInfo(dir)?.name ?? name, env: envName, total: p.total, setupTotal: p.setupTotal, groups: p.groups, ...(p.versions.latest ? { versions: 'latest' } : p.versions.chosen ? { versions: p.versions.chosen } : {}), ...(p.group ? { group: p.group.tag } : {}) };
     }
     if (exited !== null) break;
     await sleep(150);
@@ -277,14 +302,16 @@ export function getApiGroups() {
 export function getApiDetails() {
   const config = loadConfig();
   const known = knownResults();
-  return loadApis().map((e) => {
+  const everything = loadApis();
+  const latest = suiteLatest(everything, config.environments[config.defaultEnv]?.vars, config.tokenRefresh?.api ? everything.find((x) => x.def?.name === config.tokenRefresh.api)?.file : undefined);
+  return everything.map((e) => {
     const def = e.def ?? {};
     const name = def.name ?? e.file;
     const tests = (def.tests ?? []).map((t, i) => {
       const last = known.get(`${name}::${t.name}`);
       return {
         index: i + 1, name: t.name, description: t.description ?? '', method: String(t.method ?? '').toUpperCase(), path: t.path ?? t.url ?? '',
-        scenario: scenarioOf(t), expectStatus: t.expect?.status ?? null, issue: t.issue ?? null, skip: t.skip ? String(t.skip) : null, when: t.when ?? null,
+        scenario: scenarioOf(t), version: e.def?.name === config.tokenRefresh?.api ? null : versionOf(t), lower: e.def?.name !== config.tokenRefresh?.api && !isLatestVersion(t, latest), expectStatus: t.expect?.status ?? null, issue: t.issue ?? null, skip: t.skip ? String(t.skip) : null, when: t.when ?? null,
         extracts: keysOf(t.extract), setsVars: keysOf(t.setVars), poll: Boolean(t.poll), retries: t.retries ?? null, auth: t.auth === 'none' ? 'none' : undefined,
         last: last ? { status: last.status, durationMs: last.durationMs, runId: last.runId } : null,
       };
@@ -293,10 +320,12 @@ export function getApiDetails() {
       name, file: e.file, order: def.order ?? 1000, tags: def.tags ?? [], dependsOn: def.dependsOn ?? [], description: def.description ?? '',
       auth: typeof def.auth === 'string' ? def.auth : def.auth?.type ?? null, setsVars: keysOf(def.setVars), preTest: name === config.tokenRefresh?.api,
       valid: e.errors.length === 0, errors: e.errors, tests,
-      counts: { total: tests.length, positive: tests.filter((t) => t.scenario === 'positive').length, negative: tests.filter((t) => t.scenario === 'negative').length, skipped: tests.filter((t) => t.skip).length, withIssue: tests.filter((t) => t.issue).length },
+      counts: { total: tests.length, positive: tests.filter((t) => t.scenario === 'positive').length, negative: tests.filter((t) => t.scenario === 'negative').length, skipped: tests.filter((t) => t.skip).length, withIssue: tests.filter((t) => t.issue).length,
+        latest: tests.filter((t) => t.version && !t.lower).length, lower: tests.filter((t) => t.lower).length },   // tests of the newest version of their call / of an older version
     };
   });
 }
+
 
 /** The complete definition file of one API (by its file name, e.g. accounts.json), exactly as stored. */
 export function getApiDefinition(file) {

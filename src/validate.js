@@ -13,7 +13,7 @@ const AUTH_REQUIRED = {
 };
 
 const API_KEYS = new Set(['name', 'description', 'tags', 'order', 'baseUrl', 'baseUrls', 'auth', 'headers', 'query', 'timeoutMs', 'retries', 'dependsOn', 'setVars', 'tests']);
-const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'followRedirects', 'issue', 'when', 'provides']);
+const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'version', 'derivedFrom', 'followRedirects', 'issue', 'when', 'provides']);
 const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'bytes', 'schema']);
 const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts', 'readOnly']);
 
@@ -49,6 +49,7 @@ export function validateApi(api) {
     return errors;
   }
   const seen = new Set();
+  const allNames = new Set(api.tests.map((x) => x?.name));
   api.tests.forEach((t, i) => {
     const where = `tests[${i}]${t?.name ? ` "${t.name}"` : ''}`;
     if (!isPlainObject(t)) return errors.push(`${where}: must be an object`);
@@ -61,6 +62,9 @@ export function validateApi(api) {
     if (!isPlainObject(t.expect)) errors.push(`${where}: expect is required (at least expect.status)`);
     else if (t.expect.status === undefined) errors.push(`${where}: expect.status is required`);
     if (t.scenario !== undefined && !['positive', 'negative'].includes(t.scenario)) errors.push(`${where}: scenario must be "positive" or "negative"`);
+    // a generated lower-version copy (src/derive.js) names the test it was copied from; a copy whose source is gone or renamed is stale: regenerate or remove it
+    if (t.derivedFrom !== undefined && (typeof t.derivedFrom !== 'string' || !allNames.has(t.derivedFrom))) errors.push(`${where}: derivedFrom must name a test of this API (the source of this lower-version copy); run "node src/cli.js lower-versions --api <name>" to regenerate the copies`);
+    if (t.version !== undefined && !/^v?\d{1,3}$/i.test(String(t.version))) errors.push(`${where}: version must look like "v1", "v2" ... (the API version of the request; by default it is the /v<N>/ segment of the path)`);
     if (t.when !== undefined && (!isPlainObject(t.when) || !Object.keys(t.when).length || Object.values(t.when).some((v) => !['string', 'number', 'boolean'].includes(typeof v)))) errors.push(`${where}: when must be an object {configVar: value} (text, number or true / false), e.g. { "cmEnabled": true }`);
     if (t.issue !== undefined && (typeof t.issue !== 'string' || !t.issue.trim())) errors.push(`${where}: issue must be a non-empty string describing the root cause of the failure`);
     if (t.setVars !== undefined && !isPlainObject(t.setVars)) errors.push(`${where}: setVars must be an object {varName: value}`);

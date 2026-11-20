@@ -4,13 +4,14 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runSuite, isGreen, planRun } from './runner.js';
 import { writeReports } from './reporter.js';
-import { loadApis, loadConfig, loadEnvFile } from './store.js';
+import { loadApis, loadConfig, loadEnvFile, findApi } from './store.js';
+import { deriveLowerTests, coveredVersions, withoutCopies } from './derive.js';
 import { configuredGroups, resolveGroup } from './groups.js';
 import { runGroupsInParallel } from './parallel.js';
 import { lintSuite } from './validate.js';
 import { listRuns, readRun, pruneRuns } from './runs.js';
 import { writeControl, COMMANDS } from './control.js';
-import { REPORTS_DIR } from './paths.js';
+import { REPORTS_DIR, APIS_DIR } from './paths.js';
 import { collectIssues, issuesMarkdown } from './issues.js';
 import { exportRun } from './export.js';
 import { rebuildBaseline, BASELINE_FILE } from './baseline.js';
@@ -29,6 +30,7 @@ Commands:
   export     Export a finished run to share it: ONE html file = the viewer with all the data (opens anywhere), and/or a CSV for Excel
                                                                                            (--run <id|latest>, --format html|csv|all, --out <file|folder>; default folder exports/)
   prune      Delete old run folders, keeping the newest N                                  (--keep <n>)
+  lower-versions  Copy the tests that are safe to repeat to every LOWER version of their API call, as real tests right after their source (--api <name|file> ..., --dry-run, --remove, --skip-covered)
   baseline   Rebuild what 'slower than the previous run' compares with, from the saved runs  (--env <name>; every run keeps it up to date by itself)
 
 Run options:
@@ -39,6 +41,9 @@ Run options:
   --parallel           Run every API group that has APIs as its own run, all at the same time (same as one --group per group)
   --test <text>        Run only tests whose name contains <text> (in the APIs you named)
   --scenario <s>       positive | negative | all (default all). A negative run also executes the positive steps that create the data the negative tests need (marked setup)
+  --versions <v,v>     Only the tests of these API versions, e.g. v1,v2 (the /v1/ /v2/ ... of the request path; default: every version), or "latest" = only the newest version
+                       the suite has of every API call (what the viewer's New run selects by default). Tests of the other versions that create data the chosen ones
+                       need still run, marked setup. The token pre-test and tests without a version always run
   --deps <mode>        full (default): the APIs a chosen API depends on run all their tests; setup: only the setup steps that are needed (what the viewer does)
   --name <text>        Name of the run (default: a suggestion such as "Accounts · Positive · sat · 4 Nov 02:46")
   --env, -e <name>     Environment from config/config.json (default: config.defaultEnv or $API_ENV): its base URL, its login client (envPrefix) and its tenant header
@@ -65,8 +70,9 @@ const { values, positionals } = parseArgs({
     test: { type: 'string' }, env: { type: 'string', short: 'e' }, 'confirm-env': { type: 'string' }, bail: { type: 'boolean' },
     out: { type: 'string' }, 'no-report': { type: 'boolean' }, quiet: { type: 'boolean', short: 'q' },
     strict: { type: 'boolean' }, md: { type: 'boolean' }, run: { type: 'string' }, keep: { type: 'string' }, format: { type: 'string' },
-    scenario: { type: 'string' }, deps: { type: 'string' }, name: { type: 'string' },
+    scenario: { type: 'string' }, deps: { type: 'string' }, name: { type: 'string' }, versions: { type: 'string', multiple: true },
     group: { type: 'string', short: 'g', multiple: true }, parallel: { type: 'boolean' },
+    'dry-run': { type: 'boolean' }, remove: { type: 'boolean' }, 'skip-covered': { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -153,6 +159,36 @@ if (command === 'list') {
     console.error(`${color.red}${e.message}${color.reset}`);
     process.exit(2);
   }
+} else if (command === 'lower-versions') {
+  // where an API call is tested at version N, versions 1 .. N-1 exist too: copy the tests that are safe to repeat to each of them (src/derive.js)
+  try {
+    if (!values.api?.length) throw new Error('Name the APIs: node src/cli.js lower-versions --api <name|file> [--api ...] [--dry-run] [--remove] [--skip-covered]');
+    const everything = loadApis();
+    const targets = values.api.map((k) => { const e = findApi(everything, k); if (!e) throw new Error(`API "${k}" not found. Run "list" to see available APIs.`); if (e.errors.length) throw new Error(`${e.file} is invalid: ${e.errors.join('; ')}`); return e; });
+    // every lower version gets its copies, whatever hand-written tests exist for the call; --skip-covered leaves out the versions a call already has REAL tests at (anywhere in the suite)
+    const covered = values['skip-covered'] ? coveredVersions(everything.filter((e) => !e.errors.length).map((e) => e.def)) : new Set();
+    for (const e of targets) {
+      const before = e.def.tests.length;
+      let tests, line;
+      if (values.remove) { tests = withoutCopies(e.def.tests); line = `${e.file}: removed ${before - tests.length} generated lower-version test(s)`; }
+      else {
+        const out = deriveLowerTests(e.def, { covered });
+        tests = out.tests;
+        const per = Object.entries(out.report.byVersion).map(([v, n]) => `${v.toUpperCase()} ${n}`).join(', ') || 'none';
+        const nc = out.report.notCopied;
+        line = `${e.file}: ${out.report.copies} lower-version test(s) from ${out.report.sources} test(s) above v1 (${per}) | not copied: ${nc.unsafe.length} unsafe, ${nc.covered} already covered, ${nc.skipped} skipped`;
+        const reasons = {};
+        for (const u of nc.unsafe) (reasons[u.why] ??= []).push(u.test);
+        for (const [why, names] of Object.entries(reasons)) line += `\n    ${names.length} not copied because ${why}${names.length <= 3 ? `: ${names.join('; ')}` : ''}`;
+      }
+      console.log(line);
+      if (!values['dry-run']) fs.writeFileSync(path.join(APIS_DIR, e.file), `${JSON.stringify({ ...e.def, tests }, null, 2)}\n`);
+    }
+    if (values['dry-run']) console.log(`${color.dim}dry run: nothing was written${color.reset}`);
+  } catch (e) {
+    console.error(`${color.red}${e.message}${color.reset}`);
+    process.exit(2);
+  }
 } else if (command === 'baseline') {
   const env = values.env ?? loadConfig().defaultEnv;
   const map = rebuildBaseline(env);
@@ -172,14 +208,14 @@ if (command === 'list') {
     const wanted = explicit ? [...new Map(values.group.map((k) => resolveGroup(config, k)).map((g) => [g.tag, g])).values()] : configuredGroups(config).filter((g) => !g.standalone);   // --parallel without names starts the regression groups, not the on-demand Smoke Suite
     const runnable = [];
     for (const g of wanted) {
-      try { planRun({ group: g.tag, env: values.env, scenario: values.scenario, dependencies: values.deps }); runnable.push(g); } catch (e) {
+      try { planRun({ group: g.tag, env: values.env, scenario: values.scenario, versions: values.versions, dependencies: values.deps }); runnable.push(g); } catch (e) {
         if (!/^Nothing to run/.test(e.message) || explicit) throw e;     // --parallel quietly leaves out a group that has no APIs yet; asking for one by name is an error
         console.log(`${color.dim}${g.name}: no APIs yet, not run${color.reset}`);
       }
     }
     if (!runnable.length) throw new Error('No API group has APIs to run.');
     console.log(`${color.bold}${runnable.length === 1 ? 'One group' : `${runnable.length} groups, each its own run, at the same time`}:${color.reset} ${runnable.map((g) => g.name).join(' | ')}`);
-    const flags = [['--env', values.env], ['--confirm-env', values['confirm-env']], ['--scenario', values.scenario], ['--deps', values.deps], ['--test', values.test]].flatMap(([f, v]) => (v ? [f, v] : []));
+    const flags = [['--env', values.env], ['--confirm-env', values['confirm-env']], ['--scenario', values.scenario], ['--versions', values.versions?.join(',')], ['--deps', values.deps], ['--test', values.test]].flatMap(([f, v]) => (v ? [f, v] : []));
     const passthrough = [...flags, ...(values.bail ? ['--bail'] : []), ...(values.quiet ? ['--quiet'] : []), ...(values['no-report'] ? ['--no-report'] : [])];
     const results = await runGroupsInParallel(runnable, { passthrough, name: values.name });
     console.log(`\n${color.bold}Groups${color.reset}`);
@@ -193,7 +229,7 @@ if (command === 'list') {
   try {
     const result = await runSuite({
       env: values.env, confirmEnv: values['confirm-env'], apis: values.api, tags: values.tag, test: values.test, bail: values.bail, group: values.group?.[0],
-      scenario: values.scenario, dependencies: values.deps, name: values.name,
+      scenario: values.scenario, versions: values.versions, dependencies: values.deps, name: values.name,
       live: values['no-report'] ? false : (values.out ? { dir: path.resolve(values.out) } : undefined),
       onStart: (s) => console.log(`${color.bold}${s.name}${color.reset} ${color.dim}(${s.total} tests, run ${s.id})${color.reset}`),
       onProgress: (e) => {

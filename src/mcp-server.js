@@ -82,6 +82,7 @@ const runOpts = {
   tags: z.array(z.string()).optional(),
   test: z.string().optional().describe('Only tests whose name contains this text (in the APIs you named)'),
   scenario: z.enum(['all', 'positive', 'negative']).optional().describe('all (default), positive or negative tests only. A negative run also executes the positive steps that create the data the negative tests need (marked setup)'),
+  versions: z.array(z.string()).optional().describe('Only the tests of these API versions, e.g. ["v1", "v2"] (the /v1/ /v2/ ... of the request path), or ["latest"] = only the newest version the suite has of every API call. Default: every version. Tests of other versions that create data the chosen ones need still run (marked setup); the token pre-test always runs'),
   dependencies: z.enum(['full', 'setup']).optional().describe('full (default): the APIs a chosen API depends on run all their tests; setup: only the setup steps that are needed (what the viewer does)'),
   name: z.string().optional().describe('Name of the run (default: an automatic suggestion such as "Accounts · Positive · sat · 4 Nov 02:46")'),
   group: z.string().optional().describe('Run only one API group (its tag or name from config.groups, e.g. "reporting-entity-apis"). Runs of DIFFERENT groups may execute at the same time: start one run_suite per group with background: true to run them in parallel. Never two runs of the same group at once.'),

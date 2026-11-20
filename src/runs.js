@@ -54,7 +54,7 @@ function summarize(id) {
   // the name the user (or the engine) gave the run; runs from before names existed get the suggestion for what they ran
   const info = readRunInfo(path.join(REPORTS_DIR, id));
   const named = {
-    ...meta, name: info?.name ?? suggestRunName({ apis: meta.filters?.apis ?? [], scenario: meta.filters?.scenario, env: meta.env, at: new Date(meta.startedAt) }),
+    ...meta, name: info?.name ?? suggestRunName({ apis: meta.filters?.apis ?? [], scenario: meta.filters?.scenario, versions: meta.filters?.versions, env: meta.env, at: new Date(meta.startedAt) }),
     nameAuto: info ? Boolean(info.auto) : true,
   };
   const live = readLive(id); // tiny and always fresh: overrides the (throttled) partial results while the run executes

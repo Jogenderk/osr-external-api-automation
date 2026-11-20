@@ -1,0 +1,3251 @@
+{
+  "name": "Statutory Reporting - Journal Update V2",
+  "description": "PUT /statutory-reporting/v2/.../journals/{id} (update one journal through the V2 route: only the shortDescription, all entries, some entries, an added entry, an empty entries list, a body id that differs from the URL id, rejected updates) and the V2 bulk edit (POST /v2/.../bulk/journals, command edit). Written for the .NET 10 regression \"V2 journal PUT always answers 400 Unable to update the requested journal\" (the body sent downstream has Entries = null). Self-contained: it creates its own 5 accounts and 9 journals (one per case), takes every journal object from Get journals, and verifies every change with a Get journals read-back. After the V2 update the same journal is updated through V3 to prove it still accepts updates.",
+  "tags": [
+    "statutory-reporting",
+    "reporting-entity-apis",
+    "journals",
+    "update"
+  ],
+  "order": 124,
+  "dependsOn": [
+    "Statutory Reporting - Journal Classifications"
+  ],
+  "timeoutMs": 90000,
+  "auth": {
+    "type": "bearer",
+    "token": "{{vars.accessToken}}"
+  },
+  "setVars": {
+    "v2jARef": "v2jA-{{$randomString}}",
+    "v2jAShort": "Journal A: V2 update of only the shortDescription {{$randomString}}",
+    "v2jBRef": "v2jB-{{$randomString}}",
+    "v2jBShort": "Journal B: V2 update of all four entries {{$randomString}}",
+    "v2jCRef": "v2jC-{{$randomString}}",
+    "v2jCShort": "Journal C: V2 update of two entries, two sent unchanged {{$randomString}}",
+    "v2jDRef": "v2jD-{{$randomString}}",
+    "v2jDShort": "Journal D: V2 update that adds an entry and modifies one {{$randomString}}",
+    "v2jERef": "v2jE-{{$randomString}}",
+    "v2jEShort": "Journal E: V2 update with an empty entries list {{$randomString}}",
+    "v2jFRef": "v2jF-{{$randomString}}",
+    "v2jFShort": "Journal F: V2 update with a different id in the body {{$randomString}}",
+    "v2jGRef": "v2jG-{{$randomString}}",
+    "v2jGShort": "Journal G: V2 update negative cases {{$randomString}}",
+    "v2jHRef": "v2jH-{{$randomString}}",
+    "v2jHShort": "Journal H: V2 bulk edit of all four entries {{$randomString}}",
+    "v2jIRef": "v2jI-{{$randomString}}",
+    "v2jIShort": "Journal I: V2 bulk edit of only the shortDescription {{$randomString}}",
+    "v2jNewShort1": "V2 updated short description {{$randomString}}",
+    "v2jNewShort2": "V2 updated with another body id {{$randomString}}",
+    "v2jNewShort3": "V3 update after the V2 update {{$randomString}}",
+    "v2jNewShort4": "V2 bulk edit short description {{$randomString}}"
+  },
+  "tests": [
+    {
+      "name": "Create the accounts needed by the V2 journal update tests",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
+      "body": [
+        {
+          "code": "v2j-a1",
+          "name": "V2J Account 1"
+        },
+        {
+          "code": "v2j-a2",
+          "name": "V2J Account 2"
+        },
+        {
+          "code": "v2j-a3",
+          "name": "V2J Account 3"
+        },
+        {
+          "code": "v2j-a4",
+          "name": "V2J Account 4"
+        },
+        {
+          "code": "v2j-a5",
+          "name": "V2J Account 5"
+        }
+      ],
+      "expect": {
+        "status": 201,
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 5
+          },
+          "$[*].code": {
+            "containsAll": [
+              "v2j-a1",
+              "v2j-a2",
+              "v2j-a3",
+              "v2j-a4",
+              "v2j-a5"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal A (V2 update of only the shortDescription)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jARef}}",
+        "shortDescription": "{{vars.v2jAShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jAId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal A (V2 update of only the shortDescription) [V2]",
+      "derivedFrom": "Create journal A (V2 update of only the shortDescription)",
+      "description": "Lower version copy of \"Create journal A (V2 update of only the shortDescription)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jARef}}",
+        "shortDescription": "{{vars.v2jAShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal A (V2 update of only the shortDescription) [V1]",
+      "derivedFrom": "Create journal A (V2 update of only the shortDescription)",
+      "description": "Lower version copy of \"Create journal A (V2 update of only the shortDescription)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jARef}}",
+        "shortDescription": "{{vars.v2jAShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal B (V2 update of all four entries)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jBRef}}",
+        "shortDescription": "{{vars.v2jBShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jBId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal B (V2 update of all four entries) [V2]",
+      "derivedFrom": "Create journal B (V2 update of all four entries)",
+      "description": "Lower version copy of \"Create journal B (V2 update of all four entries)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jBRef}}",
+        "shortDescription": "{{vars.v2jBShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal B (V2 update of all four entries) [V1]",
+      "derivedFrom": "Create journal B (V2 update of all four entries)",
+      "description": "Lower version copy of \"Create journal B (V2 update of all four entries)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jBRef}}",
+        "shortDescription": "{{vars.v2jBShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal C (V2 update of two entries, two sent unchanged)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jCRef}}",
+        "shortDescription": "{{vars.v2jCShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jCId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal C (V2 update of two entries, two sent unchanged) [V2]",
+      "derivedFrom": "Create journal C (V2 update of two entries, two sent unchanged)",
+      "description": "Lower version copy of \"Create journal C (V2 update of two entries, two sent unchanged)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jCRef}}",
+        "shortDescription": "{{vars.v2jCShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal C (V2 update of two entries, two sent unchanged) [V1]",
+      "derivedFrom": "Create journal C (V2 update of two entries, two sent unchanged)",
+      "description": "Lower version copy of \"Create journal C (V2 update of two entries, two sent unchanged)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jCRef}}",
+        "shortDescription": "{{vars.v2jCShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal D (V2 update that adds an entry and modifies one)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jDRef}}",
+        "shortDescription": "{{vars.v2jDShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jDId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal D (V2 update that adds an entry and modifies one) [V2]",
+      "derivedFrom": "Create journal D (V2 update that adds an entry and modifies one)",
+      "description": "Lower version copy of \"Create journal D (V2 update that adds an entry and modifies one)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jDRef}}",
+        "shortDescription": "{{vars.v2jDShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal D (V2 update that adds an entry and modifies one) [V1]",
+      "derivedFrom": "Create journal D (V2 update that adds an entry and modifies one)",
+      "description": "Lower version copy of \"Create journal D (V2 update that adds an entry and modifies one)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jDRef}}",
+        "shortDescription": "{{vars.v2jDShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal E (V2 update with an empty entries list)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jERef}}",
+        "shortDescription": "{{vars.v2jEShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jEId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal E (V2 update with an empty entries list) [V2]",
+      "derivedFrom": "Create journal E (V2 update with an empty entries list)",
+      "description": "Lower version copy of \"Create journal E (V2 update with an empty entries list)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jERef}}",
+        "shortDescription": "{{vars.v2jEShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal E (V2 update with an empty entries list) [V1]",
+      "derivedFrom": "Create journal E (V2 update with an empty entries list)",
+      "description": "Lower version copy of \"Create journal E (V2 update with an empty entries list)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jERef}}",
+        "shortDescription": "{{vars.v2jEShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal F (V2 update with a different id in the body)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jFRef}}",
+        "shortDescription": "{{vars.v2jFShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jFId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal F (V2 update with a different id in the body) [V2]",
+      "derivedFrom": "Create journal F (V2 update with a different id in the body)",
+      "description": "Lower version copy of \"Create journal F (V2 update with a different id in the body)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jFRef}}",
+        "shortDescription": "{{vars.v2jFShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal F (V2 update with a different id in the body) [V1]",
+      "derivedFrom": "Create journal F (V2 update with a different id in the body)",
+      "description": "Lower version copy of \"Create journal F (V2 update with a different id in the body)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jFRef}}",
+        "shortDescription": "{{vars.v2jFShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal G (V2 update negative cases)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jGRef}}",
+        "shortDescription": "{{vars.v2jGShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jGId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal G (V2 update negative cases) [V2]",
+      "derivedFrom": "Create journal G (V2 update negative cases)",
+      "description": "Lower version copy of \"Create journal G (V2 update negative cases)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jGRef}}",
+        "shortDescription": "{{vars.v2jGShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal G (V2 update negative cases) [V1]",
+      "derivedFrom": "Create journal G (V2 update negative cases)",
+      "description": "Lower version copy of \"Create journal G (V2 update negative cases)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jGRef}}",
+        "shortDescription": "{{vars.v2jGShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal H (V2 bulk edit of all four entries)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jHRef}}",
+        "shortDescription": "{{vars.v2jHShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jHId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal H (V2 bulk edit of all four entries) [V2]",
+      "derivedFrom": "Create journal H (V2 bulk edit of all four entries)",
+      "description": "Lower version copy of \"Create journal H (V2 bulk edit of all four entries)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jHRef}}",
+        "shortDescription": "{{vars.v2jHShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal H (V2 bulk edit of all four entries) [V1]",
+      "derivedFrom": "Create journal H (V2 bulk edit of all four entries)",
+      "description": "Lower version copy of \"Create journal H (V2 bulk edit of all four entries)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jHRef}}",
+        "shortDescription": "{{vars.v2jHShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal I (V2 bulk edit of only the shortDescription)",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jIRef}}",
+        "shortDescription": "{{vars.v2jIShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jIId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal I (V2 bulk edit of only the shortDescription) [V2]",
+      "derivedFrom": "Create journal I (V2 bulk edit of only the shortDescription)",
+      "description": "Lower version copy of \"Create journal I (V2 bulk edit of only the shortDescription)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jIRef}}",
+        "shortDescription": "{{vars.v2jIShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal I (V2 bulk edit of only the shortDescription) [V1]",
+      "derivedFrom": "Create journal I (V2 bulk edit of only the shortDescription)",
+      "description": "Lower version copy of \"Create journal I (V2 bulk edit of only the shortDescription)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "v2j-a1",
+            "description": "V2J Account 1"
+          },
+          {
+            "amount": 200,
+            "code": "v2j-a2",
+            "description": "V2J Account 2"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a3",
+            "description": "V2J Account 3"
+          },
+          {
+            "amount": -150,
+            "code": "v2j-a4",
+            "description": "V2J Account 4"
+          }
+        ],
+        "referenceId": "{{vars.v2jIRef}}",
+        "shortDescription": "{{vars.v2jIShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "notEmpty": true
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the nine journals (saves the objects and entries to update)",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.v2jAId}}",
+              "{{vars.v2jBId}}",
+              "{{vars.v2jCId}}",
+              "{{vars.v2jDId}}",
+              "{{vars.v2jEId}}",
+              "{{vars.v2jFId}}",
+              "{{vars.v2jGId}}",
+              "{{vars.v2jHId}}",
+              "{{vars.v2jIId}}"
+            ]
+          }
+        }
+      },
+      "extract": {
+        "v2jAObj": {
+          "path": "$[?(@.id=='{{vars.v2jAId}}')]",
+          "pick": 0
+        },
+        "v2jBObj": {
+          "path": "$[?(@.id=='{{vars.v2jBId}}')]",
+          "pick": 0
+        },
+        "v2jCObj": {
+          "path": "$[?(@.id=='{{vars.v2jCId}}')]",
+          "pick": 0
+        },
+        "v2jDObj": {
+          "path": "$[?(@.id=='{{vars.v2jDId}}')]",
+          "pick": 0
+        },
+        "v2jEObj": {
+          "path": "$[?(@.id=='{{vars.v2jEId}}')]",
+          "pick": 0
+        },
+        "v2jFObj": {
+          "path": "$[?(@.id=='{{vars.v2jFId}}')]",
+          "pick": 0
+        },
+        "v2jGObj": {
+          "path": "$[?(@.id=='{{vars.v2jGId}}')]",
+          "pick": 0
+        },
+        "v2jHObj": {
+          "path": "$[?(@.id=='{{vars.v2jHId}}')]",
+          "pick": 0
+        },
+        "v2jIObj": {
+          "path": "$[?(@.id=='{{vars.v2jIId}}')]",
+          "pick": 0
+        },
+        "v2jBE1": {
+          "path": "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a1')]",
+          "pick": 0
+        },
+        "v2jBE2": {
+          "path": "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a2')]",
+          "pick": 0
+        },
+        "v2jBE3": {
+          "path": "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a3')]",
+          "pick": 0
+        },
+        "v2jBE4": {
+          "path": "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a4')]",
+          "pick": 0
+        },
+        "v2jCE1": {
+          "path": "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a1')]",
+          "pick": 0
+        },
+        "v2jCE2": {
+          "path": "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a2')]",
+          "pick": 0
+        },
+        "v2jCE3": {
+          "path": "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a3')]",
+          "pick": 0
+        },
+        "v2jCE4": {
+          "path": "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a4')]",
+          "pick": 0
+        },
+        "v2jDE1": {
+          "path": "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a1')]",
+          "pick": 0
+        },
+        "v2jDE2": {
+          "path": "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a2')]",
+          "pick": 0
+        },
+        "v2jDE3": {
+          "path": "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a3')]",
+          "pick": 0
+        },
+        "v2jDE4": {
+          "path": "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a4')]",
+          "pick": 0
+        },
+        "v2jGE1": {
+          "path": "$[?(@.id=='{{vars.v2jGId}}')].entries[?(@.code=='v2j-a1')]",
+          "pick": 0
+        },
+        "v2jGE3": {
+          "path": "$[?(@.id=='{{vars.v2jGId}}')].entries[?(@.code=='v2j-a3')]",
+          "pick": 0
+        },
+        "v2jHE1": {
+          "path": "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a1')]",
+          "pick": 0
+        },
+        "v2jHE2": {
+          "path": "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a2')]",
+          "pick": 0
+        },
+        "v2jHE3": {
+          "path": "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a3')]",
+          "pick": 0
+        },
+        "v2jHE4": {
+          "path": "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a4')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the nine journals (saves the objects and entries to update) [V1]",
+      "derivedFrom": "Get journals shows the nine journals (saves the objects and entries to update)",
+      "description": "Lower version copy of \"Get journals shows the nine journals (saves the objects and entries to update)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.v2jAId}}",
+              "{{vars.v2jBId}}",
+              "{{vars.v2jCId}}",
+              "{{vars.v2jDId}}",
+              "{{vars.v2jEId}}",
+              "{{vars.v2jFId}}",
+              "{{vars.v2jGId}}",
+              "{{vars.v2jHId}}",
+              "{{vars.v2jIId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update of only the shortDescription (entries sent unchanged)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "{{vars.v2jNewShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "V2 update of only the shortDescription (entries sent unchanged) [V1]",
+      "derivedFrom": "V2 update of only the shortDescription (entries sent unchanged)",
+      "description": "Lower version copy of \"V2 update of only the shortDescription (entries sent unchanged)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "{{vars.v2jNewShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "Get journals shows the new shortDescription and the entries unchanged",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jNewShort1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].referenceId": {
+            "equals": [
+              "{{vars.v2jARef}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      },
+      "extract": {
+        "v2jAObj": {
+          "path": "$[?(@.id=='{{vars.v2jAId}}')]",
+          "pick": 0
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the new shortDescription and the entries unchanged [V1]",
+      "derivedFrom": "Get journals shows the new shortDescription and the entries unchanged",
+      "description": "Lower version copy of \"Get journals shows the new shortDescription and the entries unchanged\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jNewShort1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].referenceId": {
+            "equals": [
+              "{{vars.v2jARef}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update of all four entries (balanced)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jBObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jBE1}}",
+                  {
+                    "amount": 300
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE2}}",
+                  {
+                    "amount": 100
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE3}}",
+                  {
+                    "amount": -250
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE4}}",
+                  {
+                    "amount": -150
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "V2 update of all four entries (balanced) [V1]",
+      "derivedFrom": "V2 update of all four entries (balanced)",
+      "description": "Lower version copy of \"V2 update of all four entries (balanced)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jBObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jBE1}}",
+                  {
+                    "amount": 300
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE2}}",
+                  {
+                    "amount": 100
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE3}}",
+                  {
+                    "amount": -250
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jBE4}}",
+                  {
+                    "amount": -150
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "Get journals shows the four new amounts",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jBId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[*].code": {
+            "containsAll": [
+              "v2j-a1",
+              "v2j-a2",
+              "v2j-a3",
+              "v2j-a4"
+            ],
+            "length": 4
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              300
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a2')].amount": {
+            "equals": [
+              100
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a3')].amount": {
+            "equals": [
+              -250
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a4')].amount": {
+            "equals": [
+              -150
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[*].amount": {
+            "containsAll": [
+              300,
+              100,
+              -250,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the four new amounts [V1]",
+      "derivedFrom": "Get journals shows the four new amounts",
+      "description": "Lower version copy of \"Get journals shows the four new amounts\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jBId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[*].code": {
+            "containsAll": [
+              "v2j-a1",
+              "v2j-a2",
+              "v2j-a3",
+              "v2j-a4"
+            ],
+            "length": 4
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              300
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a2')].amount": {
+            "equals": [
+              100
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a3')].amount": {
+            "equals": [
+              -250
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[?(@.code=='v2j-a4')].amount": {
+            "equals": [
+              -150
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jBId}}')].entries[*].amount": {
+            "containsAll": [
+              300,
+              100,
+              -250,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update of two entries, the other two sent unchanged",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jCObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jCE1}}",
+                  {
+                    "amount": 400
+                  }
+                ]
+              },
+              "{{vars.v2jCE2}}",
+              {
+                "$merge": [
+                  "{{vars.v2jCE3}}",
+                  {
+                    "amount": -450
+                  }
+                ]
+              },
+              "{{vars.v2jCE4}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "V2 update of two entries, the other two sent unchanged [V1]",
+      "derivedFrom": "V2 update of two entries, the other two sent unchanged",
+      "description": "Lower version copy of \"V2 update of two entries, the other two sent unchanged\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jCObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jCE1}}",
+                  {
+                    "amount": 400
+                  }
+                ]
+              },
+              "{{vars.v2jCE2}}",
+              {
+                "$merge": [
+                  "{{vars.v2jCE3}}",
+                  {
+                    "amount": -450
+                  }
+                ]
+              },
+              "{{vars.v2jCE4}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "Get journals shows two new amounts and two old ones",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              400
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a2')].amount": {
+            "equals": [
+              200
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a3')].amount": {
+            "equals": [
+              -450
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a4')].amount": {
+            "equals": [
+              -150
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[*].amount": {
+            "containsAll": [
+              400,
+              200,
+              -450,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows two new amounts and two old ones [V1]",
+      "derivedFrom": "Get journals shows two new amounts and two old ones",
+      "description": "Lower version copy of \"Get journals shows two new amounts and two old ones\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              400
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a2')].amount": {
+            "equals": [
+              200
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a3')].amount": {
+            "equals": [
+              -450
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[?(@.code=='v2j-a4')].amount": {
+            "equals": [
+              -150
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jCId}}')].entries[*].amount": {
+            "containsAll": [
+              400,
+              200,
+              -450,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update that adds an entry and modifies one",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jDId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jDObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jDE1}}",
+                  {
+                    "amount": 150
+                  }
+                ]
+              },
+              "{{vars.v2jDE2}}",
+              "{{vars.v2jDE3}}",
+              "{{vars.v2jDE4}}",
+              {
+                "amount": -50,
+                "code": "v2j-a5",
+                "description": "V2J Account 5",
+                "conversionRate": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "V2 update that adds an entry and modifies one [V1]",
+      "derivedFrom": "V2 update that adds an entry and modifies one",
+      "description": "Lower version copy of \"V2 update that adds an entry and modifies one\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jDId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jDObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jDE1}}",
+                  {
+                    "amount": 150
+                  }
+                ]
+              },
+              "{{vars.v2jDE2}}",
+              "{{vars.v2jDE3}}",
+              "{{vars.v2jDE4}}",
+              {
+                "amount": -50,
+                "code": "v2j-a5",
+                "description": "V2J Account 5",
+                "conversionRate": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "Get journals shows the added entry and the modified one",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jDId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[*].code": {
+            "containsAll": [
+              "v2j-a1",
+              "v2j-a2",
+              "v2j-a3",
+              "v2j-a4",
+              "v2j-a5"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              150
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a5')].amount": {
+            "equals": [
+              -50
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[*].amount": {
+            "containsAll": [
+              150,
+              200,
+              -150,
+              -150,
+              -50
+            ],
+            "sum": 0,
+            "length": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the added entry and the modified one [V1]",
+      "derivedFrom": "Get journals shows the added entry and the modified one",
+      "description": "Lower version copy of \"Get journals shows the added entry and the modified one\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jDId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[*].code": {
+            "containsAll": [
+              "v2j-a1",
+              "v2j-a2",
+              "v2j-a3",
+              "v2j-a4",
+              "v2j-a5"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              150
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[?(@.code=='v2j-a5')].amount": {
+            "equals": [
+              -50
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jDId}}')].entries[*].amount": {
+            "containsAll": [
+              150,
+              200,
+              -150,
+              -150,
+              -50
+            ],
+            "sum": 0,
+            "length": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update with an empty entries list is accepted (200)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jEId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jEObj}}",
+          {
+            "entries": []
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "V2 update with an empty entries list is accepted (200) [V1]",
+      "derivedFrom": "V2 update with an empty entries list is accepted (200)",
+      "description": "Lower version copy of \"V2 update with an empty entries list is accepted (200)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jEId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jEObj}}",
+          {
+            "entries": []
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "Get journals still shows the journal after the empty-entries update",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jEId}}')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals still shows the journal after the empty-entries update [V1]",
+      "derivedFrom": "Get journals still shows the journal after the empty-entries update",
+      "description": "Lower version copy of \"Get journals still shows the journal after the empty-entries update\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jEId}}')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update with an id in the body that differs from the id in the URL is accepted (200)",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jFId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jFObj}}",
+          {
+            "id": "{{$uuid}}",
+            "shortDescription": "{{vars.v2jNewShort2}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000
+      }
+    },
+    {
+      "name": "Get journals still shows the journal after the update with a different body id",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jFId}}')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals still shows the journal after the update with a different body id [V1]",
+      "derivedFrom": "Get journals still shows the journal after the update with a different body id",
+      "description": "Lower version copy of \"Get journals still shows the journal after the update with a different body id\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jFId}}')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update with only some of the entries is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jGObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jGE1}}",
+                  {
+                    "amount": 120
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jGE3}}",
+                  {
+                    "amount": -120
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "V2 update with only some of the entries is rejected [V1]",
+      "derivedFrom": "V2 update with only some of the entries is rejected",
+      "description": "Lower version copy of \"V2 update with only some of the entries is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jGObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jGE1}}",
+                  {
+                    "amount": 120
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.v2jGE3}}",
+                  {
+                    "amount": -120
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "V2 update with unbalanced entries is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jGObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jGE1}}",
+                  {
+                    "amount": 137
+                  }
+                ]
+              },
+              "{{vars.v2jGE3}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "V2 update with unbalanced entries is rejected [V1]",
+      "derivedFrom": "V2 update with unbalanced entries is rejected",
+      "description": "Lower version copy of \"V2 update with unbalanced entries is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jGId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jGObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.v2jGE1}}",
+                  {
+                    "amount": 137
+                  }
+                ]
+              },
+              "{{vars.v2jGE3}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "Get journals shows journal G unchanged after the rejected updates",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jGId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jGId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jGShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jGId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows journal G unchanged after the rejected updates [V1]",
+      "derivedFrom": "Get journals shows journal G unchanged after the rejected updates",
+      "description": "Lower version copy of \"Get journals shows journal G unchanged after the rejected updates\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jGId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jGId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jGShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jGId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 update without auth token is rejected",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "auth": "none",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "no token"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "V2 update without auth token is rejected [V1]",
+      "derivedFrom": "V2 update without auth token is rejected",
+      "description": "Lower version copy of \"V2 update without auth token is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "auth": "none",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "no token"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "V3 update of journal A still works after the V2 update",
+      "method": "PUT",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "{{vars.v2jNewShort3}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": "{{vars.v2jAId}}",
+          "$.shortDescription": "{{vars.v2jNewShort3}}"
+        }
+      }
+    },
+    {
+      "name": "V3 update of journal A still works after the V2 update [V2]",
+      "derivedFrom": "V3 update of journal A still works after the V2 update",
+      "description": "Lower version copy of \"V3 update of journal A still works after the V2 update\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "{{vars.v2jNewShort3}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": "{{vars.v2jAId}}",
+          "$.shortDescription": "{{vars.v2jNewShort3}}"
+        }
+      }
+    },
+    {
+      "name": "V3 update of journal A still works after the V2 update [V1]",
+      "derivedFrom": "V3 update of journal A still works after the V2 update",
+      "description": "Lower version copy of \"V3 update of journal A still works after the V2 update\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.v2jAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.v2jAObj}}",
+          {
+            "shortDescription": "{{vars.v2jNewShort3}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": "{{vars.v2jAId}}",
+          "$.shortDescription": "{{vars.v2jNewShort3}}"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the shortDescription of the V3 update",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jNewShort3}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the shortDescription of the V3 update [V1]",
+      "derivedFrom": "Get journals shows the shortDescription of the V3 update",
+      "description": "Lower version copy of \"Get journals shows the shortDescription of the V3 update\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jNewShort3}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jAId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 bulk edit of all four entries",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.v2jHObj}}",
+                {
+                  "entries": [
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE1}}",
+                        {
+                          "amount": 500
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE2}}",
+                        {
+                          "amount": 100
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE3}}",
+                        {
+                          "amount": -400
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE4}}",
+                        {
+                          "amount": -200
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit"
+        }
+      }
+    },
+    {
+      "name": "V2 bulk edit of all four entries [V1]",
+      "derivedFrom": "V2 bulk edit of all four entries",
+      "description": "Lower version copy of \"V2 bulk edit of all four entries\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.v2jHObj}}",
+                {
+                  "entries": [
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE1}}",
+                        {
+                          "amount": 500
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE2}}",
+                        {
+                          "amount": 100
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE3}}",
+                        {
+                          "amount": -400
+                        }
+                      ]
+                    },
+                    {
+                      "$merge": [
+                        "{{vars.v2jHE4}}",
+                        {
+                          "amount": -200
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the four amounts of the bulk edit",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jHId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              500
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a2')].amount": {
+            "equals": [
+              100
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a3')].amount": {
+            "equals": [
+              -400
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a4')].amount": {
+            "equals": [
+              -200
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[*].amount": {
+            "containsAll": [
+              500,
+              100,
+              -400,
+              -200
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the four amounts of the bulk edit [V1]",
+      "derivedFrom": "Get journals shows the four amounts of the bulk edit",
+      "description": "Lower version copy of \"Get journals shows the four amounts of the bulk edit\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jHId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a1')].amount": {
+            "equals": [
+              500
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a2')].amount": {
+            "equals": [
+              100
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a3')].amount": {
+            "equals": [
+              -400
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[?(@.code=='v2j-a4')].amount": {
+            "equals": [
+              -200
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jHId}}')].entries[*].amount": {
+            "containsAll": [
+              500,
+              100,
+              -400,
+              -200
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "V2 bulk edit of only the shortDescription",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.v2jIObj}}",
+                {
+                  "shortDescription": "{{vars.v2jNewShort4}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit"
+        }
+      }
+    },
+    {
+      "name": "V2 bulk edit of only the shortDescription [V1]",
+      "derivedFrom": "V2 bulk edit of only the shortDescription",
+      "description": "Lower version copy of \"V2 bulk edit of only the shortDescription\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "edit",
+          "parameters": [
+            {
+              "$merge": [
+                "{{vars.v2jIObj}}",
+                {
+                  "shortDescription": "{{vars.v2jNewShort4}}"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[0].command": "edit"
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the shortDescription of the bulk edit and the entries unchanged",
+      "method": "GET",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jIId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jIId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jNewShort4}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jIId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the shortDescription of the bulk edit and the entries unchanged [V1]",
+      "derivedFrom": "Get journals shows the shortDescription of the bulk edit and the entries unchanged",
+      "description": "Lower version copy of \"Get journals shows the shortDescription of the bulk edit and the entries unchanged\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.v2jIId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.v2jIId}}')].shortDescription": {
+            "equals": [
+              "{{vars.v2jNewShort4}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.v2jIId}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              -150,
+              -150
+            ],
+            "sum": 0,
+            "length": 4
+          }
+        }
+      }
+    }
+  ]
+}

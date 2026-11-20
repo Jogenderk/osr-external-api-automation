@@ -193,6 +193,7 @@ before(async () => {
       return send(200, { access_token: `tok-${state.issued}`, token_type: 'Bearer', expires_in: 3600 });
     }
     if (!auth.startsWith('Bearer tok-')) return send(401, { message: 'Invalid token', statusCode: 401 });
+    if (/^\/v\d+\/items$/.test(url.pathname)) url.pathname = '/items';   // every API version of the items route answers the same (the API-versions tests)
     if (url.pathname === '/whoami') return send(200, { cmid: req.headers['x-lonestar-cmid'] ?? null });   // echoes the tenant header of the request
     if (url.pathname === '/expire-first') {
       if (auth === 'Bearer tok-1') return send(401, { type: 'https://x/#keymanagement.service.access_token_expired', title: 'Access Token expired', status: 401 });
@@ -1840,5 +1841,410 @@ describe('MCP server', () => {
       assert.equal(status.run, bg.runId);
       assert.deepEqual(status.progress, { done: 2, total: 2 });
     } finally { await client.close(); }
+  });
+});
+
+// ============================================================ API versions: a run can be limited to some of them ============================================================
+describe('API versions', () => {
+  const bearer = { type: 'bearer', token: '{{vars.accessToken}}' };
+  let planRun, defaultRunName, versionsLib;
+  const mark = (o, api = 'Vers') => { const p = planRun({ apis: [api], dependencies: 'setup', ...o }); return Object.fromEntries(p.testsFor(p.selected.find((e) => e.def.name === api)).map((i) => [i.test.name, i.setup ? 'setup' : 'run'])); };
+  const marked = (o, how) => Object.keys(mark(o)).filter((n) => mark(o)[n] === how);
+
+  before(async () => {
+    ({ planRun, defaultRunName } = await import('../src/runner.js'));
+    versionsLib = await import('../src/versions.js');
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'vers.json'), JSON.stringify({ name: 'Vers', order: 70, dependsOn: ['Auth'], auth: bearer, tests: [
+      { name: 'Create via v3', method: 'POST', path: '/v3/items', body: { name: 'versioned' }, expect: { status: 201 }, extract: { vid: '$.id' } },
+      { name: 'List via v2 (verification)', method: 'GET', path: '/v2/items', expect: { status: 200 } },
+      { name: 'List via v2 (stores the item)', method: 'GET', path: '/v2/items', expect: { status: 200 }, extract: { vobj: { path: "$[?(@.id=='{{vars.vid}}')]", pick: 0 } } },
+      { name: 'Update via v1', method: 'PUT', path: '/v1/items', body: [{ $merge: ['{{vars.vobj}}', { name: 'by v1' }] }], expect: { status: 200 } },
+      { name: 'Unknown route via v1 is rejected', method: 'GET', path: '/v1/no-such-route', expect: { status: 404 } },
+      { name: 'Get via v3', method: 'GET', path: '/v3/items', expect: { status: 200 } },
+      { name: 'Explicit version on a route without one', method: 'GET', path: '/items', version: 'v2', expect: { status: 200 } },
+      { name: 'Call without any version', method: 'GET', path: '/whoami', expect: { status: 200 } },
+    ] }));
+  });
+  after(() => fs.rmSync(path.join(process.env.API_APIS_DIR, 'vers.json'), { force: true }));
+
+  test('the version of a test: its version field, else the /v<N>/ segment of the path, else none', () => {
+    const { versionOf, cleanVersions, normalizeVersion } = versionsLib;
+    assert.equal(versionOf({ path: '/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/journals' }), 'v3');
+    assert.equal(versionOf({ path: '/statutory-reporting/v2/x?next=/v1/y' }), 'v2', 'only the path counts, not the query');
+    assert.equal(versionOf({ path: '/v10/x' }), 'v10');
+    assert.equal(versionOf({ path: '/items', version: 'V2' }), 'v2', 'the explicit field wins, in any case');
+    assert.equal(versionOf({ path: '/v1/items', version: 3 }), 'v3');
+    assert.equal(versionOf({ url: 'https://h/api/v4/z' }), 'v4');
+    assert.equal(versionOf({ path: '/oauth2/token' }), null);
+    assert.equal(versionOf({ path: '/value/x' }), null, '"/value/" is not a version');
+    assert.equal(normalizeVersion('3'), 'v3');
+    assert.deepEqual(cleanVersions('v2, V1,v2'), ['v1', 'v2'], 'normalised, no repeats, lowest first');
+    assert.deepEqual(cleanVersions(['v10', 'v2']), ['v2', 'v10'], 'v2 sorts before v10');
+    assert.equal(cleanVersions(undefined), null);
+    assert.equal(cleanVersions(''), null);
+    assert.throws(() => cleanVersions('x1'), /Unknown version "x1"/);
+  });
+
+  test('no version choice (or every version) runs everything, exactly as before', () => {
+    const everything = mark({});
+    assert.ok(Object.values(everything).every((v) => v === 'run') && Object.keys(everything).length === 8);
+    assert.deepEqual(mark({ versions: ['v1', 'v2', 'v3'] }), everything, 'every version that exists chosen = no limit');
+    assert.equal(planRun({ apis: ['Vers'], versions: ['v1', 'v2', 'v3'], dependencies: 'setup' }).versions.chosen, null);
+    assert.deepEqual(planRun({ apis: ['Vers'], versions: ['v1'], dependencies: 'setup' }).versions.chosen, ['v1']);
+  });
+
+  test('the plan lists the versions that exist with their test counts (per scenario), whatever is chosen', () => {
+    const avail = (o) => planRun({ apis: ['Vers'], dependencies: 'setup', ...o }).versions.available.map((v) => `${v.version}:${v.tests}`);
+    assert.deepEqual(avail({}), ['v1:2', 'v2:3', 'v3:2']);
+    assert.deepEqual(avail({ versions: ['v3'] }), ['v1:2', 'v2:3', 'v3:2'], 'choosing a version does not hide the others');
+    assert.deepEqual(avail({ scenario: 'positive' }), ['v1:1', 'v2:3', 'v3:2'], 'counts follow the scenario');
+    assert.deepEqual(avail({ scenario: 'negative' }), ['v1:1']);
+  });
+
+  test('only the chosen versions run; tests of other versions that store values or change data still run as setup steps', () => {
+    assert.deepEqual(mark({ versions: ['v1'] }), {
+      'Create via v3': 'setup', 'List via v2 (stores the item)': 'setup',          // the chosen update needs the item and its object
+      'Update via v1': 'run', 'Unknown route via v1 is rejected': 'run', 'Call without any version': 'run',
+    }, 'pure verification reads of other versions are left out');
+    assert.deepEqual(mark({ versions: ['v3'] }), {
+      'Create via v3': 'run', 'List via v2 (stores the item)': 'setup', 'Update via v1': 'setup', 'Get via v3': 'run', 'Call without any version': 'run',
+    });
+    assert.deepEqual(Object.keys(mark({ versions: ['v2'] })), ['Create via v3', 'List via v2 (verification)', 'List via v2 (stores the item)', 'Update via v1', 'Explicit version on a route without one', 'Call without any version']);
+    assert.equal(mark({ versions: ['v2'] })['Explicit version on a route without one'], 'run', 'the version field counts like a version in the path');
+    assert.equal(mark({ versions: ['v2'] })['Update via v1'], 'setup');
+    assert.deepEqual(marked({ versions: ['v1', 'v3'] }, 'run'), ['Create via v3', 'Update via v1', 'Unknown route via v1 is rejected', 'Get via v3', 'Call without any version']);
+  });
+
+  test('versions combine with the scenario: a negative run of v1 still prepares its data', () => {
+    assert.deepEqual(mark({ versions: ['v1'], scenario: 'negative' }), {
+      'Create via v3': 'setup', 'List via v2 (stores the item)': 'setup', 'Update via v1': 'setup', 'Unknown route via v1 is rejected': 'run',
+    });
+    // positive run of v3: the v1 update is a setup step now, the negative test is out of the scenario altogether
+    const pos = mark({ versions: ['v3'], scenario: 'positive' });
+    assert.equal(pos['Update via v1'], 'setup');
+    assert.equal('Unknown route via v1 is rejected' in pos, false);
+  });
+
+  test('the token pre-test is never narrowed by a version, the setup totals are reported, and an unknown version fails clearly', () => {
+    const p = planRun({ apis: ['Vers'], versions: ['v1'], dependencies: 'setup' });
+    assert.equal(p.plan.find((a) => a.name === 'Auth').total, 1, 'the token step always runs');
+    assert.equal(p.plan.find((a) => a.name === 'Vers').setup, 2);
+    assert.equal(p.setupTotal, p.plan.reduce((n, a) => n + a.setup, 0));
+    assert.throws(() => planRun({ apis: ['Vers'], versions: ['v9'] }), /Nothing to run: no test of this selection uses v9 \(available: v1, v2, v3\)/);
+    assert.throws(() => planRun({ apis: ['Vers'], versions: ['newest'] }), /Unknown version "newest"/);
+    assert.doesNotThrow(() => planRun({ apis: ['Vers'], versions: ['v1', 'v9'] }), 'one version that exists is enough');
+    // an API without any versioned test (the stub Items API): the choice changes nothing for it
+    assert.equal(planRun({ apis: ['Items'], versions: ['v1'] }).versions.available.length, 0);
+  });
+
+  test('a limited run says so in its name; a run of every version does not', () => {
+    const limited = planRun({ apis: ['Vers'], versions: ['v1', 'v2'], dependencies: 'setup' });
+    assert.match(defaultRunName(limited, { apis: ['Vers'] }), /^Vers · All scenarios · V1 \+ V2 · test · /);
+    const all = planRun({ apis: ['Vers'], dependencies: 'setup' });
+    assert.doesNotMatch(defaultRunName(all, { apis: ['Vers'] }), /V1|V2|V3/);
+  });
+
+  test('validate: the version field of a test must look like a version', () => {
+    const lint = (version) => validateApi({ name: 'V', tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 }, version }] });
+    assert.deepEqual(lint('v2'), []);
+    assert.deepEqual(lint(3), []);
+    assert.match(lint('beta').join(), /version must look like "v1"/);
+  });
+
+  test('a real run: the chosen version is recorded, the other versions\' reads are skipped, the setup steps run', async () => {
+    const result = await runSuite({ apis: ['Vers'], versions: ['v1'], dependencies: 'setup', live: false });
+    assert.deepEqual(result.meta.filters.versions, ['v1']);
+    assert.match(result.meta.name, / · V1 · test · /);
+    const vers = result.apis.find((a) => a.name === 'Vers').tests;
+    assert.deepEqual(vers.map((t) => [t.name, t.status, Boolean(t.setup)]), [
+      ['Create via v3', 'passed', true], ['List via v2 (stores the item)', 'passed', true], ['Update via v1', 'passed', false],
+      ['Unknown route via v1 is rejected', 'passed', false], ['Call without any version', 'passed', false],
+    ]);
+    const full = await runSuite({ apis: ['Vers'], dependencies: 'setup', live: false });
+    assert.equal(full.meta.filters.versions, undefined, 'no limit, nothing recorded');
+    assert.equal(full.apis.find((a) => a.name === 'Vers').tests.length, 8);
+  });
+
+  test('the command line: --versions limits the run (also "v1,v2" and a repeated flag)', async () => {
+    const { spawn } = await import('node:child_process');
+    // asynchronous on purpose: the stub API lives in this process, a blocking spawnSync would stop it from answering
+    const run = (...args) => new Promise((resolveRun) => {
+      const child = spawn(process.execPath, [path.join(ROOT, 'src', 'cli.js'), 'run', '--api', 'Vers', '--deps', 'setup', '--no-report', ...args], { env: process.env });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', (c) => { stdout += c; });
+      child.stderr.on('data', (c) => { stderr += c; });
+      child.on('close', (status) => resolveRun({ status, stdout, stderr }));
+    });
+    const out = await run('--versions', 'v3');
+    assert.equal(out.status, 0, out.stdout + out.stderr);
+    assert.match(out.stdout, /Create via v3 .*\n.*Get via v3/s);
+    assert.doesNotMatch(out.stdout, /Unknown route via v1/);
+    assert.match(out.stdout, / · V3 · test · /, 'the name says which version');
+    assert.match((await run('--versions', 'v1,v3')).stdout, / · V1 \+ V3 · test · /);
+    assert.match((await run('--versions', 'v1', '--versions', 'v3')).stdout, / · V1 \+ V3 · test · /);
+    const bad = await run('--versions', 'v9');
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stdout + bad.stderr, /no test of this selection uses v9/);
+  });
+
+  test('latest: the call a test makes ignores its version, and the newest version of a call is worked out over the whole suite', () => {
+    const { operationKey, latestIndex, isLatestVersion, parseVersionChoice, versionsLabel } = versionsLib;
+    assert.equal(operationKey({ method: 'post', path: '/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/journals?x=1' }), 'POST /statutory-reporting/vN/reporting-entities/{x}/journals');
+    assert.equal(operationKey({ method: 'GET', path: '/v2/items/' }), 'GET /vN/items', 'a trailing slash does not make another call');
+    assert.equal(operationKey({ method: 'GET', path: '/a/{{$badGuid}}/b' }), operationKey({ method: 'GET', path: '/a/{{vars.id}}/b' }), 'every id placeholder is the same call');
+    assert.notEqual(operationKey({ method: 'PUT', path: '/v1/items' }), operationKey({ method: 'GET', path: '/v1/items' }), 'the method is part of the call');
+    const tests = [{ method: 'PUT', path: '/v3/j/{{vars.id}}' }, { method: 'PUT', path: '/v2/j/{{vars.id}}' }, { method: 'GET', path: '/v2/j' }, { method: 'GET', path: '/plain' }];
+    const idx = latestIndex(tests);
+    assert.deepEqual(tests.map((t) => isLatestVersion(t, idx)), [true, false, true, true], 'v2 of the update is older than v3; a call with one version, and a call without a version, are their own latest');
+    assert.equal(parseVersionChoice('latest'), 'latest');
+    assert.equal(parseVersionChoice([' LATEST ']), 'latest');
+    assert.deepEqual(parseVersionChoice('v2,v1'), ['v1', 'v2']);
+    assert.equal(parseVersionChoice(''), null);
+    assert.throws(() => parseVersionChoice('latest,v1'), /"latest" cannot be combined with specific versions/);
+    assert.equal(versionsLabel('latest'), 'Latest versions');
+    assert.equal(versionsLabel(['v1', 'v2']), 'V1 + V2');
+  });
+
+  test('latest: only the newest version of every call runs; older versions that store values or change data still run as setup steps', () => {
+    // GET /vN/items exists in v2 (twice) and v3: v3 is the latest, the two v2 reads are older. Everything else has one version or none.
+    assert.deepEqual(mark({ versions: 'latest' }), {
+      'Create via v3': 'run', 'List via v2 (stores the item)': 'setup', 'Update via v1': 'run', 'Unknown route via v1 is rejected': 'run',
+      'Get via v3': 'run', 'Explicit version on a route without one': 'run', 'Call without any version': 'run',
+    }, 'the verification read of the older version is left out, the one that stores the item stays as a setup step');
+    assert.deepEqual(mark({ versions: ['latest'] }), mark({ versions: 'latest' }), 'a list with latest is the same');
+    const p = planRun({ apis: ['Vers'], versions: 'latest', dependencies: 'setup' });
+    assert.deepEqual([p.versions.latest, p.versions.lowerTests, p.versions.chosen], [true, 2, null]);
+    assert.equal(p.plan.find((a) => a.name === 'Vers').setup, 1);
+    // nothing older in the selection (the stub Items API has no version at all, a negative run of Vers has no older negative test): latest limits nothing
+    assert.deepEqual([planRun({ apis: ['Items'], versions: 'latest' }).versions.latest, planRun({ apis: ['Items'], versions: 'latest' }).versions.lowerTests], [false, 0]);
+    assert.equal(planRun({ apis: ['Vers'], versions: 'latest', scenario: 'negative', dependencies: 'setup' }).versions.latest, false);
+    assert.equal(planRun({ apis: ['Vers'], versions: 'latest', scenario: 'positive', dependencies: 'setup' }).versions.lowerTests, 2);
+    assert.throws(() => planRun({ apis: ['Vers'], versions: ['latest', 'v1'] }), /cannot be combined/);
+    // the token pre-test is not narrowed
+    assert.equal(p.plan.find((a) => a.name === 'Auth').total, 1);
+  });
+
+  test('latest: the run name and the saved filters say so; a run that limits nothing says nothing', async () => {
+    const limited = planRun({ apis: ['Vers'], versions: 'latest', dependencies: 'setup' });
+    assert.match(defaultRunName(limited, { apis: ['Vers'] }), /^Vers · All scenarios · Latest versions · test · /);
+    assert.doesNotMatch(defaultRunName(planRun({ apis: ['Items'], versions: 'latest' }), { apis: ['Items'] }), /Latest/);
+    const result = await runSuite({ apis: ['Vers'], versions: 'latest', dependencies: 'setup', live: false });
+    assert.equal(result.meta.filters.versions, 'latest');
+    assert.deepEqual(result.apis.find((a) => a.name === 'Vers').tests.map((t) => [t.name, t.status, Boolean(t.setup)]), [
+      ['Create via v3', 'passed', false], ['List via v2 (stores the item)', 'passed', true], ['Update via v1', 'passed', false],
+      ['Unknown route via v1 is rejected', 'passed', false], ['Get via v3', 'passed', false], ['Explicit version on a route without one', 'passed', false], ['Call without any version', 'passed', false],
+    ]);
+    const none = await runSuite({ apis: ['Items'], versions: 'latest', scenario: 'positive', dependencies: 'setup', live: false });
+    assert.equal(none.meta.filters.versions, undefined, 'no older version in the selection: no limit is recorded');
+  });
+
+  test('latest: the command line (--versions latest) and the viewer preview', async () => {
+    const { spawn } = await import('node:child_process');
+    const run = (...args) => new Promise((resolveRun) => {
+      const child = spawn(process.execPath, [path.join(ROOT, 'src', 'cli.js'), 'run', '--api', 'Vers', '--deps', 'setup', '--no-report', ...args], { env: process.env });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', (c) => { stdout += c; });
+      child.stderr.on('data', (c) => { stderr += c; });
+      child.on('close', (status) => resolveRun({ status, stdout, stderr }));
+    });
+    const out = await run('--versions', 'latest');
+    assert.equal(out.status, 0, out.stdout + out.stderr);
+    assert.match(out.stdout, / · Latest versions · test · /);
+    assert.match(out.stdout, /Get via v3/);
+    assert.doesNotMatch(out.stdout, /List via v2 \(verification\)/, 'the older version\'s plain read is left out');
+    const mixed = await run('--versions', 'latest,v1');
+    assert.notEqual(mixed.status, 0);
+    assert.match(mixed.stdout + mixed.stderr, /cannot be combined/);
+
+    const { previewPlan } = await import('../src/viewer-api.js');
+    const some = previewPlan({ apis: ['Vers'], versions: ['latest'] });
+    assert.deepEqual([some.versions.latest, some.versions.lowerTests, some.versions.chosen], [true, 2, null]);
+    assert.match(some.name, / · Latest versions · /);
+    assert.ok(some.total < previewPlan({ apis: ['Vers'] }).total, 'fewer tests than every version');
+    assert.throws(() => previewPlan({ apis: ['Vers'], versions: ['latest', 'v1'] }), (e) => e.status === 400 && /cannot be combined/.test(e.message));
+  });
+
+  test('marks: the plan counts the latest and the lower tests, every result says which version it called, and the APIs list flags the lower ones', async () => {
+    // 7 of the 8 Vers tests have a version; the two v2 reads of /vN/items are older than the v3 read, everything else is the newest version of its call
+    const p = planRun({ apis: ['Vers'], dependencies: 'setup' });
+    assert.deepEqual([p.plan.find((a) => a.name === 'Vers').latestTests, p.plan.find((a) => a.name === 'Vers').lowerTests], [5, 2]);
+    assert.deepEqual([p.plan.find((a) => a.name === 'Auth').latestTests, p.plan.find((a) => a.name === 'Auth').lowerTests], [0, 0], 'the token pre-test belongs to no version');
+    // the numbers follow what is planned: a latest-only run leaves the plain older read out
+    const only = planRun({ apis: ['Vers'], versions: 'latest', dependencies: 'setup' }).plan.find((a) => a.name === 'Vers');
+    assert.deepEqual([only.latestTests, only.lowerTests], [5, 1], 'the older read that stores the item stays as a setup step');
+
+    const result = await runSuite({ apis: ['Vers'], dependencies: 'setup', live: false });
+    const byName = Object.fromEntries(result.apis.find((a) => a.name === 'Vers').tests.map((t) => [t.name, t]));
+    assert.deepEqual([byName['Create via v3'].version, byName['Create via v3'].lowerVersion], ['v3', undefined]);
+    assert.deepEqual([byName['List via v2 (stores the item)'].version, byName['List via v2 (stores the item)'].lowerVersion], ['v2', true]);
+    assert.deepEqual([byName['Explicit version on a route without one'].version, byName['Explicit version on a route without one'].lowerVersion], ['v2', undefined], 'the version field counts');
+    assert.equal(byName['Call without any version'].version, undefined);
+    assert.equal(result.apis.find((a) => a.name === 'Auth').tests.some((t) => t.version), false, 'no mark on the token tests');
+    assert.deepEqual(result.meta.plan.find((a) => a.name === 'Vers').lowerTests, 2, 'the saved plan carries the counts (the cards of the viewer show them)');
+
+    const { getApiDetails } = await import('../src/viewer-api.js');
+    const vers = getApiDetails().find((a) => a.name === 'Vers');
+    assert.deepEqual(vers.tests.filter((t) => t.lower).map((t) => t.name), ['List via v2 (verification)', 'List via v2 (stores the item)']);
+    assert.deepEqual([vers.counts.latest, vers.counts.lower], [5, 2]);
+    assert.equal(getApiDetails().find((a) => a.name === 'Auth').counts.lower, 0);
+  });
+
+  test('the viewer: the catalogue and the preview know the versions; a bad version is a 400', async () => {
+    const { getCatalog, previewPlan } = await import('../src/viewer-api.js');
+    const cat = getCatalog();
+    assert.deepEqual(cat.apis.find((a) => a.name === 'Vers').versions, { v1: 2, v2: 3, v3: 2 });
+    assert.deepEqual(cat.apis.find((a) => a.name === 'Auth').versions, {}, 'the token pre-test belongs to no version');
+    assert.deepEqual(cat.versions, [{ version: 'v1', tests: 2 }, { version: 'v2', tests: 3 }, { version: 'v3', tests: 2 }]);
+    const all = previewPlan({ apis: ['Vers'] });
+    assert.deepEqual([all.versions.chosen, all.versions.available.length], [null, 3]);
+    const some = previewPlan({ apis: ['Vers'], versions: ['v1'] });
+    assert.deepEqual(some.versions.chosen, ['v1']);
+    assert.ok(some.total < all.total, 'fewer tests');
+    assert.equal(some.setupTotal - all.setupTotal, 2, 'and the two setup steps of the other versions are counted (the token step is one in both)');
+    assert.match(some.name, / · V1 · /);
+    assert.throws(() => previewPlan({ apis: ['Vers'], versions: ['x'] }), (e) => e.status === 400 && /Unknown version/.test(e.message));
+    assert.throws(() => previewPlan({ apis: ['Vers'], versions: ['v9'] }), (e) => e.status === 400 && /Nothing to run/.test(e.message));
+  });
+});
+
+// ============================================================ lower-version tests: copies of the safe tests at every version below the latest ============================================================
+describe('lower-version copies (src/derive.js)', () => {
+  let lib;
+  const get = (name, extra = {}) => ({ name, method: 'GET', path: '/v2/data', expect: { status: 200, body: { '$.ok': true } }, ...extra });
+  const put = (name, extra = {}) => ({ name, method: 'PUT', path: '/v2/data', body: [{ value: 'fixed' }], expect: { status: 200 }, ...extra });
+  const def = (tests) => ({ name: 'Fam', order: 5, tests });
+  before(async () => { lib = await import('../src/derive.js'); });
+
+  test('which tests are safe to repeat at another version, and why the others are not', () => {
+    const why = (t) => lib.unsafeReason(t);
+    assert.equal(why(get('read')), null, 'a read changes nothing');
+    assert.equal(why(put('update')), null, 'the same update twice is the same update');
+    assert.equal(why({ ...put('rejected'), expect: { status: 400 } }), null, 'a rejected request changes nothing');
+    assert.equal(why({ name: 'x', method: 'POST', path: '/v2/data', body: {}, expect: { status: 404 } }), null, 'also a POST or DELETE, when it is rejected');
+    assert.match(why({ name: 'x', method: 'POST', path: '/v2/data', body: {}, expect: { status: 201 } }), /create repeated at another version would collide/);
+    assert.match(why({ name: 'x', method: 'DELETE', path: '/v2/data', expect: { status: 204 } }), /delete repeated/);
+    // creates that CAN be repeated: a journal create (duplicates are accepted) and bulk commands that are not deletes
+    const post = (path, body, status = 200) => ({ name: 'x', method: 'POST', path, body, expect: { status } });
+    assert.equal(why(post('/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals?x=1', { referenceId: 'r' }, 201)), null, 'a journal create: the platform accepts duplicates');
+    assert.equal(why(post('/v4/bulk/journals', [{ command: 'create', parameters: [{}] }, { command: 'edit', parameters: [{}] }])), null, 'a bulk create makes another item, a bulk edit sets the same values again');
+    assert.equal(why(post('/v4/bulk/journals', [])), null, 'an empty list does nothing');
+    assert.equal(why(post('/v4/bulk/journals', [{ command: 'frobnicate', parameters: [] }])), null, 'an unknown command does nothing');
+    assert.match(why(post('/v4/bulk/journals', [{ command: 'delete', parameters: [{}] }])), /nothing left to delete/, 'a second delete finds nothing');
+    assert.match(why(post('/v4/bulk/journals', [{ command: 'create', parameters: [] }, { command: 'delete', parameters: [] }])), /nothing left to delete/, 'an all-in-one request that holds a delete');
+    assert.match(why(post('/v3/reporting-entities/{{vars.entityId}}/accounts', { code: 'a' }, 201)), /collide/, 'any other create may collide with what its source made');
+    assert.match(why(put('random', { body: [{ value: '{{$randomString}}' }] })), /random values/);
+    assert.equal(why({ ...put('bad id'), path: '/v2/data/{{$badGuid}}', expect: { status: 400 } }), null);
+    assert.equal(why(put('constant kind of value', { path: '/v2/data/{{$badGuid}}' })), null, '{{$badGuid}} is a constant kind of value, not random data');
+    assert.match(why(get('poll', { poll: { until: { '$.s': 'x' } } })), /polls/);
+  });
+
+  test('a copy is the same request at the lower version, right after its source, without anything that belongs to the source alone', () => {
+    const src = get('Get data', {
+      path: '/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/data?rowId=true', description: 'reads', retries: 1,
+      extract: { first: '$[0]' }, setVars: { k: 'v' }, provides: 'x', issue: 'defect at v2', headers: { 'X-A': '1' },
+    });
+    const out = lib.deriveLowerTests(def([src, get('Second')]));
+    assert.deepEqual(out.tests.map((t) => t.name), ['Get data', 'Get data [V1]', 'Second', 'Second [V1]'], 'each copy follows its source');
+    const copy = out.tests[1];
+    assert.equal(copy.path, '/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/data?rowId=true', 'only the version of the path changes, the query stays');
+    assert.equal(copy.derivedFrom, 'Get data');
+    assert.deepEqual(copy.expect, src.expect, 'the expectations start as the source\'s');
+    assert.deepEqual(copy.headers, { 'X-A': '1' });
+    assert.equal(copy.retries, 1);
+    for (const k of ['extract', 'setVars', 'provides', 'issue', 'skip']) assert.equal(k in copy, false, `a copy has no ${k}`);
+    assert.match(copy.description, /^Lower version copy of "Get data": the same request sent to V1\. .* Source: reads$/);
+    assert.deepEqual(src.extract, { first: '$[0]' }, 'the source is not touched');
+    assert.deepEqual(out.report, { sources: 2, copies: 2, byVersion: { v1: 2 }, notCopied: { unsafe: [], covered: 0, skipped: 0 } });
+  });
+
+  test('every version below the latest gets a copy (v4 -> v3, v2, v1), and a version the call already has real tests at is left alone', async () => {
+    const { operationKey } = await import('../src/versions.js');
+    const v4 = { ...get('Bulk'), path: '/v4/bulk' };
+    const all = lib.deriveLowerTests(def([v4]));
+    assert.deepEqual(all.tests.map((t) => t.path), ['/v4/bulk', '/v3/bulk', '/v2/bulk', '/v1/bulk']);
+    assert.deepEqual(all.report.byVersion, { v3: 1, v2: 1, v1: 1 });
+    const covered = lib.coveredVersions([{ tests: [{ ...v4, name: 'real v2 test', path: '/v2/bulk' }] }]);
+    assert.ok(covered.has(`${operationKey(v4)}|2`) && !covered.has(`${operationKey(v4)}|4`), 'only the versions that have a real test are covered');
+    const some = lib.deriveLowerTests(def([v4]), { covered });
+    assert.deepEqual(some.tests.map((t) => t.path), ['/v4/bulk', '/v3/bulk', '/v1/bulk'], 'v2 is covered by a real test: not copied');
+    assert.equal(some.report.notCopied.covered, 1);
+    assert.equal(lib.coveredVersions([{ tests: [{ ...v4, name: 'copy', derivedFrom: 'x', path: '/v1/bulk' }] }]).has(`${operationKey(v4)}|1`), false, 'a generated copy does not count as real coverage');
+  });
+
+  test('what is not copied is reported: v1 calls, creates, random updates, skipped tests, and a call without a version in its path', () => {
+    const tests = [
+      { ...get('At v1'), path: '/v1/data' },                                                      // nothing below v1
+      { name: 'Create', method: 'POST', path: '/v2/data', body: {}, expect: { status: 201 } },   // collides with its own source
+      put('Random update', { body: [{ v: '{{$uuid}}' }] }),
+      get('Skipped read', { skip: 'blocked' }),
+      { ...get('Explicit only'), path: '/data', version: 'v3' },                                  // the version is not in the path: nothing to rewrite
+      get('Fine'),
+    ];
+    const out = lib.deriveLowerTests(def(tests));
+    assert.deepEqual(out.tests.map((t) => t.name), ['At v1', 'Create', 'Random update', 'Skipped read', 'Explicit only', 'Fine', 'Fine [V1]']);
+    assert.deepEqual(out.report.notCopied.unsafe.map((u) => u.test), ['Create', 'Random update']);
+    assert.equal(out.report.notCopied.skipped, 1);
+    assert.equal(out.report.sources, 4, 'the tests above v1 that were looked at');
+  });
+
+  test('regenerating replaces the copies, never doubles them, and a name that is already taken gets a number', () => {
+    const base = [get('A'), put('B')];
+    const once = lib.deriveLowerTests(def(base)).tests;
+    const twice = lib.deriveLowerTests(def(once)).tests;
+    assert.deepEqual(twice, once, 'the second run gives exactly the first result');
+    assert.deepEqual(lib.withoutCopies(twice), base, 'removing the copies gives the original list back');
+    const clash = lib.deriveLowerTests(def([get('A'), get('A [V1]', { path: '/v1/other' })])).tests.map((t) => t.name);
+    assert.deepEqual(clash, ['A', 'A [V1] (2)', 'A [V1]'], 'the real test keeps its name, the copy is renumbered and follows its source');
+  });
+
+  test('validate: derivedFrom must name a test of the same API; a copy is lower in the plan and marked in the API details', async () => {
+    const ok = lib.deriveLowerTests(def([get('A')])).tests;
+    assert.deepEqual(validateApi({ name: 'F', tests: ok }), []);
+    const stale = [{ ...ok[1], derivedFrom: 'A renamed' }, ok[0]];
+    assert.match(validateApi({ name: 'F', tests: stale }).join(), /derivedFrom must name a test of this API/);
+
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'lowfam.json'), JSON.stringify({ name: 'LowFam', order: 80, dependsOn: ['Auth'], auth: { type: 'bearer', token: '{{vars.accessToken}}' }, tests: lib.deriveLowerTests(def([{ ...get('Read items'), path: '/v2/items' }, put('Update items', { path: '/v2/items' })])).tests }));
+    try {
+      const { planRun } = await import('../src/runner.js');
+      const latest = planRun({ apis: ['LowFam'], versions: 'latest', dependencies: 'setup' }).plan.find((a) => a.name === 'LowFam');
+      assert.deepEqual([latest.total, latest.setup, latest.latestTests, latest.lowerTests], [2, 0, 2, 0], 'latest only: no copy runs, not even the copy of the update as a "setup step" (it stores nothing and nobody needs it)');
+      const negative = planRun({ apis: ['LowFam'], scenario: 'negative', dependencies: 'setup' }).plan.find((a) => a.name === 'LowFam');
+      assert.equal(negative.total, 1, 'a negative run keeps the source update as its setup step, but not its copy');
+      const all = planRun({ apis: ['LowFam'], dependencies: 'setup' }).plan.find((a) => a.name === 'LowFam');
+      assert.deepEqual([all.total, all.latestTests, all.lowerTests], [4, 2, 2], 'with the lower versions every test runs');
+      const { getApiDetails } = await import('../src/viewer-api.js');
+      assert.deepEqual(getApiDetails().find((a) => a.name === 'LowFam').tests.map((t) => [t.name, t.lower]), [['Read items', false], ['Read items [V1]', true], ['Update items', false], ['Update items [V1]', true]]);
+    } finally { fs.rmSync(path.join(process.env.API_APIS_DIR, 'lowfam.json'), { force: true }); }
+  });
+
+  test('the command line: lower-versions copies, --dry-run writes nothing, --remove cleans, a second run changes nothing', async () => {
+    const { spawn } = await import('node:child_process');
+    const file = path.join(process.env.API_APIS_DIR, 'lowcli.json');
+    const original = `${JSON.stringify({ name: 'LowCli', order: 81, tests: [{ ...get('Read'), path: '/v3/things' }, put('Update', { path: '/v3/things' })] }, null, 2)}\n`;
+    fs.writeFileSync(file, original);
+    const run = (...args) => new Promise((res) => {
+      const child = spawn(process.execPath, [path.join(ROOT, 'src', 'cli.js'), 'lower-versions', ...args], { env: process.env });
+      let out = '';
+      child.stdout.on('data', (c) => { out += c; }); child.stderr.on('data', (c) => { out += c; });
+      child.on('close', (status) => res({ status, out }));
+    });
+    try {
+      const dry = await run('--api', 'LowCli', '--dry-run');
+      assert.equal(dry.status, 0, dry.out);
+      assert.match(dry.out, /lowcli\.json: 4 lower-version test\(s\) from 2 test\(s\) above v1 \(V2 2, V1 2\)/);
+      assert.equal(fs.readFileSync(file, 'utf8'), original, 'a dry run writes nothing');
+      assert.equal((await run('--api', 'lowcli')).status, 0);
+      const written = JSON.parse(fs.readFileSync(file, 'utf8'));
+      assert.deepEqual(written.tests.map((t) => t.name), ['Read', 'Read [V2]', 'Read [V1]', 'Update', 'Update [V2]', 'Update [V1]']);
+      const again = fs.readFileSync(file, 'utf8');
+      await run('--api', 'lowcli');
+      assert.equal(fs.readFileSync(file, 'utf8'), again, 'running it again changes nothing');
+      assert.match((await run('--api', 'lowcli', '--remove')).out, /removed 4 generated lower-version test\(s\)/);
+      assert.equal(fs.readFileSync(file, 'utf8'), original, 'removing the copies restores the file exactly');
+      const bad = await run('--api', 'No Such Api');
+      assert.notEqual(bad.status, 0);
+      assert.match(bad.out, /not found/);
+      assert.notEqual((await run()).status, 0, 'an API has to be named');
+    } finally { fs.rmSync(file, { force: true }); }
   });
 });

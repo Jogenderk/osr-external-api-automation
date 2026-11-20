@@ -12,6 +12,7 @@ import { resolveGroup, groupsOfPlan, standaloneTags } from './groups.js';
 import { applicableTests } from './when.js';
 import { envFor, isProduction, productionRefusal } from './environments.js';
 import { loadBaseline, saveBaseline, slowerThanBefore, perfSettings, baselineKey } from './baseline.js';
+import { versionOf, parseVersionChoice, compareVersions, latestIndex, isLatestVersion, LATEST } from './versions.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NO_CONTROL = { gate: async () => 'run', stopped: false };
@@ -20,6 +21,14 @@ function pickBaseUrl(api, envName, envCfg, ctx) {
   const raw = api.baseUrls?.[envName] ?? api.baseUrl ?? envCfg.baseUrl;
   if (!raw) throw new Error(`No baseUrl for API "${api.name}" in env "${envName}" (set api.baseUrl, api.baseUrls.${envName} or config environments.${envName}.baseUrl)`);
   return String(resolve(raw, ctx)).replace(/\/+$/, '');
+}
+
+/**
+ * "Latest" over the whole suite: Map(call -> highest version number any test uses for it), from every API except the token pre-test (it belongs to no version).
+ * A test is the latest version of its call when its version is that number (src/versions.js: isLatestVersion).
+ */
+export function suiteLatest(everything, envVars, preTestFile) {
+  return latestIndex(everything.filter((e) => !e.errors.length && e.file !== preTestFile).flatMap((e) => applicableTests(e.def, envVars)));
 }
 
 /** positive = happy path, negative = expects an error response. Override per test with "scenario". */
@@ -111,7 +120,10 @@ export function neededSetupSteps(apis, envHeaders) {
 
 /**
  * What a run would execute, without sending anything (the viewer previews it before a run starts).
- * options: { env, apis, tags, group, test, scenario: all|positive|negative, dependencies: full|setup }
+ * options: { env, apis, tags, group, test, scenario: all|positive|negative, versions: ['v1', 'v3'], dependencies: full|setup }
+ *  - versions (src/versions.js): only the tests of these API versions (the /v1/ /v2/ ... of the path, or the test's `version`); none = every version. Like a scenario
+ *    it applies to the APIs that were asked for: a test of another version that stores values or changes data still runs, marked `setup`, because the
+ *    chosen tests need what it creates. A test without a version, and the token pre-test, always run. `versions` in the result says what exists and what was chosen.
  *  - group (a tag or a name of config.groups): only the APIs of that group, e.g. the Template Entity APIs. The result says which groups the run touches
  *    (`groups`): runs of different groups may execute at the same time, runs that share a group may not.
  *  - The token-generation API (config.tokenRefresh.api) is the PRE-TEST: it is part of every run and runs first.
@@ -129,6 +141,8 @@ export function planRun(options = {}) {
   if (!SCENARIOS.includes(scenario)) throw new Error(`Unknown scenario "${scenario}". Use: ${SCENARIOS.join(', ')}`);
   let dependencies = options.dependencies ?? 'full';
   if (!['full', 'setup'].includes(dependencies)) throw new Error(`Unknown dependencies mode "${dependencies}". Use: full, setup`);
+  const askedVersions = parseVersionChoice(options.versions);   // null = every version, 'latest' = the newest version of every API call, or ['v1', 'v2']
+  const askedLatest = askedVersions === LATEST;
 
   const group = options.group ? resolveGroup(config, options.group) : null;
   const everything = loadApis();
@@ -165,16 +179,45 @@ export function planRun(options = {}) {
   if (preTest && !included.has(preTest.file)) { included.add(preTest.file); addDeps(preTest); }
   selected = everything.filter((a) => included.has(a.file));
 
+  // --test narrows the APIs you asked for; the token pre-test belongs to no version (every run needs its token), so it is never narrowed by version
+  const wanted = (t) => !options.test || t.name.toLowerCase().includes(options.test.toLowerCase());
+  const versionedApi = (entry) => entry.file !== preTest?.file;
+  const inScenario = (t) => scenario === 'all' || scenarioOf(t) === scenario;
+  // the versions that exist in what was asked for (before the version choice narrows it), counted per scenario choice: what the version checkboxes show
+  // "latest" = the highest version the SUITE has for the same call (method + path without the version): worked out over every API, so a test is latest whatever is selected
+  const latest = suiteLatest(everything, envCfg.vars, preTest?.file);
+  const versionCounts = {};
+  let lowerTests = 0;   // tests of the selection that are an older version of a call the suite also tests in a newer one
+  for (const entry of selected) {
+    if (entry.errors.length || !requested.has(entry.file) || !versionedApi(entry)) continue;
+    for (const t of applicableTests(entry.def, envCfg.vars).filter(wanted).filter(inScenario)) {
+      const v = versionOf(t);
+      if (!v) continue;
+      versionCounts[v] = (versionCounts[v] ?? 0) + 1;
+      if (!isLatestVersion(t, latest)) lowerTests++;
+    }
+  }
+  const availableVersions = Object.keys(versionCounts).sort(compareVersions);
+  if (Array.isArray(askedVersions) && availableVersions.length && !askedVersions.some((v) => availableVersions.includes(v))) {
+    throw new Error(`Nothing to run: no test of this selection uses ${askedVersions.join(', ')} (available: ${availableVersions.join(', ')})`);
+  }
+  // every version that exists chosen = no limit at all (the same run as without the choice, the same name); "latest" with no older version in the selection is no limit either
+  const chosenVersions = Array.isArray(askedVersions) && availableVersions.some((v) => !askedVersions.includes(v)) ? askedVersions : null;
+  const latestOnly = askedLatest && lowerTests > 0;
+  const versionOk = (entry, t) => !versionedApi(entry) || !versionOf(t) || (latestOnly ? isLatestVersion(t, latest) : !chosenVersions || chosenVersions.includes(versionOf(t)));
+
   /** The tests of one API that this run would execute before the unnecessary prerequisite steps are removed: [{ test, setup }]. */
   const candidatesFor = (entry) => {
     const tests = applicableTests(entry.def, envCfg.vars);   // a test with `when` that does not fit this environment is not part of the run at all (src/when.js)
     if (!requested.has(entry.file)) {
       return dependencies === 'full' ? tests.map((test) => ({ test, setup: false })) : tests.filter(isSetupStep).map((test) => ({ test, setup: true }));
     }
-    const wanted = (t) => !options.test || t.name.toLowerCase().includes(options.test.toLowerCase()); // --test only narrows the APIs you asked for
     return tests.filter(wanted).flatMap((test) => {
-      if (scenario === 'all' || scenarioOf(test) === scenario) return [{ test, setup: false }];
-      return scenario === 'negative' && changesState(test) ? [{ test, setup: true }] : [];
+      const okVersion = versionOk(entry, test);
+      if (inScenario(test) && okVersion) return [{ test, setup: false }];
+      // left out by the scenario (negative run) or by the version choice: a positive test that stores values or changes data still runs, as a setup step.
+      // A generated lower-version copy (derivedFrom, src/derive.js) is never one: it repeats its source at another version, stores nothing and nobody needs it.
+      return !test.derivedFrom && changesState(test) && ((scenario === 'negative' && !inScenario(test)) || !okVersion) ? [{ test, setup: true }] : [];
     });
   };
   // A prerequisite API runs only the setup steps whose values are read later (neededSetupSteps): no step runs "just in case".
@@ -183,6 +226,11 @@ export function planRun(options = {}) {
     : new Map();
   /** The tests of one API that this run executes, in order: [{ test, setup }]. */
   const testsFor = (entry) => prerequisiteItems.get(entry.file) ?? candidatesFor(entry);
+  const versionTally = (items, versioned, latestIdx) => {
+    const v = versioned ? items.filter((i) => versionOf(i.test)) : [];
+    const newest = v.filter((i) => isLatestVersion(i.test, latestIdx)).length;
+    return { latestTests: newest, lowerTests: v.length - newest };
+  };
   const plan = selected.map((e) => {
     const items = e.errors.length ? [] : testsFor(e);
     return {
@@ -191,6 +239,7 @@ export function planRun(options = {}) {
       positive: items.filter((i) => scenarioOf(i.test) === 'positive').length, negative: items.filter((i) => scenarioOf(i.test) === 'negative').length,
       tags: e.def?.tags ?? [],   // the viewer groups the APIs of a run by their group tag (Reporting Entity APIs, Template Entity APIs, ...), also those that have not started yet
       role: e.file === preTest?.file ? 'pre-test' : requested.has(e.file) ? 'selected' : 'dependency',
+      ...versionTally(items, versionedApi(e), latest),   // latestTests / lowerTests: planned tests that are the newest / an older version of their call
     };
   });
   // a group run needs an API of its own: the token pre-test, which every group shares, is not a run
@@ -199,17 +248,22 @@ export function planRun(options = {}) {
   }
   return {
     envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group,
+    // versions: `available` = the versions that exist in what was asked for, with the number of tests of the chosen scenario (before the choice narrows it);
+    // `chosen` = the versions that run (null = every version: nothing was asked, or every available version was); `latest` = only the newest version of every call runs,
+    // `lowerTests` = how many tests of the selection are an older version of a call (what 'latest' leaves out)
+    versions: { available: availableVersions.map((v) => ({ version: v, tests: versionCounts[v] })), chosen: chosenVersions, latest: latestOnly, lowerTests },
+    latestIndex: latest, preTestFile: preTest?.file,
     groups: groupsOfPlan(plan, config),   // the groups this run touches (the token pre-test does not count)
     total: plan.reduce((n, a) => n + a.total, 0), setupTotal: plan.reduce((n, a) => n + a.setup, 0),
   };
 }
 
 /** The suggested name of a run: what was asked for (the APIs, the group, or "Full run"), the scenario, the environment and the start time. */
-export function defaultRunName({ selected, requested, scenario, envName, group }, options = {}, at = new Date()) {
+export function defaultRunName({ selected, requested, scenario, envName, group, versions }, options = {}, at = new Date()) {
   const fullRun = !options.apis?.length && !options.tags?.length;
   const byGroup = Boolean(group) && !options.apis?.length;   // "Template Entity APIs · All scenarios · sat · 5 Nov 14:25"
   const asked = selected.filter((e) => requested.has(e.file)).map((e) => e.def?.name ?? e.file);
-  return suggestRunName({ apis: fullRun || byGroup ? [] : asked, scope: byGroup ? group.name : undefined, scenario, env: envName, at });
+  return suggestRunName({ apis: fullRun || byGroup ? [] : asked, scope: byGroup ? group.name : undefined, scenario, versions: versions?.latest ? LATEST : versions?.chosen ?? undefined, env: envName, at });
 }
 
 /**
@@ -222,7 +276,7 @@ export function defaultRunName({ selected, requested, scenario, envName, group }
  */
 export async function runSuite(options = {}) {
   loadEnvFile();
-  const { envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group, groups } = planRun(options);
+  const { envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group, groups, versions, latestIndex: latestIdx, preTestFile: tokenFile } = planRun(options);
   const settings = { reportBodyLimit: 200_000, ...config.settings, ...(options.bail !== undefined ? { bail: options.bail } : {}) };
   const log = options.onProgress ?? (() => {});
 
@@ -252,7 +306,7 @@ export async function runSuite(options = {}) {
   // performance warnings: how long every test took the last time it passed in this environment (options.baseline === false switches it off for one run)
   const perf = perfSettings(settings);
   const baseline = options.baseline === false || !perf.enabled ? new Map() : loadBaseline(envName);
-  const runName = options.name ? cleanRunName(options.name) : defaultRunName({ selected, requested, scenario, envName, group }, options, started);
+  const runName = options.name ? cleanRunName(options.name) : defaultRunName({ selected, requested, scenario, envName, group, versions }, options, started);
 
   const summarize = () => {
     const all = apiResults.flatMap((a) => a.tests);
@@ -269,7 +323,7 @@ export async function runSuite(options = {}) {
     meta: {
       schema: 2, status, env: envName, baseUrl: envCfg.baseUrl, startedAt: started.toISOString(), updatedAt: new Date().toISOString(),
       durationMs: Date.now() - started.getTime(), name: runName, plan, groups,
-      filters: { apis: options.apis, tags: options.tags, test: options.test, scenario, dependencies, ...(group ? { group: group.tag, groupName: group.name } : {}) },
+      filters: { apis: options.apis, tags: options.tags, test: options.test, scenario, dependencies, ...(versions.latest ? { versions: LATEST } : versions.chosen ? { versions: versions.chosen } : {}), ...(group ? { group: group.tag, groupName: group.name } : {}) },
     },
     summary: summarize(),
     apis: apiResults,
@@ -324,6 +378,7 @@ export async function runSuite(options = {}) {
         live?.testStart(apiResult.name, test.name, scenarioOf(test));
         const r = await runTest(api, test, ctx, baseUrl, settings, control, { onPoll: (n, max) => live?.testPoll(n, max) });
         if (setup) r.setup = true;   // ran only because other tests need its values (negative run / prerequisite API)
+        { const v = entry.file === tokenFile ? null : versionOf(test); if (v) { r.version = v; if (!isLatestVersion(test, latestIdx)) r.lowerVersion = true; } }   // the viewer colours latest and lower versions differently
         if (r.status === 'passed') { const slow = slowerThanBefore(baseline.get(baselineKey(apiResult.name, test.name)), r.durationMs, perf); if (slow) r.perf = slow; }   // a warning, the test stays passed
         if (entry.file === preTestFile && test.extract && ['failed', 'error'].includes(r.status)) preTestFailure ??= { test: test.name, why: r.error ?? r.assertions.filter((a) => !a.pass).map((a) => a.message).join('; ') };
         apiResult.tests.push(r);
