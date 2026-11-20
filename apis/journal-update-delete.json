@@ -180,6 +180,100 @@
       }
     },
     {
+      "name": "Create journal A (update shortDescription / referenceId / isReadOnly) [V2]",
+      "derivedFrom": "Create journal A (update shortDescription / referenceId / isReadOnly)",
+      "description": "Lower version copy of \"Create journal A (update shortDescription / referenceId / isReadOnly)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -1000,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judARef}}",
+        "shortDescription": "{{vars.judAShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal A (update shortDescription / referenceId / isReadOnly) [V1]",
+      "derivedFrom": "Create journal A (update shortDescription / referenceId / isReadOnly)",
+      "description": "Lower version copy of \"Create journal A (update shortDescription / referenceId / isReadOnly)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -1000,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judARef}}",
+        "shortDescription": "{{vars.judAShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal B (update yearToDate and included)",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -228,6 +322,100 @@
       }
     },
     {
+      "name": "Create journal B (update yearToDate and included) [V2]",
+      "derivedFrom": "Create journal B (update yearToDate and included)",
+      "description": "Lower version copy of \"Create journal B (update yearToDate and included)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 2000,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          },
+          {
+            "amount": -2000,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales"
+          }
+        ],
+        "referenceId": "{{vars.judBRef}}",
+        "shortDescription": "{{vars.judBShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal B (update yearToDate and included) [V1]",
+      "derivedFrom": "Create journal B (update yearToDate and included)",
+      "description": "Lower version copy of \"Create journal B (update yearToDate and included)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 2000,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          },
+          {
+            "amount": -2000,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales"
+          }
+        ],
+        "referenceId": "{{vars.judBRef}}",
+        "shortDescription": "{{vars.judBShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal C (enable, change and disable currency conversion)",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -273,6 +461,100 @@
       },
       "extract": {
         "judCId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal C (enable, change and disable currency conversion) [V2]",
+      "derivedFrom": "Create journal C (enable, change and disable currency conversion)",
+      "description": "Lower version copy of \"Create journal C (enable, change and disable currency conversion)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1500,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -1500,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          }
+        ],
+        "referenceId": "{{vars.judCRef}}",
+        "shortDescription": "{{vars.judCShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal C (enable, change and disable currency conversion) [V1]",
+      "derivedFrom": "Create journal C (enable, change and disable currency conversion)",
+      "description": "Lower version copy of \"Create journal C (enable, change and disable currency conversion)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1500,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -1500,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          }
+        ],
+        "referenceId": "{{vars.judCRef}}",
+        "shortDescription": "{{vars.judCShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
       }
     },
     {
@@ -331,6 +613,114 @@
       }
     },
     {
+      "name": "Create journal D (update the conversion rates of the entries) [V2]",
+      "derivedFrom": "Create journal D (update the conversion rates of the entries)",
+      "description": "Lower version copy of \"Create journal D (update the conversion rates of the entries)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 4000,
+            "code": "jud-cash",
+            "description": "JUD Cash",
+            "conversionRate": 3,
+            "narrative": "N1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -4000,
+            "code": "jud-sales",
+            "description": "JUD Sales",
+            "conversionRate": 2,
+            "narrative": "N2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.judDRef}}",
+        "shortDescription": "{{vars.judDShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.judConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal D (update the conversion rates of the entries) [V1]",
+      "derivedFrom": "Create journal D (update the conversion rates of the entries)",
+      "description": "Lower version copy of \"Create journal D (update the conversion rates of the entries)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 4000,
+            "code": "jud-cash",
+            "description": "JUD Cash",
+            "conversionRate": 3,
+            "narrative": "N1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -4000,
+            "code": "jud-sales",
+            "description": "JUD Sales",
+            "conversionRate": 2,
+            "narrative": "N2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.judDRef}}",
+        "shortDescription": "{{vars.judDShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.judConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal E (update everything at once)",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -379,6 +769,100 @@
       }
     },
     {
+      "name": "Create journal E (update everything at once) [V2]",
+      "derivedFrom": "Create journal E (update everything at once)",
+      "description": "Lower version copy of \"Create journal E (update everything at once)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 700,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales"
+          },
+          {
+            "amount": -700,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judERef}}",
+        "shortDescription": "{{vars.judEShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal E (update everything at once) [V1]",
+      "derivedFrom": "Create journal E (update everything at once)",
+      "description": "Lower version copy of \"Create journal E (update everything at once)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 700,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales"
+          },
+          {
+            "amount": -700,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judERef}}",
+        "shortDescription": "{{vars.judEShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal F (delete a journal)",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -424,6 +908,100 @@
       },
       "extract": {
         "judFId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal F (delete a journal) [V2]",
+      "derivedFrom": "Create journal F (delete a journal)",
+      "description": "Lower version copy of \"Create journal F (delete a journal)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 10,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -10,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          }
+        ],
+        "referenceId": "{{vars.judFRef}}",
+        "shortDescription": "{{vars.judFShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal F (delete a journal) [V1]",
+      "derivedFrom": "Create journal F (delete a journal)",
+      "description": "Lower version copy of \"Create journal F (delete a journal)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 10,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -10,
+            "code": "jud-bank",
+            "description": "JUD Bank"
+          }
+        ],
+        "referenceId": "{{vars.judFRef}}",
+        "shortDescription": "{{vars.judFShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
       }
     },
     {
@@ -482,6 +1060,114 @@
       }
     },
     {
+      "name": "Create journal G (delete a journal with currency conversion) [V2]",
+      "derivedFrom": "Create journal G (delete a journal with currency conversion)",
+      "description": "Lower version copy of \"Create journal G (delete a journal with currency conversion)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 20,
+            "code": "jud-bank",
+            "description": "JUD Bank",
+            "conversionRate": 2,
+            "narrative": "G1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -20,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales",
+            "conversionRate": 3,
+            "narrative": "G2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.judGRef}}",
+        "shortDescription": "{{vars.judGShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.judConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal G (delete a journal with currency conversion) [V1]",
+      "derivedFrom": "Create journal G (delete a journal with currency conversion)",
+      "description": "Lower version copy of \"Create journal G (delete a journal with currency conversion)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 20,
+            "code": "jud-bank",
+            "description": "JUD Bank",
+            "conversionRate": 2,
+            "narrative": "G1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -20,
+            "code": "jud-cost",
+            "description": "JUD Cost of sales",
+            "conversionRate": 3,
+            "narrative": "G2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.judGRef}}",
+        "shortDescription": "{{vars.judGShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.judConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal H (negative update cases)",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -527,6 +1213,100 @@
       },
       "extract": {
         "judHId": "$.id"
+      }
+    },
+    {
+      "name": "Create journal H (negative update cases) [V2]",
+      "derivedFrom": "Create journal H (negative update cases)",
+      "description": "Lower version copy of \"Create journal H (negative update cases)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 30,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -30,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judHRef}}",
+        "shortDescription": "{{vars.judHShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal H (negative update cases) [V1]",
+      "derivedFrom": "Create journal H (negative update cases)",
+      "description": "Lower version copy of \"Create journal H (negative update cases)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 30,
+            "code": "jud-cash",
+            "description": "JUD Cash"
+          },
+          {
+            "amount": -30,
+            "code": "jud-sales",
+            "description": "JUD Sales"
+          }
+        ],
+        "referenceId": "{{vars.judHRef}}",
+        "shortDescription": "{{vars.judHShort}}",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 60000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
       }
     },
     {
@@ -603,9 +1383,106 @@
       }
     },
     {
+      "name": "Get journals shows the eight journals (saves the objects to update) [V1]",
+      "derivedFrom": "Get journals shows the eight journals (saves the objects to update)",
+      "description": "Lower version copy of \"Get journals shows the eight journals (saves the objects to update)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.judAId}}",
+              "{{vars.judBId}}",
+              "{{vars.judCId}}",
+              "{{vars.judDId}}",
+              "{{vars.judEId}}",
+              "{{vars.judFId}}",
+              "{{vars.judGId}}",
+              "{{vars.judHId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update only the shortDescription",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort1}}",
+          "$.yearToDate": true,
+          "$.included": true,
+          "$.enableCurrencyConversion": false,
+          "$.referenceId": "{{vars.judARef}}",
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Update only the shortDescription [V2]",
+      "derivedFrom": "Update only the shortDescription",
+      "description": "Lower version copy of \"Update only the shortDescription\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort1}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort1}}",
+          "$.yearToDate": true,
+          "$.included": true,
+          "$.enableCurrencyConversion": false,
+          "$.referenceId": "{{vars.judARef}}",
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "Update only the shortDescription [V1]",
+      "derivedFrom": "Update only the shortDescription",
+      "description": "Lower version copy of \"Update only the shortDescription\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
       "body": {
         "$merge": [
           "{{vars.judAObj}}",
@@ -712,9 +1589,136 @@
       }
     },
     {
+      "name": "Get journals shows the new shortDescription and nothing else changed [V1]",
+      "derivedFrom": "Get journals shows the new shortDescription and nothing else changed",
+      "description": "Lower version copy of \"Get journals shows the new shortDescription and nothing else changed\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judUpdatedShort1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].referenceId": {
+            "equals": [
+              "{{vars.judARef}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-sales"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -1000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Update the referenceId",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "referenceId": "{{vars.judNewReference}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.referenceId": "{{vars.judNewReference}}"
+        }
+      }
+    },
+    {
+      "name": "Update the referenceId [V2]",
+      "derivedFrom": "Update the referenceId",
+      "description": "Lower version copy of \"Update the referenceId\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "referenceId": "{{vars.judNewReference}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}",
+          "$.referenceId": "{{vars.judNewReference}}"
+        }
+      }
+    },
+    {
+      "name": "Update the referenceId [V1]",
+      "derivedFrom": "Update the referenceId",
+      "description": "Lower version copy of \"Update the referenceId\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
       "body": {
         "$merge": [
           "{{vars.judAObj}}",
@@ -813,9 +1817,134 @@
       }
     },
     {
+      "name": "Get journals shows the new referenceId [V1]",
+      "derivedFrom": "Get journals shows the new referenceId",
+      "description": "Lower version copy of \"Get journals shows the new referenceId\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judAId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judAId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judUpdatedShort1}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].referenceId": {
+            "equals": [
+              "{{vars.judNewReference}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-sales"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judAId}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -1000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Update isReadOnly is ignored (the journal stays editable)",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "isReadOnly": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}"
+        }
+      }
+    },
+    {
+      "name": "Update isReadOnly is ignored (the journal stays editable) [V2]",
+      "derivedFrom": "Update isReadOnly is ignored (the journal stays editable)",
+      "description": "Lower version copy of \"Update isReadOnly is ignored (the journal stays editable)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judAObj}}",
+          {
+            "isReadOnly": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judAId}}"
+        }
+      }
+    },
+    {
+      "name": "Update isReadOnly is ignored (the journal stays editable) [V1]",
+      "derivedFrom": "Update isReadOnly is ignored (the journal stays editable)",
+      "description": "Lower version copy of \"Update isReadOnly is ignored (the journal stays editable)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judAId}}",
       "body": {
         "$merge": [
           "{{vars.judAObj}}",
@@ -860,9 +1989,87 @@
       }
     },
     {
+      "name": "Get journals shows isReadOnly unchanged [V1]",
+      "derivedFrom": "Get journals shows isReadOnly unchanged",
+      "description": "Lower version copy of \"Get journals shows isReadOnly unchanged\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judAId}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update yearToDate and included (both to false)",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": false,
+            "included": false
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": false,
+          "$.included": false
+        }
+      }
+    },
+    {
+      "name": "Update yearToDate and included (both to false) [V2]",
+      "derivedFrom": "Update yearToDate and included (both to false)",
+      "description": "Lower version copy of \"Update yearToDate and included (both to false)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": false,
+            "included": false
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": false,
+          "$.included": false
+        }
+      }
+    },
+    {
+      "name": "Update yearToDate and included (both to false) [V1]",
+      "derivedFrom": "Update yearToDate and included (both to false)",
+      "description": "Lower version copy of \"Update yearToDate and included (both to false)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
       "body": {
         "$merge": [
           "{{vars.judBObj}}",
@@ -958,9 +2165,135 @@
       }
     },
     {
+      "name": "Get journals shows yearToDate and included false [V1]",
+      "derivedFrom": "Get journals shows yearToDate and included false",
+      "description": "Lower version copy of \"Get journals shows yearToDate and included false\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judBId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judBId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judBShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].included": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-bank",
+              "jud-cost"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].amount": {
+            "containsAll": [
+              2000,
+              -2000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Update yearToDate and included back to true",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": true,
+            "included": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": true,
+          "$.included": true
+        }
+      }
+    },
+    {
+      "name": "Update yearToDate and included back to true [V2]",
+      "derivedFrom": "Update yearToDate and included back to true",
+      "description": "Lower version copy of \"Update yearToDate and included back to true\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judBObj}}",
+          {
+            "yearToDate": true,
+            "included": true
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judBId}}",
+          "$.yearToDate": true,
+          "$.included": true
+        }
+      }
+    },
+    {
+      "name": "Update yearToDate and included back to true [V1]",
+      "derivedFrom": "Update yearToDate and included back to true",
+      "description": "Lower version copy of \"Update yearToDate and included back to true\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judBId}}",
       "body": {
         "$merge": [
           "{{vars.judBObj}}",
@@ -1056,9 +2389,135 @@
       }
     },
     {
+      "name": "Get journals shows yearToDate and included true again [V1]",
+      "derivedFrom": "Get journals shows yearToDate and included true again",
+      "description": "Lower version copy of \"Get journals shows yearToDate and included true again\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judBId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judBId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judBShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-bank",
+              "jud-cost"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judBId}}')].entries[*].amount": {
+            "containsAll": [
+              2000,
+              -2000
+            ],
+            "sum": 0,
+            "length": 2
+          }
+        }
+      }
+    },
+    {
       "name": "Enable currency conversion with a conversion account",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a conversion account [V2]",
+      "derivedFrom": "Enable currency conversion with a conversion account",
+      "description": "Lower version copy of \"Enable currency conversion with a conversion account\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a conversion account [V1]",
+      "derivedFrom": "Enable currency conversion with a conversion account",
+      "description": "Lower version copy of \"Enable currency conversion with a conversion account\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
       "body": {
         "$merge": [
           "{{vars.judCObj}}",
@@ -1161,9 +2620,138 @@
       }
     },
     {
+      "name": "Get journals shows conversion enabled (a zero entry for the conversion account is added) [V1]",
+      "derivedFrom": "Get journals shows conversion enabled (a zero entry for the conversion account is added)",
+      "description": "Lower version copy of \"Get journals shows conversion enabled (a zero entry for the conversion account is added)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judCId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judCShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank",
+              "jud-fx"
+            ],
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].amount": {
+            "containsAll": [
+              1500,
+              -1500,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-fx')].amount": {
+            "equals": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Change the conversion account",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "conversionAccountId": "{{vars.judConvAccountId2}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.conversionAccountId": "{{vars.judConvAccountId2}}"
+        }
+      }
+    },
+    {
+      "name": "Change the conversion account [V2]",
+      "derivedFrom": "Change the conversion account",
+      "description": "Lower version copy of \"Change the conversion account\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "conversionAccountId": "{{vars.judConvAccountId2}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.conversionAccountId": "{{vars.judConvAccountId2}}"
+        }
+      }
+    },
+    {
+      "name": "Change the conversion account [V1]",
+      "derivedFrom": "Change the conversion account",
+      "description": "Lower version copy of \"Change the conversion account\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
       "body": {
         "$merge": [
           "{{vars.judCObj}}",
@@ -1264,9 +2852,142 @@
       }
     },
     {
+      "name": "Get journals shows the new conversion account [V1]",
+      "derivedFrom": "Get journals shows the new conversion account",
+      "description": "Lower version copy of \"Get journals shows the new conversion account\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judCId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judCShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId2}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank",
+              "jud-tax"
+            ],
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].amount": {
+            "containsAll": [
+              1500,
+              -1500,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-tax')].amount": {
+            "equals": [
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Disable currency conversion",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": false,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": false,
+          "$.conversionAccountId": null
+        }
+      }
+    },
+    {
+      "name": "Disable currency conversion [V2]",
+      "derivedFrom": "Disable currency conversion",
+      "description": "Lower version copy of \"Disable currency conversion\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judCObj}}",
+          {
+            "enableCurrencyConversion": false,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judCId}}",
+          "$.enableCurrencyConversion": false,
+          "$.conversionAccountId": null
+        }
+      }
+    },
+    {
+      "name": "Disable currency conversion [V1]",
+      "derivedFrom": "Disable currency conversion",
+      "description": "Lower version copy of \"Disable currency conversion\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judCId}}",
       "body": {
         "$merge": [
           "{{vars.judCObj}}",
@@ -1377,6 +3098,87 @@
       }
     },
     {
+      "name": "Get journals shows conversion disabled: entries back to normal with rate 1 [V1]",
+      "derivedFrom": "Get journals shows conversion disabled: entries back to normal with rate 1",
+      "description": "Lower version copy of \"Get journals shows conversion disabled: entries back to normal with rate 1\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judCId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judCId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judCShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].conversionAccountId": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-bank"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].amount": {
+            "containsAll": [
+              1500,
+              -1500
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[*].conversionRate": {
+            "every": {
+              "equals": 1
+            }
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-cash')].reportingDebit": {
+            "equals": [
+              1500
+            ]
+          },
+          "$[?(@.id=='{{vars.judCId}}')].entries[?(@.code=='jud-bank')].reportingCredit": {
+            "equals": [
+              -1500
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows the conversion journal as created (reporting amounts = amount x rate)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -1452,9 +3254,187 @@
       "issue": "A journal created with currency conversion stores reportingDebit/reportingCredit equal to the amount (not amount x conversionRate); an update recalculates them (amount x rate)"
     },
     {
+      "name": "Get journals shows the conversion journal as created (reporting amounts = amount x rate) [V1]",
+      "derivedFrom": "Get journals shows the conversion journal as created (reporting amounts = amount x rate)",
+      "description": "Lower version copy of \"Get journals shows the conversion journal as created (reporting amounts = amount x rate)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judDId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judDId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judDShort}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cash",
+              "jud-sales"
+            ],
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[*].amount": {
+            "containsAll": [
+              4000,
+              -4000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].reportingDebit": {
+            "equals": [
+              12000
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].reportingCredit": {
+            "equals": [
+              -8000
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update the conversion rates of the entries",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judDId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judDObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judDCashEntry}}",
+                  {
+                    "conversionRate": 5
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.judDSalesEntry}}",
+                  {
+                    "conversionRate": 1.5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judDId}}",
+          "$.enableCurrencyConversion": true,
+          "$.entries[*].conversionRate": {
+            "containsAll": [
+              5,
+              1.5
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Update the conversion rates of the entries [V2]",
+      "derivedFrom": "Update the conversion rates of the entries",
+      "description": "Lower version copy of \"Update the conversion rates of the entries\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judDId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judDObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judDCashEntry}}",
+                  {
+                    "conversionRate": 5
+                  }
+                ]
+              },
+              {
+                "$merge": [
+                  "{{vars.judDSalesEntry}}",
+                  {
+                    "conversionRate": 1.5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judDId}}",
+          "$.enableCurrencyConversion": true,
+          "$.entries[*].conversionRate": {
+            "containsAll": [
+              5,
+              1.5
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Update the conversion rates of the entries [V1]",
+      "derivedFrom": "Update the conversion rates of the entries",
+      "description": "Lower version copy of \"Update the conversion rates of the entries\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judDId}}",
       "body": {
         "$merge": [
           "{{vars.judDObj}}",
@@ -1549,9 +3529,131 @@
       }
     },
     {
+      "name": "Get journals shows the new rates and the recalculated reporting amounts [V1]",
+      "derivedFrom": "Get journals shows the new rates and the recalculated reporting amounts",
+      "description": "Lower version copy of \"Get journals shows the new rates and the recalculated reporting amounts\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].conversionRate": {
+            "equals": [
+              5
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].conversionRate": {
+            "equals": [
+              1.5
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].reportingDebit": {
+            "equals": [
+              20000
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].reportingCredit": {
+            "equals": [
+              -6000
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-cash')].narrative": {
+            "equals": [
+              "N1"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[?(@.code=='jud-sales')].narrative": {
+            "equals": [
+              "N2"
+            ]
+          },
+          "$[?(@.id=='{{vars.judDId}}')].entries[*].amount": {
+            "containsAll": [
+              4000,
+              -4000
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Update shortDescription, yearToDate, included and the currency conversion at once",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judEId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judEObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort3}}",
+            "yearToDate": false,
+            "included": false,
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judEId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort3}}",
+          "$.yearToDate": false,
+          "$.included": false,
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Update shortDescription, yearToDate, included and the currency conversion at once [V2]",
+      "derivedFrom": "Update shortDescription, yearToDate, included and the currency conversion at once",
+      "description": "Lower version copy of \"Update shortDescription, yearToDate, included and the currency conversion at once\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judEId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judEObj}}",
+          {
+            "shortDescription": "{{vars.judUpdatedShort3}}",
+            "yearToDate": false,
+            "included": false,
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{vars.judConvAccountId}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": "{{vars.judEId}}",
+          "$.shortDescription": "{{vars.judUpdatedShort3}}",
+          "$.yearToDate": false,
+          "$.included": false,
+          "$.enableCurrencyConversion": true,
+          "$.conversionAccountId": "{{vars.judConvAccountId}}"
+        }
+      }
+    },
+    {
+      "name": "Update shortDescription, yearToDate, included and the currency conversion at once [V1]",
+      "derivedFrom": "Update shortDescription, yearToDate, included and the currency conversion at once",
+      "description": "Lower version copy of \"Update shortDescription, yearToDate, included and the currency conversion at once\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judEId}}",
       "body": {
         "$merge": [
           "{{vars.judEObj}}",
@@ -1655,6 +3757,74 @@
       }
     },
     {
+      "name": "Get journals shows everything updated at once [V1]",
+      "derivedFrom": "Get journals shows everything updated at once",
+      "description": "Lower version copy of \"Get journals shows everything updated at once\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judEId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judEId}}')].shortDescription": {
+            "equals": [
+              "{{vars.judUpdatedShort3}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].included": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.judConvAccountId}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judEId}}')].entries[*].code": {
+            "containsAll": [
+              "jud-cost",
+              "jud-sales",
+              "jud-fx"
+            ],
+            "length": 3
+          },
+          "$[?(@.id=='{{vars.judEId}}')].entries[*].amount": {
+            "containsAll": [
+              700,
+              -700,
+              0
+            ],
+            "sum": 0,
+            "length": 3
+          }
+        }
+      }
+    },
+    {
       "name": "Update without auth token is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
@@ -1676,9 +3846,105 @@
       "auth": "none"
     },
     {
+      "name": "Update without auth token is rejected [V2]",
+      "derivedFrom": "Update without auth token is rejected",
+      "description": "Lower version copy of \"Update without auth token is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "no auth"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Update without auth token is rejected [V1]",
+      "derivedFrom": "Update without auth token is rejected",
+      "description": "Lower version copy of \"Update without auth token is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "no auth"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
       "name": "Enable currency conversion without a conversion account is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion without a conversion account is rejected [V2]",
+      "derivedFrom": "Enable currency conversion without a conversion account is rejected",
+      "description": "Lower version copy of \"Enable currency conversion without a conversion account is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": null
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion without a conversion account is rejected [V1]",
+      "derivedFrom": "Enable currency conversion without a conversion account is rejected",
+      "description": "Lower version copy of \"Enable currency conversion without a conversion account is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -1722,9 +3988,109 @@
       }
     },
     {
+      "name": "Enable currency conversion with an unknown conversion account is rejected [V2]",
+      "derivedFrom": "Enable currency conversion with an unknown conversion account is rejected",
+      "description": "Lower version copy of \"Enable currency conversion with an unknown conversion account is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with an unknown conversion account is rejected [V1]",
+      "derivedFrom": "Enable currency conversion with an unknown conversion account is rejected",
+      "description": "Lower version copy of \"Enable currency conversion with an unknown conversion account is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
       "name": "Enable currency conversion with a malformed conversion account is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$badGuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a malformed conversion account is rejected [V2]",
+      "derivedFrom": "Enable currency conversion with a malformed conversion account is rejected",
+      "description": "Lower version copy of \"Enable currency conversion with a malformed conversion account is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "enableCurrencyConversion": true,
+            "conversionAccountId": "{{$badGuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Enable currency conversion with a malformed conversion account is rejected [V1]",
+      "derivedFrom": "Enable currency conversion with a malformed conversion account is rejected",
+      "description": "Lower version copy of \"Enable currency conversion with a malformed conversion account is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -1777,9 +4143,125 @@
       }
     },
     {
+      "name": "Update with unbalanced entries is rejected [V2]",
+      "derivedFrom": "Update with unbalanced entries is rejected",
+      "description": "Lower version copy of \"Update with unbalanced entries is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judHFirstEntry}}",
+                  {
+                    "amount": 37
+                  }
+                ]
+              },
+              "{{vars.judHSecondEntry}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update the requested journal"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with unbalanced entries is rejected [V1]",
+      "derivedFrom": "Update with unbalanced entries is rejected",
+      "description": "Lower version copy of \"Update with unbalanced entries is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "entries": [
+              {
+                "$merge": [
+                  "{{vars.judHFirstEntry}}",
+                  {
+                    "amount": 37
+                  }
+                ]
+              },
+              "{{vars.judHSecondEntry}}"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update the requested journal"
+          }
+        }
+      }
+    },
+    {
       "name": "Update with an unknown classification is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "classification": "No Such Classification"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an unknown classification is rejected [V2]",
+      "derivedFrom": "Update with an unknown classification is rejected",
+      "description": "Lower version copy of \"Update with an unknown classification is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "classification": "No Such Classification"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an unknown classification is rejected [V1]",
+      "derivedFrom": "Update with an unknown classification is rejected",
+      "description": "Lower version copy of \"Update with an unknown classification is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -1822,9 +4304,105 @@
       "issue": "Update accepts an endingDate outside the financial period (create rejects it with 400)"
     },
     {
+      "name": "Update with an endingDate outside the financial period is rejected [V2]",
+      "derivedFrom": "Update with an endingDate outside the financial period is rejected",
+      "description": "Lower version copy of \"Update with an endingDate outside the financial period is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "endingDate": "2030-06-01T00:00:00"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Journal ending date shouldn't be outside the Financial Period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with an endingDate outside the financial period is rejected [V1]",
+      "derivedFrom": "Update with an endingDate outside the financial period is rejected",
+      "description": "Lower version copy of \"Update with an endingDate outside the financial period is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "endingDate": "2030-06-01T00:00:00"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Journal ending date shouldn't be outside the Financial Period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update with a non-boolean included is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "included": "maybe"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with a non-boolean included is rejected [V2]",
+      "derivedFrom": "Update with a non-boolean included is rejected",
+      "description": "Lower version copy of \"Update with a non-boolean included is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "included": "maybe"
+          }
+        ]
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with a non-boolean included is rejected [V1]",
+      "derivedFrom": "Update with a non-boolean included is rejected",
+      "description": "Lower version copy of \"Update with a non-boolean included is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -1862,6 +4440,46 @@
       "rawBody": ""
     },
     {
+      "name": "Update with an empty JSON body is rejected [V2]",
+      "derivedFrom": "Update with an empty JSON body is rejected",
+      "description": "Lower version copy of \"Update with an empty JSON body is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      },
+      "headers": {
+        "content-type": "application/json"
+      },
+      "rawBody": ""
+    },
+    {
+      "name": "Update with an empty JSON body is rejected [V1]",
+      "derivedFrom": "Update with an empty JSON body is rejected",
+      "description": "Lower version copy of \"Update with an empty JSON body is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "could not be parsed"
+          }
+        }
+      },
+      "headers": {
+        "content-type": "application/json"
+      },
+      "rawBody": ""
+    },
+    {
       "name": "Update without a body and content type is rejected (415)",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
@@ -1870,9 +4488,77 @@
       }
     },
     {
+      "name": "Update without a body and content type is rejected (415) [V2]",
+      "derivedFrom": "Update without a body and content type is rejected (415)",
+      "description": "Lower version copy of \"Update without a body and content type is rejected (415)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 415
+      }
+    },
+    {
+      "name": "Update without a body and content type is rejected (415) [V1]",
+      "derivedFrom": "Update without a body and content type is rejected (415)",
+      "description": "Lower version copy of \"Update without a body and content type is rejected (415)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "expect": {
+        "status": 415
+      }
+    },
+    {
       "name": "Update with the id of an unknown journal in the body is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "id": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with the id of an unknown journal in the body is rejected [V2]",
+      "derivedFrom": "Update with the id of an unknown journal in the body is rejected",
+      "description": "Lower version copy of \"Update with the id of an unknown journal in the body is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "id": "{{$uuid}}"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update with the id of an unknown journal in the body is rejected [V1]",
+      "derivedFrom": "Update with the id of an unknown journal in the body is rejected",
+      "description": "Lower version copy of \"Update with the id of an unknown journal in the body is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -1912,6 +4598,48 @@
       "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200"
     },
     {
+      "name": "Update with an unknown journal id in the URL is rejected [V2]",
+      "derivedFrom": "Update with an unknown journal id in the URL is rejected",
+      "description": "Lower version copy of \"Update with an unknown journal id in the URL is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$uuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update with an unknown journal id in the URL is rejected [V1]",
+      "derivedFrom": "Update with an unknown journal id in the URL is rejected",
+      "description": "Lower version copy of \"Update with an unknown journal id in the URL is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$uuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
       "name": "Update with a malformed journal id in the URL is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
@@ -1932,9 +4660,95 @@
       "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200"
     },
     {
+      "name": "Update with a malformed journal id in the URL is rejected [V2]",
+      "derivedFrom": "Update with a malformed journal id in the URL is rejected",
+      "description": "Lower version copy of \"Update with a malformed journal id in the URL is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update with a malformed journal id in the URL is rejected [V1]",
+      "derivedFrom": "Update with a malformed journal id in the URL is rejected",
+      "description": "Lower version copy of \"Update with a malformed journal id in the URL is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{$badGuid}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed path id"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
       "name": "Update in an unknown financial period is denied (API returns 401, not 404)",
       "method": "PUT",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown period"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Update in an unknown financial period is denied (API returns 401, not 404) [V2]",
+      "derivedFrom": "Update in an unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Update in an unknown financial period is denied (API returns 401, not 404)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "unknown period"
+          }
+        ]
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Update in an unknown financial period is denied (API returns 401, not 404) [V1]",
+      "derivedFrom": "Update in an unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Update in an unknown financial period is denied (API returns 401, not 404)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals/{{vars.judHId}}",
       "body": {
         "$merge": [
           "{{vars.judHObj}}",
@@ -1972,6 +4786,48 @@
       "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
     },
     {
+      "name": "Update with a malformed financial period id is a client error [V2]",
+      "derivedFrom": "Update with a malformed financial period id is a client error",
+      "description": "Lower version copy of \"Update with a malformed financial period id is a client error\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed period"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Update with a malformed financial period id is a client error [V1]",
+      "derivedFrom": "Update with a malformed financial period id is a client error",
+      "description": "Lower version copy of \"Update with a malformed financial period id is a client error\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals/{{vars.judHId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judHObj}}",
+          {
+            "shortDescription": "malformed period"
+          }
+        ]
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
       "name": "Get journals shows the journal was not changed by any rejected update (except the accepted ones listed above)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -1998,9 +4854,56 @@
       }
     },
     {
+      "name": "Get journals shows the journal was not changed by any rejected update (except the accepted ones listed above) [V1]",
+      "derivedFrom": "Get journals shows the journal was not changed by any rejected update (except the accepted ones listed above)",
+      "description": "Lower version copy of \"Get journals shows the journal was not changed by any rejected update (except the accepted ones listed above)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judHId}}')]": {
+            "length": 1
+          },
+          "$[?(@.id=='{{vars.judHId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.id=='{{vars.judHId}}')].entries[*].amount": {
+            "containsAll": [
+              30,
+              -30
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals lists the journals to delete",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.judFId}}",
+              "{{vars.judGId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals lists the journals to delete [V1]",
+      "derivedFrom": "Get journals lists the journals to delete",
+      "description": "Lower version copy of \"Get journals lists the journals to delete\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -2045,6 +4948,29 @@
       }
     },
     {
+      "name": "Get journals no longer lists the deleted journal and keeps the others [V1]",
+      "derivedFrom": "Get journals no longer lists the deleted journal and keeps the others",
+      "description": "Lower version copy of \"Get journals no longer lists the deleted journal and keeps the others\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judFId}}')]": {
+            "length": 0
+          },
+          "$[*].id": {
+            "containsAll": [
+              "{{vars.judGId}}",
+              "{{vars.judAId}}",
+              "{{vars.judHId}}"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Delete a journal with currency conversion",
       "method": "DELETE",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judGId}}",
@@ -2057,6 +4983,22 @@
       "name": "Get journals no longer lists the deleted conversion journal",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judGId}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals no longer lists the deleted conversion journal [V1]",
+      "derivedFrom": "Get journals no longer lists the deleted conversion journal",
+      "description": "Lower version copy of \"Get journals no longer lists the deleted conversion journal\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -2190,9 +5132,73 @@
       }
     },
     {
+      "name": "Update a deleted journal is rejected [V2]",
+      "derivedFrom": "Update a deleted journal is rejected",
+      "description": "Lower version copy of \"Update a deleted journal is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judFId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judFObj}}",
+          {
+            "shortDescription": "after delete"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update a deleted journal is rejected [V1]",
+      "derivedFrom": "Update a deleted journal is rejected",
+      "description": "Lower version copy of \"Update a deleted journal is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals/{{vars.judFId}}",
+      "body": {
+        "$merge": [
+          "{{vars.judFObj}}",
+          {
+            "shortDescription": "after delete"
+          }
+        ]
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No Journals found"
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals still lists the journal that was never deleted",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.id=='{{vars.judHId}}')]": {
+            "length": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals still lists the journal that was never deleted [V1]",
+      "derivedFrom": "Get journals still lists the journal that was never deleted",
+      "description": "Lower version copy of \"Get journals still lists the journal that was never deleted\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,

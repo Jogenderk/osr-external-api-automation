@@ -48,6 +48,36 @@
       }
     },
     {
+      "name": "Get DC data of the table page before the rows are created: the Company and Group tables hold only their empty placeholder row (6 elements each) [V1]",
+      "derivedFrom": "Get DC data of the table page before the rows are created: the Company and Group tables hold only their empty placeholder row (6 elements each)",
+      "description": "Lower version copy of \"Get DC data of the table page before the rows are created: the Company and Group tables hold only their empty placeholder row (6 elements each)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "notEmpty": true
+          }
+        }
+      }
+    },
+    {
       "name": "Create 6 rows in the Company table (the Postman request)",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -380,9 +410,352 @@
       }
     },
     {
+      "name": "Get DC data without filter shows the 6 created rows: every row id is in the data with all six columns [V1]",
+      "derivedFrom": "Get DC data without filter shows the 6 created rows: every row id is in the data with all six columns",
+      "description": "Lower version copy of \"Get DC data without filter shows the 6 created rows: every row id is in the data with all six columns\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo2}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo3}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo4}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo5}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data of the table page: the placeholder row of the Company table is replaced by the 6 rows, the Group table still holds its placeholder row",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo5}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "notEmpty": true
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page: the placeholder row of the Company table is replaced by the 6 rows, the Group table still holds its placeholder row [V1]",
+      "derivedFrom": "Get DC data of the table page: the placeholder row of the Company table is replaced by the 6 rows, the Group table still holds its placeholder row",
+      "description": "Lower version copy of \"Get DC data of the table page: the placeholder row of the Company table is replaced by the 6 rows, the Group table still holds its placeholder row\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -738,6 +1111,216 @@
       }
     },
     {
+      "name": "Get DC data of the table page shows the 3 Group rows (6 elements per row) and the Company rows unchanged [V1]",
+      "derivedFrom": "Get DC data of the table page shows the 3 Group rows (6 elements per row) and the Company rows unchanged",
+      "description": "Lower version copy of \"Get DC data of the table page shows the 3 Group rows (6 elements per row) and the Company rows unchanged\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "GroupStandardTable",
+                "Description",
+                "{{vars.trGr0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "GroupStandardTable",
+                "Description",
+                "{{vars.trGr1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr2}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "GroupStandardTable",
+                "Description",
+                "{{vars.trGr2}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr2}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo5}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Create 1 row with a rowId parameter (the commented parameter of the Postman call): the parameter is accepted and the row is created",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -852,6 +1435,72 @@
       }
     },
     {
+      "name": "Get DC data of the table page shows the row created with a rowId parameter [V1]",
+      "derivedFrom": "Get DC data of the table page shows the row created with a rowId parameter",
+      "description": "Lower version copy of \"Get DC data of the table page shows the row created with a rowId parameter\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCx}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCx}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCx}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Create rows with rowCount as text \"2\": the count is accepted and echoed as a number",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -904,6 +1553,108 @@
       "name": "Get DC data of the table page shows the 2 rows created with a text rowCount",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trTx0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trTx1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trTx1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trTx1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trTx1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trTx1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trTx1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page shows the 2 rows created with a text rowCount [V1]",
+      "derivedFrom": "Get DC data of the table page shows the 2 rows created with a text rowCount",
+      "description": "Lower version copy of \"Get DC data of the table page shows the 2 rows created with a text rowCount\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -1156,6 +1907,108 @@
       }
     },
     {
+      "name": "Get DC data of the table page shows both rows of the two-parameter request [V1]",
+      "derivedFrom": "Get DC data of the table page shows both rows of the two-parameter request",
+      "description": "Lower version copy of \"Get DC data of the table page shows both rows of the two-parameter request\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCm0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCm1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Create one more Company row (the row the next test looks for)",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -1207,6 +2060,72 @@
       "name": "Get DC data of the table page shows the row created by the previous test",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCn}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page shows the row created by the previous test [V1]",
+      "derivedFrom": "Get DC data of the table page shows the row created by the previous test",
+      "description": "Lower version copy of \"Get DC data of the table page shows the row created by the previous test\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -2563,6 +3482,108 @@
       }
     },
     {
+      "name": "Get DC data of the table page after the rejected requests: only the one valid row of the partial request was added [V1]",
+      "derivedFrom": "Get DC data of the table page after the rejected requests: only the one valid row of the partial request was added",
+      "description": "Lower version copy of \"Get DC data of the table page after the rejected requests: only the one valid row of the partial request was added\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCn}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Delete one row: the id of a row from the create response (the Postman request)",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -2867,9 +3888,310 @@
       }
     },
     {
+      "name": "Get DC data without filter after the delete: the deleted row id is gone (all six columns), the other created rows are still there [V1]",
+      "derivedFrom": "Get DC data without filter after the delete: the deleted row id is gone (all six columns), the other created rows are still there",
+      "description": "Lower version copy of \"Get DC data without filter after the delete: the deleted row id is gone (all six columns), the other created rows are still there\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo2}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo3}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo4}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo5}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCx}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCx}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCx}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data of the table page after the delete holds one Company row less (6 elements per row)",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo0}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page after the delete holds one Company row less (6 elements per row) [V1]",
+      "derivedFrom": "Get DC data of the table page after the delete holds one Company row less (6 elements per row)",
+      "description": "Lower version copy of \"Get DC data of the table page after the delete holds one Company row less (6 elements per row)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -3679,6 +5001,216 @@
       }
     },
     {
+      "name": "Get DC data of the table page after the failed deletes: nothing was removed [V1]",
+      "derivedFrom": "Get DC data of the table page after the failed deletes: nothing was removed",
+      "description": "Lower version copy of \"Get DC data of the table page after the failed deletes: nothing was removed\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 1,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo2}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo3}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo4}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo5}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Delete two rows with two parameters in one command",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -3733,6 +5265,180 @@
       "name": "Get DC data of the table page: both rows of the two-parameter delete are gone, the others remain",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo3}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo3}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo4}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo4}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo5}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page: both rows of the two-parameter delete are gone, the others remain [V1]",
+      "derivedFrom": "Get DC data of the table page: both rows of the two-parameter delete are gone, the others remain",
+      "description": "Lower version copy of \"Get DC data of the table page: both rows of the two-parameter delete are gone, the others remain\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -4106,6 +5812,144 @@
       }
     },
     {
+      "name": "Get DC data of the table page: the Company row and the Group row of the two commands are gone [V1]",
+      "derivedFrom": "Get DC data of the table page: the Company row and the Group row of the two commands are gone",
+      "description": "Lower version copy of \"Get DC data of the table page: the Company row and the Group row of the two commands are gone\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo3}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo3}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo3}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo3}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo3}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo3}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr0}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "GroupStandardTable",
+                "Description",
+                "{{vars.trGr1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr2}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr2}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "GroupStandardTable",
+                "Description",
+                "{{vars.trGr2}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr2}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Delete two rows in one command, one existing and one unknown: partial result (207), the existing row is deleted",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -4169,6 +6013,91 @@
       "scenario": "negative",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo4}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo4}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo4}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo4}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo4}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo4}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCo5}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page: the existing row of the partial delete is gone, the rest remains [V1]",
+      "derivedFrom": "Get DC data of the table page: the existing row of the partial delete is gone, the rest remains",
+      "description": "Lower version copy of \"Get DC data of the table page: the existing row of the partial delete is gone, the rest remains\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "scenario": "negative",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -4456,9 +6385,364 @@
       }
     },
     {
+      "name": "Get DC data without filter after the combined request: the 2 new row ids are present, the deleted row id is gone [V1]",
+      "derivedFrom": "Get DC data without filter after the combined request: the 2 new row ids are present, the deleted row id is gone",
+      "description": "Lower version copy of \"Get DC data without filter after the combined request: the 2 new row ids are present, the deleted row id is gone\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trN0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trN1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data of the table page after the combined request: one row less and two rows more in the Company table, the Group table unchanged",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trN0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trN1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trTx0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trTx0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trTx0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCm0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCm0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCm1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCm1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCm1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCn}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page after the combined request: one row less and two rows more in the Company table, the Group table unchanged [V1]",
+      "derivedFrom": "Get DC data of the table page after the combined request: one row less and two rows more in the Company table, the Group table unchanged",
+      "description": "Lower version copy of \"Get DC data of the table page after the combined request: one row less and two rows more in the Company table, the Group table unchanged\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -4876,6 +7160,54 @@
       }
     },
     {
+      "name": "Get DC data of the table page: the two partial combined requests each added one row [V1]",
+      "derivedFrom": "Get DC data of the table page: the two partial combined requests each added one row",
+      "description": "Lower version copy of \"Get DC data of the table page: the two partial combined requests each added one row\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCo5}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Delete a row and create a row in one request (DeleteRow sent first): both are answered and applied, as with the other request order",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -4948,6 +7280,126 @@
       "name": "Get DC data of the table page: the row of the DeleteRow-first request is gone, one new row replaced it (same number of Company rows)",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCx}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCx}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCx}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCx}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCx}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCx}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trN0}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trN0}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN0}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trN1}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trN1}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trN1}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page: the row of the DeleteRow-first request is gone, one new row replaced it (same number of Company rows) [V1]",
+      "derivedFrom": "Get DC data of the table page: the row of the DeleteRow-first request is gone, one new row replaced it (same number of Company rows)",
+      "description": "Lower version copy of \"Get DC data of the table page: the row of the DeleteRow-first request is gone, one new row replaced it (same number of Company rows)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -5180,6 +7632,77 @@
       }
     },
     {
+      "name": "Get DC data of the table page: with the last Group row deleted the empty placeholder row is back (6 elements) [V1]",
+      "derivedFrom": "Get DC data of the table page: with the last Group row deleted the empty placeholder row is back (6 elements)",
+      "description": "Lower version copy of \"Get DC data of the table page: with the last Group row deleted the empty placeholder row is back (6 elements)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr1}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGr2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGr2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGr2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGr2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGr2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGr2}}')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')].path[-1]": {
+            "equals": [
+              "-1"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "notEmpty": true
+          }
+        }
+      }
+    },
+    {
       "name": "Create a row in the emptied Group table",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -5231,6 +7754,72 @@
       "name": "Get DC data of the table page: the new Group row replaced the placeholder row",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGx}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "GroupStandardTable",
+                "Description",
+                "{{vars.trGx}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGx}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description]')]": {
+            "length": 0
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description]')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the table page: the new Group row replaced the placeholder row [V1]",
+      "derivedFrom": "Get DC data of the table page: the new Group row replaced the placeholder row",
+      "description": "Lower version copy of \"Get DC data of the table page: the new Group row replaced the placeholder row\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
@@ -5391,6 +7980,66 @@
       }
     },
     {
+      "name": "Get DC data of the Group table after the rejected delete: the Group row is still there [V1]",
+      "derivedFrom": "Get DC data of the Group table after the rejected delete: the Group row is still there",
+      "description": "Lower version copy of \"Get DC data of the Group table after the rejected delete: the Group row is still there\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 2, Group], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Prior Period 3, Group], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Prior Period 4], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Value, Group, Current Period], row: {{vars.trGx}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGx}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "GroupStandardTable",
+                "Description",
+                "{{vars.trGx}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: GroupStandardTable, column: [Description], row: {{vars.trGx}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Delete a Company row with the Group tableId is rejected (Row does not exist)",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -5435,6 +8084,66 @@
       "name": "Get DC data of the Company table after the rejected delete: the Company row is still there",
       "method": "GET",
       "path": "/statutory-reporting/v2/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 2, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Prior Period 3], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Prior Period 4, Company], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Value, Company, Current Period], row: {{vars.trCn}}')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].path": {
+            "equals": [
+              [
+                "AdditionalDisclosures",
+                "AdditionalDisclosures1-10",
+                "Item1",
+                "StandardTable",
+                "CompanyStandardTable",
+                "Description",
+                "{{vars.trCn}}"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: CompanyStandardTable, column: [Description], row: {{vars.trCn}}')].type": {
+            "equals": [
+              "Text"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the Company table after the rejected delete: the Company row is still there [V1]",
+      "derivedFrom": "Get DC data of the Company table after the rejected delete: the Company row is still there",
+      "description": "Lower version copy of \"Get DC data of the Company table after the rejected delete: the Company row is still there\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,StandardTable"

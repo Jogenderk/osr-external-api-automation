@@ -69,6 +69,51 @@
       }
     },
     {
+      "name": "Get DC data of the page list before any item is added: the pagelist element and the 4 elements of the blank template item [V1]",
+      "derivedFrom": "Get DC data of the page list before any item is added: the pagelist element and the 4 elements of the blank template item",
+      "description": "Lower version copy of \"Get DC data of the page list before any item is added: the pagelist element and the 4 elements of the blank template item\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.type=='List')]": {
+            "notEmpty": true
+          },
+          "$[?(@.type=='List')].value": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[?(@.type=='List')].path": {
+            "equals": [
+              [
+                "Disclosure",
+                "General",
+                "ShareCapital",
+                "RightsPreferencesRestrictions"
+              ]
+            ]
+          },
+          "$[?(@.description=='Share description')].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Add a page list item (the Postman request: path, action add, pageListItemId and pageListItemLabel)",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -127,6 +172,40 @@
       "name": "Get DC data after the add: the blank template item is replaced by the item PageListId1 (4 elements)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the add: the blank template item is replaced by the item PageListId1 (4 elements) [V1]",
+      "derivedFrom": "Get DC data after the add: the blank template item is replaced by the item PageListId1 (4 elements)",
+      "description": "Lower version copy of \"Get DC data after the add: the blank template item is replaced by the item PageListId1 (4 elements)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
@@ -243,6 +322,40 @@
       }
     },
     {
+      "name": "Get DC data after the edit: the item is still there (the label is not part of the DC data, no API returns it) [V1]",
+      "derivedFrom": "Get DC data after the edit: the item is still there (the label is not part of the DC data, no API returns it)",
+      "description": "Lower version copy of \"Get DC data after the edit: the item is still there (the label is not part of the DC data, no API returns it)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Delete the page list item (the Postman request: action delete)",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -301,6 +414,43 @@
       "name": "Get DC data after the delete: the item is gone and the blank template item is back",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[*].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the delete: the item is gone and the blank template item is back [V1]",
+      "derivedFrom": "Get DC data after the delete: the item is gone and the blank template item is back",
+      "description": "Lower version copy of \"Get DC data after the delete: the item is gone and the blank template item is back\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
@@ -517,6 +667,43 @@
       }
     },
     {
+      "name": "Get DC data after the combined request: PageListId1 and PageListId2 are there, PageListId3 (added, then deleted) is not [V1]",
+      "derivedFrom": "Get DC data after the combined request: PageListId1 and PageListId2 are there, PageListId3 (added, then deleted) is not",
+      "description": "Lower version copy of \"Get DC data after the combined request: PageListId1 and PageListId2 are there, PageListId3 (added, then deleted) is not\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PageListId3"
+          }
+        }
+      }
+    },
+    {
       "name": "Send the same combined request again: the add of the existing ids fails (207), the rest is applied",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -649,6 +836,43 @@
       }
     },
     {
+      "name": "Get DC data after the repeated combined request: still PageListId1 and PageListId2 (PageListId3 was added and deleted again) [V1]",
+      "derivedFrom": "Get DC data after the repeated combined request: still PageListId1 and PageListId2 (PageListId3 was added and deleted again)",
+      "description": "Lower version copy of \"Get DC data after the repeated combined request: still PageListId1 and PageListId2 (PageListId3 was added and deleted again)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PageListId3"
+          }
+        }
+      }
+    },
+    {
       "name": "Add two items in one entry: one result lists both messages",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -712,6 +936,46 @@
       "name": "Get DC data shows the two items added in one entry (4 elements each)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the two items added in one entry (4 elements each) [V1]",
+      "derivedFrom": "Get DC data shows the two items added in one entry (4 elements each)",
+      "description": "Lower version copy of \"Get DC data shows the two items added in one entry (4 elements each)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
@@ -870,9 +1134,78 @@
       }
     },
     {
+      "name": "Get DC data of the first page list shows PageListId6 [V1]",
+      "derivedFrom": "Get DC data of the first page list shows PageListId6",
+      "description": "Lower version copy of \"Get DC data of the first page list shows PageListId6\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5",
+              "PageListId6"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId4",
+              "PageListId5",
+              "PageListId6"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data of the second page list (RedeemablePreferenceShares) shows RedeemId1",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RedeemablePreferenceShares"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].path[5]": {
+            "containsAll": [
+              "RedeemId1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data of the second page list (RedeemablePreferenceShares) shows RedeemId1 [V1]",
+      "derivedFrom": "Get DC data of the second page list (RedeemablePreferenceShares) shows RedeemId1",
+      "description": "Lower version copy of \"Get DC data of the second page list (RedeemablePreferenceShares) shows RedeemId1\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RedeemablePreferenceShares"
@@ -1098,6 +1431,45 @@
       }
     },
     {
+      "name": "Get DC data after deleting two items: only PageListId1, PageListId2 and PageListId6 are left [V1]",
+      "derivedFrom": "Get DC data after deleting two items: only PageListId1, PageListId2 and PageListId6 are left",
+      "description": "Lower version copy of \"Get DC data after deleting two items: only PageListId1, PageListId2 and PageListId6 are left\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId6"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "PageListId6"
+            ],
+            "notContains": "PageListId4"
+          }
+        }
+      }
+    },
+    {
       "name": "Delete one existing and one unknown item in one entry: partial result (207), the existing item is deleted",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -1148,6 +1520,44 @@
       "scenario": "negative",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PageListId6"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the partial delete: PageListId6 is gone [V1]",
+      "derivedFrom": "Get DC data after the partial delete: PageListId6 is gone",
+      "description": "Lower version copy of \"Get DC data after the partial delete: PageListId6 is gone\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "scenario": "negative",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
@@ -1266,6 +1676,44 @@
       }
     },
     {
+      "name": "Get DC data shows the item added by url [V1]",
+      "derivedFrom": "Get DC data shows the item added by url",
+      "description": "Lower version copy of \"Get DC data shows the item added by url\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "ViaUrl"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "ViaUrl"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Delete the item with the url of the page list",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -1319,6 +1767,43 @@
       "name": "Get DC data after the delete by url: ViaUrl is gone",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "ViaUrl"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the delete by url: ViaUrl is gone [V1]",
+      "derivedFrom": "Get DC data after the delete by url: ViaUrl is gone",
+      "description": "Lower version copy of \"Get DC data after the delete by url: ViaUrl is gone\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
@@ -1496,6 +1981,43 @@
       }
     },
     {
+      "name": "Get DC data after ADD and DELETE: back to PageListId1 and PageListId2 [V1]",
+      "derivedFrom": "Get DC data after ADD and DELETE: back to PageListId1 and PageListId2",
+      "description": "Lower version copy of \"Get DC data after ADD and DELETE: back to PageListId1 and PageListId2\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "UpperCaseAdd"
+          }
+        }
+      }
+    },
+    {
       "name": "Add items whose ids hold spaces, URL characters and unicode",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -1601,6 +2123,48 @@
       }
     },
     {
+      "name": "Get DC data shows the items with spaces, URL characters and unicode in their ids [V1]",
+      "derivedFrom": "Get DC data shows the items with spaces, URL characters and unicode in their ids",
+      "description": "Lower version copy of \"Get DC data shows the items with spaces, URL characters and unicode in their ids\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "Id with spaces",
+              "a/b?c#d&e",
+              "Ünï-€-日本"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2",
+              "Id with spaces",
+              "a/b?c#d&e",
+              "Ünï-€-日本"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Delete the items with unusual ids",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -1669,6 +2233,43 @@
       "name": "Get DC data after deleting the unusual ids: PageListId1 and PageListId2 only",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "a/b?c#d&e"
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after deleting the unusual ids: PageListId1 and PageListId2 only [V1]",
+      "derivedFrom": "Get DC data after deleting the unusual ids: PageListId1 and PageListId2 only",
+      "description": "Lower version copy of \"Get DC data after deleting the unusual ids: PageListId1 and PageListId2 only\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
@@ -3466,6 +4067,43 @@
       }
     },
     {
+      "name": "Get DC data after the rejected requests: still PageListId1 and PageListId2 only (nothing was added by a rejected request) [V1]",
+      "derivedFrom": "Get DC data after the rejected requests: still PageListId1 and PageListId2 only (nothing was added by a rejected request)",
+      "description": "Lower version copy of \"Get DC data after the rejected requests: still PageListId1 and PageListId2 only (nothing was added by a rejected request)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ]
+          },
+          "$[*].path[5]": {
+            "containsAll": [
+              "PageListId1",
+              "PageListId2"
+            ],
+            "notContains": "PathTest"
+          }
+        }
+      }
+    },
+    {
       "name": "Delete the remaining items in one entry",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/non-transactional-data",
@@ -3530,6 +4168,44 @@
       "scenario": "negative",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true",
+        "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"
+      },
+      "retries": 0,
+      "timeoutMs": 90000,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Share description')].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions"
+            ]
+          },
+          "$[*].path[5]": {
+            "equals": [
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions",
+              "RightsPreferencesRestrictions"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data after the last item is deleted: the blank template item is back (like the empty row of a table) [V1]",
+      "derivedFrom": "Get DC data after the last item is deleted: the blank template item is back (like the empty row of a table)",
+      "description": "Lower version copy of \"Get DC data after the last item is deleted: the blank template item is back (like the empty row of a table)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "scenario": "negative",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true",
         "filter": "Disclosure,General,ShareCapital,RightsPreferencesRestrictions"

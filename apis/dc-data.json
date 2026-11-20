@@ -157,9 +157,204 @@
       }
     },
     {
+      "name": "Get DC data without filter returns every element of the period (rowId=true) [V1]",
+      "derivedFrom": "Get DC data without filter returns every element of the period (rowId=true)",
+      "description": "Lower version copy of \"Get DC data without filter returns every element of the period (rowId=true)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 20000,
+          "items": {
+            "type": "object",
+            "required": [
+              "url",
+              "path",
+              "description",
+              "value",
+              "type",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^/templates/[0-9a-f-]{36}/(elements/([0-9a-f-]{36})?|pagelist/[0-9a-f-]{36}(/elements/([0-9a-f-]{36})?)?)$"
+              },
+              "path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "Text",
+                  "Currency",
+                  "Decimal",
+                  "Number",
+                  "Percentage",
+                  "Boolean",
+                  "DateTime",
+                  "ComboBox",
+                  "List"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "body": {
+          "$[?(@.description=='CYStart')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='CYStart')].value": {
+            "equals": [
+              "{{vars.startDate}}"
+            ]
+          },
+          "$[?(@.description=='CYStart')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='CYEnd')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='CYEnd')].value": {
+            "equals": [
+              "{{vars.endDate}}"
+            ]
+          },
+          "$[?(@.description=='CYEnd')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Introduction for voluntary disclosure')].value": {
+            "matches": "{{vars.entityName}}"
+          },
+          "$[?(@.type=='Boolean')].value": {
+            "every": {
+              "in": [
+                "true",
+                "false",
+                null
+              ]
+            }
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')].path": {
+            "equals": [
+              [
+                "ClientSummaryTab",
+                "ReportOptions",
+                "ReportWordingVariables",
+                "General",
+                "Variables",
+                "Name",
+                "CorporateDescription"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')].value": {
+            "equals": [
+              "CorporateDescription"
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: 0')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data without the rowId parameter numbers the table rows (0, 1, 2...)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='CYStart')].value": {
+            "equals": [
+              "{{vars.startDate}}"
+            ]
+          },
+          "$[?(@.description=='CYEnd')].value": {
+            "equals": [
+              "{{vars.endDate}}"
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: 0')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: 0')].path": {
+            "containsAll": [
+              [
+                "ClientSummaryTab",
+                "ReportOptions",
+                "ReportWordingVariables",
+                "General",
+                "Variables",
+                "Name",
+                "0"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: 0')].value": {
+            "containsAll": [
+              "CorporateDescription"
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data without the rowId parameter numbers the table rows (0, 1, 2...) [V1]",
+      "derivedFrom": "Get DC data without the rowId parameter numbers the table rows (0, 1, 2...)",
+      "description": "Lower version copy of \"Get DC data without the rowId parameter numbers the table rows (0, 1, 2...)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "retries": 0,
       "expect": {
         "status": 200,
@@ -244,9 +439,80 @@
       }
     },
     {
+      "name": "Get DC data with rowId=false is the same as without the parameter [V1]",
+      "derivedFrom": "Get DC data with rowId=false is the same as without the parameter",
+      "description": "Lower version copy of \"Get DC data with rowId=false is the same as without the parameter\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "false"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[?(@.description=='CYStart')].value": {
+            "equals": [
+              "{{vars.startDate}}"
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: 0')].path": {
+            "containsAll": [
+              [
+                "ClientSummaryTab",
+                "ReportOptions",
+                "ReportWordingVariables",
+                "General",
+                "Variables",
+                "Name",
+                "0"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with rowId=TRUE (any letter case) behaves like rowId=true",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "TRUE"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "body": {
+          "$[?(@.description=='table: Variables, column: [Name], row: CorporateDescription')].path": {
+            "equals": [
+              [
+                "ClientSummaryTab",
+                "ReportOptions",
+                "ReportWordingVariables",
+                "General",
+                "Variables",
+                "Name",
+                "CorporateDescription"
+              ]
+            ]
+          },
+          "$[?(@.description=='table: Variables, column: [Name], row: 0')]": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with rowId=TRUE (any letter case) behaves like rowId=true [V1]",
+      "derivedFrom": "Get DC data with rowId=TRUE (any letter case) behaves like rowId=true",
+      "description": "Lower version copy of \"Get DC data with rowId=TRUE (any letter case) behaves like rowId=true\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "TRUE"
       },
@@ -292,9 +558,50 @@
       }
     },
     {
+      "name": "Get DC data without auth token is rejected [V1]",
+      "derivedFrom": "Get DC data without auth token is rejected",
+      "description": "Lower version copy of \"Get DC data without auth token is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "auth": "none",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      }
+    },
+    {
       "name": "Get DC data with an invalid token is rejected",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "auth": {
+        "type": "bearer",
+        "token": "Q7xK2mWb9TrZc4HvY1nLd8PsE3Fa"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.status": 401,
+          "$.title": "Invalid Access Token"
+        }
+      }
+    },
+    {
+      "name": "Get DC data with an invalid token is rejected [V1]",
+      "derivedFrom": "Get DC data with an invalid token is rejected",
+      "description": "Lower version copy of \"Get DC data with an invalid token is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true"
       },
@@ -328,9 +635,48 @@
       }
     },
     {
+      "name": "Get DC data of unknown financial period is denied (API returns 401, not 404) [V1]",
+      "derivedFrom": "Get DC data of unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Get DC data of unknown financial period is denied (API returns 401, not 404)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
       "name": "Get DC data of unknown entity is denied (API returns 401 with the downstream message)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": {
+            "contains": "Unable to retrieve the requested data. action: GetDataControlPaths"
+          },
+          "$.innerError.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get DC data of unknown entity is denied (API returns 401 with the downstream message) [V1]",
+      "derivedFrom": "Get DC data of unknown entity is denied (API returns 401 with the downstream message)",
+      "description": "Lower version copy of \"Get DC data of unknown entity is denied (API returns 401 with the downstream message)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$uuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true"
       },
@@ -363,6 +709,23 @@
       "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
     },
     {
+      "name": "Get DC data with malformed financial period id is a client error [V1]",
+      "derivedFrom": "Get DC data with malformed financial period id is a client error",
+      "description": "Lower version copy of \"Get DC data with malformed financial period id is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
       "name": "Get DC data with malformed entity id is a client error",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{$badGuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -377,6 +740,23 @@
         ]
       },
       "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401"
+    },
+    {
+      "name": "Get DC data with malformed entity id is a client error [V1]",
+      "derivedFrom": "Get DC data with malformed entity id is a client error",
+      "description": "Lower version copy of \"Get DC data with malformed entity id is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{$badGuid}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
     },
     {
       "name": "Get DC data using a financial period of another entity is rejected",
@@ -397,9 +777,49 @@
       "issue": "The entity id in the URL is not checked against the financial period: a period of another entity returns 200 with data (expected 4xx)"
     },
     {
+      "name": "Get DC data using a financial period of another entity is rejected [V1]",
+      "derivedFrom": "Get DC data using a financial period of another entity is rejected",
+      "description": "Lower version copy of \"Get DC data using a financial period of another entity is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.emptyEntityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          401,
+          403,
+          404
+        ]
+      }
+    },
+    {
       "name": "Get DC data with rowId=abc is a client error",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "abc"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "The parameter rowId must be boolean (true/false)"
+          },
+          "$.innerError.statusCode": 400
+        }
+      }
+    },
+    {
+      "name": "Get DC data with rowId=abc is a client error [V1]",
+      "derivedFrom": "Get DC data with rowId=abc is a client error",
+      "description": "Lower version copy of \"Get DC data with rowId=abc is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "abc"
       },
@@ -434,6 +854,26 @@
       }
     },
     {
+      "name": "Get DC data with rowId=1 is a client error (only true/false are accepted) [V1]",
+      "derivedFrom": "Get DC data with rowId=1 is a client error (only true/false are accepted)",
+      "description": "Lower version copy of \"Get DC data with rowId=1 is a client error (only true/false are accepted)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "1"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "The parameter rowId must be boolean (true/false)"
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with an empty rowId is a client error",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -452,9 +892,48 @@
       }
     },
     {
+      "name": "Get DC data with an empty rowId is a client error [V1]",
+      "derivedFrom": "Get DC data with an empty rowId is a client error",
+      "description": "Lower version copy of \"Get DC data with an empty rowId is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": ""
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "The parameter rowId must be boolean (true/false)"
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data sent as POST is not found (API returns 404, not 405)",
       "method": "POST",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "rawBody": "",
+      "retries": 0,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.status": 404,
+          "$.title": "Resource Not Found"
+        }
+      }
+    },
+    {
+      "name": "Get DC data sent as POST is not found (API returns 404, not 405) [V1]",
+      "derivedFrom": "Get DC data sent as POST is not found (API returns 404, not 405)",
+      "description": "Lower version copy of \"Get DC data sent as POST is not found (API returns 404, not 405)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true"
       },
@@ -606,6 +1085,127 @@
       }
     },
     {
+      "name": "Get DC data with filter returns only the elements below that path (4 segments) [V1]",
+      "derivedFrom": "Get DC data with filter returns only the elements below that path (4 segments)",
+      "description": "Lower version copy of \"Get DC data with filter returns only the elements below that path (4 segments)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "schema": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "url",
+              "path",
+              "description",
+              "value",
+              "type",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^/templates/[0-9a-f-]{36}/(elements/([0-9a-f-]{36})?|pagelist/[0-9a-f-]{36}(/elements/([0-9a-f-]{36})?)?)$"
+              },
+              "path": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "Text",
+                  "Currency",
+                  "Decimal",
+                  "Number",
+                  "Percentage",
+                  "Boolean",
+                  "DateTime",
+                  "ComboBox",
+                  "List"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "body": {
+          "$[*].path[0]": {
+            "every": {
+              "equals": "AdditionalDisclosures"
+            }
+          },
+          "$[*].path[1]": {
+            "every": {
+              "equals": "AdditionalDisclosures1-10"
+            }
+          },
+          "$[*].path[2]": {
+            "every": {
+              "equals": "Item1"
+            }
+          },
+          "$[*].path[3]": {
+            "every": {
+              "equals": "Narrative"
+            }
+          },
+          "$[*].path[4]": {
+            "containsAll": [
+              "AdditionalDisclosureTitle",
+              "CompanyAdditionalDisclosureNarrative",
+              "GroupAdditionalDisclosureNarrative"
+            ]
+          },
+          "$[*].description": {
+            "containsAll": [
+              "Title",
+              "Company Narrative",
+              "Group Narrative"
+            ]
+          },
+          "$[*].type": {
+            "every": {
+              "equals": "Text"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with a one-segment filter returns everything below that section",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -632,9 +1232,75 @@
       }
     },
     {
+      "name": "Get DC data with a one-segment filter returns everything below that section [V1]",
+      "derivedFrom": "Get DC data with a one-segment filter returns everything below that section",
+      "description": "Lower version copy of \"Get DC data with a one-segment filter returns everything below that section\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "AdditionalDisclosures",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].path[0]": {
+            "every": {
+              "equals": "AdditionalDisclosures"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with a three-segment filter returns a part of that section",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].path[0]": {
+            "every": {
+              "equals": "AdditionalDisclosures"
+            }
+          },
+          "$[*].path[1]": {
+            "every": {
+              "equals": "AdditionalDisclosures1-10"
+            }
+          },
+          "$[*].path[2]": {
+            "every": {
+              "equals": "Item1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with a three-segment filter returns a part of that section [V1]",
+      "derivedFrom": "Get DC data with a three-segment filter returns a part of that section",
+      "description": "Lower version copy of \"Get DC data with a three-segment filter returns a part of that section\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1",
         "rowId": "true"
@@ -699,9 +1365,72 @@
       }
     },
     {
+      "name": "Get DC data with a filter that names one element returns exactly that element [V1]",
+      "derivedFrom": "Get DC data with a filter that names one element returns exactly that element",
+      "description": "Lower version copy of \"Get DC data with a filter that names one element returns exactly that element\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,Narrative,AdditionalDisclosureTitle",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].description": {
+            "equals": [
+              "Title"
+            ]
+          },
+          "$[*].path[4]": {
+            "equals": [
+              "AdditionalDisclosureTitle"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with filter ignores letter case, spaces after a comma and a trailing comma",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "additionaldisclosures, AdditionalDisclosures1-10,ITEM1,narrative,",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].description": {
+            "containsAll": [
+              "Title",
+              "Company Narrative",
+              "Group Narrative"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with filter ignores letter case, spaces after a comma and a trailing comma [V1]",
+      "derivedFrom": "Get DC data with filter ignores letter case, spaces after a comma and a trailing comma",
+      "description": "Lower version copy of \"Get DC data with filter ignores letter case, spaces after a comma and a trailing comma\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "additionaldisclosures, AdditionalDisclosures1-10,ITEM1,narrative,",
         "rowId": "true"
@@ -755,9 +1484,72 @@
       }
     },
     {
+      "name": "Get DC data with filter and rowId=false returns the same elements [V1]",
+      "derivedFrom": "Get DC data with filter and rowId=false returns the same elements",
+      "description": "Lower version copy of \"Get DC data with filter and rowId=false returns the same elements\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "false"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].path[4]": {
+            "containsAll": [
+              "AdditionalDisclosureTitle",
+              "CompanyAdditionalDisclosureNarrative",
+              "GroupAdditionalDisclosureNarrative"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with a filter on a table row by its key (rowId=true)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "ClientSummaryTab,ReportOptions,ReportWordingVariables,General,Variables,Name,CorporateDescription",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].path[6]": {
+            "equals": [
+              "CorporateDescription"
+            ]
+          },
+          "$[*].value": {
+            "equals": [
+              "CorporateDescription"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with a filter on a table row by its key (rowId=true) [V1]",
+      "derivedFrom": "Get DC data with a filter on a table row by its key (rowId=true)",
+      "description": "Lower version copy of \"Get DC data with a filter on a table row by its key (rowId=true)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "ClientSummaryTab,ReportOptions,ReportWordingVariables,General,Variables,Name,CorporateDescription",
         "rowId": "true"
@@ -817,9 +1609,69 @@
       }
     },
     {
+      "name": "Get DC data with a filter on a table row by its index (rowId=false) [V1]",
+      "derivedFrom": "Get DC data with a filter on a table row by its index (rowId=false)",
+      "description": "Lower version copy of \"Get DC data with a filter on a table row by its index (rowId=false)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "ClientSummaryTab,ReportOptions,ReportWordingVariables,General,Variables,Name,0",
+        "rowId": "false"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[*].path[6]": {
+            "equals": [
+              "0"
+            ]
+          },
+          "$[*].value": {
+            "equals": [
+              "CorporateDescription"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with an empty filter returns every element",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "notEmpty": true
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with an empty filter returns every element [V1]",
+      "derivedFrom": "Get DC data with an empty filter returns every element",
+      "description": "Lower version copy of \"Get DC data with an empty filter returns every element\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "",
         "rowId": "true"
@@ -861,9 +1713,51 @@
       }
     },
     {
+      "name": "Get DC data with a filter that matches nothing is not found (404 No data found) [V1]",
+      "derivedFrom": "Get DC data with a filter that matches nothing is not found (404 No data found)",
+      "description": "Lower version copy of \"Get DC data with a filter that matches nothing is not found (404 No data found)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "NoSuchSection",
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No data found for {{vars.entityId}} and {{vars.financialPeriodId}}."
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with a filter deeper than any path is not found",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,Narrative,AdditionalDisclosureTitle,Extra",
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.statusCode": 404,
+          "$.message": {
+            "contains": "No data found for {{vars.entityId}} and {{vars.financialPeriodId}}."
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with a filter deeper than any path is not found [V1]",
+      "derivedFrom": "Get DC data with a filter deeper than any path is not found",
+      "description": "Lower version copy of \"Get DC data with a filter deeper than any path is not found\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "AdditionalDisclosures,AdditionalDisclosures1-10,Item1,Narrative,AdditionalDisclosureTitle,Extra",
         "rowId": "true"
@@ -898,6 +1792,26 @@
       }
     },
     {
+      "name": "Get DC data with an empty segment in the filter (double comma) is not found [V1]",
+      "derivedFrom": "Get DC data with an empty segment in the filter (double comma) is not found",
+      "description": "Lower version copy of \"Get DC data with an empty segment in the filter (double comma) is not found\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "AdditionalDisclosures,,AdditionalDisclosures1-10",
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.message": {
+            "contains": "No data found for {{vars.entityId}} and {{vars.financialPeriodId}}."
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with a table row key but rowId=false is not found (rows are numbered)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -916,9 +1830,49 @@
       }
     },
     {
+      "name": "Get DC data with a table row key but rowId=false is not found (rows are numbered) [V1]",
+      "derivedFrom": "Get DC data with a table row key but rowId=false is not found (rows are numbered)",
+      "description": "Lower version copy of \"Get DC data with a table row key but rowId=false is not found (rows are numbered)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "ClientSummaryTab,ReportOptions,ReportWordingVariables,General,Variables,Name,CorporateDescription",
+        "rowId": "false"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.message": {
+            "contains": "No data found for {{vars.entityId}} and {{vars.financialPeriodId}}."
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with a table row index but rowId=true is not found (rows are named)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "ClientSummaryTab,ReportOptions,ReportWordingVariables,General,Variables,Name,0",
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 404,
+        "body": {
+          "$.message": {
+            "contains": "No data found for {{vars.entityId}} and {{vars.financialPeriodId}}."
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with a table row index but rowId=true is not found (rows are named) [V1]",
+      "derivedFrom": "Get DC data with a table row index but rowId=true is not found (rows are named)",
+      "description": "Lower version copy of \"Get DC data with a table row index but rowId=true is not found (rows are named)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "ClientSummaryTab,ReportOptions,ReportWordingVariables,General,Variables,Name,0",
         "rowId": "true"
@@ -953,9 +1907,50 @@
       }
     },
     {
+      "name": "Get DC data with filter and rowId=abc is a client error [V1]",
+      "derivedFrom": "Get DC data with filter and rowId=abc is a client error",
+      "description": "Lower version copy of \"Get DC data with filter and rowId=abc is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "abc"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "The parameter rowId must be boolean (true/false)"
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with filter without auth token is rejected",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Get DC data with filter without auth token is rejected [V1]",
+      "derivedFrom": "Get DC data with filter without auth token is rejected",
+      "description": "Lower version copy of \"Get DC data with filter without auth token is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "{{vars.dcFilter}}",
         "rowId": "true"
@@ -988,9 +1983,79 @@
       }
     },
     {
+      "name": "Get DC data with filter of unknown financial period is denied (API returns 401, not 404) [V1]",
+      "derivedFrom": "Get DC data with filter of unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Get DC data with filter of unknown financial period is denied (API returns 401, not 404)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
       "name": "Update DC data changes the values of the elements sent (header rowId=true)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcTitle}}",
+            {
+              "value": "{{vars.dcNewTitle}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcCompany}}",
+            {
+              "value": "{{vars.dcNewCompany}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcGroup}}",
+            {
+              "value": "{{vars.dcNewGroup}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 3,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data changes the values of the elements sent (header rowId=true) [V1]",
+      "derivedFrom": "Update DC data changes the values of the elements sent (header rowId=true)",
+      "description": "Lower version copy of \"Update DC data changes the values of the elements sent (header rowId=true)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -1085,6 +2150,56 @@
       }
     },
     {
+      "name": "Get DC data with filter shows the updated values and nothing else changed [V1]",
+      "derivedFrom": "Get DC data with filter shows the updated values and nothing else changed",
+      "description": "Lower version copy of \"Get DC data with filter shows the updated values and nothing else changed\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              "{{vars.dcNewTitle}}"
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcNewCompany}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcNewGroup}}"
+            ]
+          },
+          "$[*].path[4]": {
+            "containsAll": [
+              "AdditionalDisclosureTitle",
+              "CompanyAdditionalDisclosureNarrative",
+              "GroupAdditionalDisclosureNarrative"
+            ]
+          },
+          "$[*].type": {
+            "every": {
+              "equals": "Text"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data shows that the update changed only those three elements",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -1115,9 +2230,71 @@
       }
     },
     {
+      "name": "Get DC data shows that the update changed only those three elements [V1]",
+      "derivedFrom": "Get DC data shows that the update changed only those three elements",
+      "description": "Lower version copy of \"Get DC data shows that the update changed only those three elements\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='CYStart')].value": {
+            "equals": [
+              "{{vars.startDate}}"
+            ]
+          },
+          "$[?(@.description=='CYEnd')].value": {
+            "equals": [
+              "{{vars.endDate}}"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with one element (partial list) changes only that element",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcTitle}}",
+            {
+              "value": "{{vars.dcOnlyTitle}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with one element (partial list) changes only that element [V1]",
+      "derivedFrom": "Update DC data with one element (partial list) changes only that element",
+      "description": "Lower version copy of \"Update DC data with one element (partial list) changes only that element\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -1179,6 +2356,44 @@
       }
     },
     {
+      "name": "Get DC data with filter shows only the title changed [V1]",
+      "derivedFrom": "Get DC data with filter shows only the title changed",
+      "description": "Lower version copy of \"Get DC data with filter shows only the title changed\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              "{{vars.dcOnlyTitle}}"
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcNewCompany}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcNewGroup}}"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with only url and value (the url identifies the element)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -1203,9 +2418,73 @@
       }
     },
     {
+      "name": "Update DC data with only url and value (the url identifies the element) [V1]",
+      "derivedFrom": "Update DC data with only url and value (the url identifies the element)",
+      "description": "Lower version copy of \"Update DC data with only url and value (the url identifies the element)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "url": "{{vars.dcCompanyUrl}}",
+          "value": "{{vars.dcUrlOnly}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with filter shows the value set through the url alone",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              "{{vars.dcOnlyTitle}}"
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcUrlOnly}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcNewGroup}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with filter shows the value set through the url alone [V1]",
+      "derivedFrom": "Get DC data with filter shows the value set through the url alone",
+      "description": "Lower version copy of \"Get DC data with filter shows the value set through the url alone\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "{{vars.dcFilter}}",
         "rowId": "true"
@@ -1270,9 +2549,80 @@
       }
     },
     {
+      "name": "Update DC data finds the element by its path when the url is unknown (url or path is enough) [V1]",
+      "derivedFrom": "Update DC data finds the element by its path when the url is unknown (url or path is enough)",
+      "description": "Lower version copy of \"Update DC data finds the element by its path when the url is unknown (url or path is enough)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "url": "/templates/00000000-0000-4000-8000-000000000000/elements/00000000-0000-4000-8000-000000000001",
+          "path": [
+            "AdditionalDisclosures",
+            "AdditionalDisclosures1-10",
+            "Item1",
+            "Narrative",
+            "AdditionalDisclosureTitle"
+          ],
+          "value": "{{vars.dcPathOnly}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with filter shows the value set through the path alone",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              "{{vars.dcPathOnly}}"
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcUrlOnly}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcNewGroup}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with filter shows the value set through the path alone [V1]",
+      "derivedFrom": "Get DC data with filter shows the value set through the path alone",
+      "description": "Lower version copy of \"Get DC data with filter shows the value set through the path alone\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "{{vars.dcFilter}}",
         "rowId": "true"
@@ -1334,9 +2684,77 @@
       }
     },
     {
+      "name": "Update DC data with value null clears the element [V1]",
+      "derivedFrom": "Update DC data with value null clears the element",
+      "description": "Lower version copy of \"Update DC data with value null clears the element\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcTitle}}",
+            {
+              "value": null
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data with filter shows the cleared element",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcUrlOnly}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcNewGroup}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data with filter shows the cleared element [V1]",
+      "derivedFrom": "Get DC data with filter shows the cleared element",
+      "description": "Lower version copy of \"Get DC data with filter shows the cleared element\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "filter": "{{vars.dcFilter}}",
         "rowId": "true"
@@ -1401,6 +2819,39 @@
       }
     },
     {
+      "name": "Update DC data accepts rowId as a query parameter too (no header) [V1]",
+      "derivedFrom": "Update DC data accepts rowId as a query parameter too (no header)",
+      "description": "Lower version copy of \"Update DC data accepts rowId as a query parameter too (no header)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": null
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcGroup}}",
+            {
+              "value": "{{vars.dcQueryGroup}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 1,
+          "$.items": {
+            "length": 0
+          }
+        }
+      },
+      "query": {
+        "rowId": "true"
+      }
+    },
+    {
       "name": "Get DC data with filter shows the value set with the rowId query parameter",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -1437,9 +2888,68 @@
       }
     },
     {
+      "name": "Get DC data with filter shows the value set with the rowId query parameter [V1]",
+      "derivedFrom": "Get DC data with filter shows the value set with the rowId query parameter",
+      "description": "Lower version copy of \"Get DC data with filter shows the value set with the rowId query parameter\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcUrlOnly}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcQueryGroup}}"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with an empty list changes nothing (200, successCount 0)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$.successCount": 0,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with an empty list changes nothing (200, successCount 0) [V1]",
+      "derivedFrom": "Update DC data with an empty list changes nothing (200, successCount 0)",
+      "description": "Lower version copy of \"Update DC data with an empty list changes nothing (200, successCount 0)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -1506,9 +3016,76 @@
       }
     },
     {
+      "name": "Get DC data with filter shows that the empty update changed nothing [V1]",
+      "derivedFrom": "Get DC data with filter shows that the empty update changed nothing",
+      "description": "Lower version copy of \"Get DC data with filter shows that the empty update changed nothing\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcUrlOnly}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcQueryGroup}}"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data without auth token is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": "{{vars.dcNewTitle}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Update DC data without auth token is rejected [V1]",
+      "derivedFrom": "Update DC data without auth token is rejected",
+      "description": "Lower version copy of \"Update DC data without auth token is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -1559,9 +3136,65 @@
       }
     },
     {
+      "name": "Update DC data of unknown financial period is denied (API returns 401, not 404) [V1]",
+      "derivedFrom": "Update DC data of unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Update DC data of unknown financial period is denied (API returns 401, not 404)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": "{{vars.dcNewTitle}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
       "name": "Update DC data with a body that is not a list is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": {
+        "$merge": [
+          "{{vars.dcCurTitle}}",
+          {
+            "value": "{{vars.dcNewTitle}}"
+          }
+        ]
+      },
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a body that is not a list is a client error [V1]",
+      "derivedFrom": "Update DC data with a body that is not a list is a client error",
+      "description": "Lower version copy of \"Update DC data with a body that is not a list is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -1613,9 +3246,55 @@
       }
     },
     {
+      "name": "Update DC data with a value that is not text is a client error [V1]",
+      "derivedFrom": "Update DC data with a value that is not text is a client error",
+      "description": "Lower version copy of \"Update DC data with a value that is not text is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": 123
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a body that is not JSON (text/plain) is rejected",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true",
+        "content-type": "text/plain"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 415
+      },
+      "rawBody": "[]"
+    },
+    {
+      "name": "Update DC data with a body that is not JSON (text/plain) is rejected [V1]",
+      "derivedFrom": "Update DC data with a body that is not JSON (text/plain) is rejected",
+      "description": "Lower version copy of \"Update DC data with a body that is not JSON (text/plain) is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true",
         "content-type": "text/plain"
@@ -1663,9 +3342,73 @@
       }
     },
     {
+      "name": "Get DC data with filter shows that the rejected updates changed nothing [V1]",
+      "derivedFrom": "Get DC data with filter shows that the rejected updates changed nothing",
+      "description": "Lower version copy of \"Get DC data with filter shows that the rejected updates changed nothing\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "filter": "{{vars.dcFilter}}",
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Title')].value": {
+            "equals": [
+              null
+            ]
+          },
+          "$[?(@.description=='Company Narrative')].value": {
+            "equals": [
+              "{{vars.dcUrlOnly}}"
+            ]
+          },
+          "$[?(@.description=='Group Narrative')].value": {
+            "equals": [
+              "{{vars.dcQueryGroup}}"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with an element that matches neither path nor url is rejected (400 PATHNOTFOUND)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "url": "/templates/00000000-0000-4000-8000-000000000000/elements/00000000-0000-4000-8000-000000000001",
+          "value": "{{vars.dcNewTitle}}"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with an element that matches neither path nor url is rejected (400 PATHNOTFOUND) [V1]",
+      "derivedFrom": "Update DC data with an element that matches neither path nor url is rejected (400 PATHNOTFOUND)",
+      "description": "Lower version copy of \"Update DC data with an element that matches neither path nor url is rejected (400 PATHNOTFOUND)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -1729,6 +3472,51 @@
         }
       },
       "issue": "PUT bulk/data accepts any value in the rowId header (e.g. abc) with 200 and applies the update, while GET bulk/data?rowId=abc is rejected with 400 (expected 400)"
+    },
+    {
+      "name": "Update DC data with an invalid rowId header is a client error (like the GET) [V1]",
+      "derivedFrom": "Update DC data with an invalid rowId header is a client error (like the GET)",
+      "description": "Lower version copy of \"Update DC data with an invalid rowId header is a client error (like the GET)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "abc"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcCurTitle}}",
+            {
+              "value": null
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcCurCompany}}",
+            {
+              "value": "{{vars.dcUrlOnly}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcCurGroup}}",
+            {
+              "value": "{{vars.dcQueryGroup}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.message": {
+            "contains": "The parameter rowId must be boolean (true/false)"
+          }
+        }
+      }
     },
     {
       "name": "Get DC data again without filter: pick 3 DateTime, 3 Text, 3 Boolean and 2 Currency elements",
@@ -1885,6 +3673,116 @@
       }
     },
     {
+      "name": "Get DC data again without filter: pick 3 DateTime, 3 Text, 3 Boolean and 2 Currency elements [V1]",
+      "derivedFrom": "Get DC data again without filter: pick 3 DateTime, 3 Text, 3 Boolean and 2 Currency elements",
+      "description": "Lower version copy of \"Get DC data again without filter: pick 3 DateTime, 3 Text, 3 Boolean and 2 Currency elements\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Date of incorporation')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Date of incorporation')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Trading start date')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Trading start date')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Trading ceased date')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Trading ceased date')].type": {
+            "equals": [
+              "DateTime"
+            ]
+          },
+          "$[?(@.description=='Registration number')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Registration number')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='Unique taxpayer reference')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Unique taxpayer reference')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='Country of domicile')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Country of domicile')].type": {
+            "equals": [
+              "Text"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].type": {
+            "equals": [
+              "Boolean"
+            ]
+          },
+          "$[?(@.description=='Applying IFRS 15')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Applying IFRS 15')].type": {
+            "equals": [
+              "Boolean"
+            ]
+          },
+          "$[?(@.description=='Applying FRS 101')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Applying FRS 101')].type": {
+            "equals": [
+              "Boolean"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Members liable maximum amount:')].type": {
+            "equals": [
+              "Currency"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')]": {
+            "notEmpty": true
+          },
+          "$[?(@.description=='Total Non-UK political donations')].type": {
+            "equals": [
+              "Currency"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
@@ -2011,9 +3909,211 @@
       }
     },
     {
+      "name": "Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers) [V1]",
+      "derivedFrom": "Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers)",
+      "description": "Lower version copy of \"Update DC data with 11 elements of four types in one request (random dates, texts, booleans and numbers)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtA}}",
+            {
+              "value": "{{vars.dcRndDate1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "{{vars.dcRndDate2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcdtC}}",
+            {
+              "value": "{{vars.dcRndDate3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxA}}",
+            {
+              "value": "{{vars.dcRndText1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxB}}",
+            {
+              "value": "{{vars.dcRndText2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dctxC}}",
+            {
+              "value": "{{vars.dcRndText3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnA}}",
+            {
+              "value": "{{vars.dcRndBool1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "{{vars.dcRndBool2}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnC}}",
+            {
+              "value": "{{vars.dcRndBool3}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuA}}",
+            {
+              "value": "{{vars.dcRndMoney1}}"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "{{vars.dcRndMoney2}}"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 11,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Date of incorporation')].value": {
+            "equals": [
+              "{{vars.dcRndDate1}}"
+            ]
+          },
+          "$[?(@.description=='Trading start date')].value": {
+            "equals": [
+              "{{vars.dcRndDate2}}"
+            ]
+          },
+          "$[?(@.description=='Trading ceased date')].value": {
+            "equals": [
+              "{{vars.dcRndDate3}}"
+            ]
+          },
+          "$[?(@.description=='Registration number')].value": {
+            "equals": [
+              "{{vars.dcRndText1}}"
+            ]
+          },
+          "$[?(@.description=='Unique taxpayer reference')].value": {
+            "equals": [
+              "{{vars.dcRndText2}}"
+            ]
+          },
+          "$[?(@.description=='Country of domicile')].value": {
+            "equals": [
+              "{{vars.dcRndText3}}"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].value": {
+            "equals": [
+              "{{vars.dcRndBool1}}"
+            ]
+          },
+          "$[?(@.description=='Applying IFRS 15')].value": {
+            "equals": [
+              "{{vars.dcRndBool2}}"
+            ]
+          },
+          "$[?(@.description=='Applying FRS 101')].value": {
+            "equals": [
+              "{{vars.dcRndBool3}}"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')].value": {
+            "equals": [
+              "{{vars.dcRndMoney1}}"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')].value": {
+            "equals": [
+              "{{vars.dcRndMoney2}}"
+            ]
+          },
+          "$[?(@.description=='CYStart')].value": {
+            "equals": [
+              "{{vars.startDate}}"
+            ]
+          },
+          "$[?(@.description=='CYEnd')].value": {
+            "equals": [
+              "{{vars.endDate}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals [V1]",
+      "derivedFrom": "Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals",
+      "description": "Lower version copy of \"Get DC data shows the 11 values: dates and texts as sent, booleans as true/false, currency with two decimals\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true"
       },
@@ -2153,9 +4253,110 @@
       }
     },
     {
+      "name": "Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals [V1]",
+      "derivedFrom": "Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals",
+      "description": "Lower version copy of \"Update DC data: a date with a time keeps only the date, TRUE becomes true, currency is rounded to two decimals\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtA}}",
+            {
+              "value": "2031-02-03T10:30:00"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dcbnA}}",
+            {
+              "value": "TRUE"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuA}}",
+            {
+              "value": "123.456"
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "-5"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 4,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Date of incorporation')].value": {
+            "equals": [
+              "2031-02-03"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].value": {
+            "equals": [
+              "true"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')].value": {
+            "equals": [
+              "123.46"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')].value": {
+            "equals": [
+              "-5.00"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00) [V1]",
+      "derivedFrom": "Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00)",
+      "description": "Lower version copy of \"Get DC data shows the normalised values (2031-02-03, true, 123.46, -5.00)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true"
       },
@@ -2221,9 +4422,69 @@
       }
     },
     {
+      "name": "Update DC data with a DateTime that is not a date is a client error [V1]",
+      "derivedFrom": "Update DC data with a DateTime that is not a date is a client error",
+      "description": "Lower version copy of \"Update DC data with a DateTime that is not a date is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "not a date"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a date in day/month/year form is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "26/10/2026"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a date in day/month/year form is a client error [V1]",
+      "derivedFrom": "Update DC data with a date in day/month/year form is a client error",
+      "description": "Lower version copy of \"Update DC data with a date in day/month/year form is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2277,9 +4538,69 @@
       }
     },
     {
+      "name": "Update DC data with a date that does not exist (month 13) is a client error [V1]",
+      "derivedFrom": "Update DC data with a date that does not exist (month 13) is a client error",
+      "description": "Lower version copy of \"Update DC data with a date that does not exist (month 13) is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": "2026-13-45"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a Boolean of \"yes\" is a client error (only true / false)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "yes"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Boolean of \"yes\" is a client error (only true / false) [V1]",
+      "derivedFrom": "Update DC data with a Boolean of \"yes\" is a client error (only true / false)",
+      "description": "Lower version copy of \"Update DC data with a Boolean of \"yes\" is a client error (only true / false)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2333,9 +4654,69 @@
       }
     },
     {
+      "name": "Update DC data with a Boolean of \"1\" is a client error [V1]",
+      "derivedFrom": "Update DC data with a Boolean of \"1\" is a client error",
+      "description": "Lower version copy of \"Update DC data with a Boolean of \"1\" is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a Boolean that is a JSON true (not text) is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcbnB}}",
+            {
+              "value": true
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Boolean that is a JSON true (not text) is a client error [V1]",
+      "derivedFrom": "Update DC data with a Boolean that is a JSON true (not text) is a client error",
+      "description": "Lower version copy of \"Update DC data with a Boolean that is a JSON true (not text) is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2389,9 +4770,69 @@
       }
     },
     {
+      "name": "Update DC data with a Currency that is not a number is a client error [V1]",
+      "derivedFrom": "Update DC data with a Currency that is not a number is a client error",
+      "description": "Lower version copy of \"Update DC data with a Currency that is not a number is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "abc"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with a Currency with a thousands separator is a client error",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": "1,000"
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with a Currency with a thousands separator is a client error [V1]",
+      "derivedFrom": "Update DC data with a Currency with a thousands separator is a client error",
+      "description": "Lower version copy of \"Update DC data with a Currency with a thousands separator is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2445,9 +4886,82 @@
       }
     },
     {
+      "name": "Update DC data with a Currency that is a JSON number (not text) is a client error [V1]",
+      "derivedFrom": "Update DC data with a Currency that is a JSON number (not text) is a client error",
+      "description": "Lower version copy of \"Update DC data with a Currency that is a JSON number (not text) is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": 12
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to update control paths for the requested financial period"
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with empty values clears a DateTime and a Currency",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dcdtB}}",
+            {
+              "value": ""
+            }
+          ]
+        },
+        {
+          "$merge": [
+            "{{vars.dccuB}}",
+            {
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.successCount": 2,
+          "$.items": {
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with empty values clears a DateTime and a Currency [V1]",
+      "derivedFrom": "Update DC data with empty values clears a DateTime and a Currency",
+      "description": "Lower version copy of \"Update DC data with empty values clears a DateTime and a Currency\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2546,9 +5060,105 @@
       }
     },
     {
+      "name": "Get DC data shows the cleared elements and that the rejected updates changed nothing [V1]",
+      "derivedFrom": "Get DC data shows the cleared elements and that the rejected updates changed nothing",
+      "description": "Lower version copy of \"Get DC data shows the cleared elements and that the rejected updates changed nothing\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Date of incorporation')].value": {
+            "equals": [
+              "2031-02-03"
+            ]
+          },
+          "$[?(@.description=='Trading start date')].value": {
+            "equals": [
+              ""
+            ]
+          },
+          "$[?(@.description=='Trading ceased date')].value": {
+            "equals": [
+              "{{vars.dcRndDate3}}"
+            ]
+          },
+          "$[?(@.description=='Registration number')].value": {
+            "equals": [
+              "{{vars.dcRndText1}}"
+            ]
+          },
+          "$[?(@.description=='Is this the first period adopting IFRS?')].value": {
+            "equals": [
+              "true"
+            ]
+          },
+          "$[?(@.description=='Applying IFRS 15')].value": {
+            "equals": [
+              "{{vars.dcRndBool2}}"
+            ]
+          },
+          "$[?(@.description=='Members liable maximum amount:')].value": {
+            "equals": [
+              "123.46"
+            ]
+          },
+          "$[?(@.description=='Total Non-UK political donations')].value": {
+            "equals": [
+              ""
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND)",
       "method": "PUT",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "headers": {
+        "rowId": "true"
+      },
+      "body": [
+        {
+          "$merge": [
+            "{{vars.dctxA}}",
+            {
+              "value": "Atomic test {{vars.dcRndText2}}"
+            }
+          ]
+        },
+        {
+          "url": "/templates/00000000-0000-4000-8000-000000000000/elements/00000000-0000-4000-8000-000000000001",
+          "value": "x"
+        }
+      ],
+      "retries": 0,
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to find matching path or URL"
+          }
+        }
+      }
+    },
+    {
+      "name": "Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND) [V1]",
+      "derivedFrom": "Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND)",
+      "description": "Lower version copy of \"Update DC data with one valid item and one unknown element is rejected (400 PATHNOTFOUND)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "PUT",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "headers": {
         "rowId": "true"
       },
@@ -2583,6 +5193,34 @@
       "description": "By design (confirmed by the user): a PUT with a valid and an invalid item answers 400 but keeps the valid item, so the value of the previous test is saved.",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
+      "query": {
+        "rowId": "true"
+      },
+      "retries": 0,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 60000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$[?(@.description=='Registration number')].value": {
+            "equals": [
+              "Atomic test {{vars.dcRndText2}}"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get DC data shows that the valid item of the rejected request WAS applied (the request is not atomic) [V1]",
+      "derivedFrom": "Get DC data shows that the valid item of the rejected request WAS applied (the request is not atomic)",
+      "description": "Lower version copy of \"Get DC data shows that the valid item of the rejected request WAS applied (the request is not atomic)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers. Source: By design (confirmed by the user): a PUT with a valid and an invalid item answers 400 but keeps the valid item, so the value of the previous test is saved.",
+      "scenario": "negative",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/data",
       "query": {
         "rowId": "true"
       },

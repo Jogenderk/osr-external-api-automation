@@ -113,6 +113,29 @@
       }
     },
     {
+      "name": "Get journals of a new financial period returns an empty list [V1]",
+      "derivedFrom": "Get journals of a new financial period returns an empty list",
+      "description": "Lower version copy of \"Get journals of a new financial period returns an empty list\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal without currency conversion",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -175,9 +198,221 @@
       }
     },
     {
+      "name": "Create journal without currency conversion [V2]",
+      "derivedFrom": "Create journal without currency conversion",
+      "description": "Lower version copy of \"Create journal without currency conversion\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "{{vars.journalReferenceId}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId}}",
+          "$.shortDescription": "{{vars.journalShortDescription}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 3
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              6000,
+              -2500,
+              -3500
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without currency conversion [V1]",
+      "derivedFrom": "Create journal without currency conversion",
+      "description": "Lower version copy of \"Create journal without currency conversion\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "{{vars.journalReferenceId}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId}}",
+          "$.shortDescription": "{{vars.journalShortDescription}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 3
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              6000,
+              -2500,
+              -3500
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows the created journal with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].id": {
+            "equals": [
+              "{{vars.journalId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].shortDescription": {
+            "equals": [
+              "{{vars.journalShortDescription}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].entries[*].amount": {
+            "containsAll": [
+              6000,
+              -2500,
+              -3500
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the created journal with the given details [V1]",
+      "derivedFrom": "Get journals shows the created journal with the given details",
+      "description": "Lower version copy of \"Get journals shows the created journal with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -352,9 +587,257 @@
       }
     },
     {
+      "name": "Create journal with currency conversion [V2]",
+      "derivedFrom": "Create journal with currency conversion",
+      "description": "Lower version copy of \"Create journal with currency conversion\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "{{vars.journalReferenceId3}}",
+        "shortDescription": "{{vars.journalShortDescription3}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId3}}",
+          "$.shortDescription": "{{vars.journalShortDescription3}}",
+          "$.enableCurrencyConversion": true,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              6000,
+              -6000
+            ],
+            "sum": 0
+          },
+          "$.conversionAccountId": "{{vars.conversionAccountId}}",
+          "$.entries[*].conversionRate": {
+            "containsAll": [
+              3,
+              2
+            ]
+          },
+          "$.entries[*].narrative": {
+            "containsAll": [
+              "My narrative 1",
+              "My narrative 2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with currency conversion [V1]",
+      "derivedFrom": "Create journal with currency conversion",
+      "description": "Lower version copy of \"Create journal with currency conversion\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "{{vars.journalReferenceId3}}",
+        "shortDescription": "{{vars.journalShortDescription3}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId3}}",
+          "$.shortDescription": "{{vars.journalShortDescription3}}",
+          "$.enableCurrencyConversion": true,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              6000,
+              -6000
+            ],
+            "sum": 0
+          },
+          "$.conversionAccountId": "{{vars.conversionAccountId}}",
+          "$.entries[*].conversionRate": {
+            "containsAll": [
+              3,
+              2
+            ]
+          },
+          "$.entries[*].narrative": {
+            "containsAll": [
+              "My narrative 1",
+              "My narrative 2"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Get journals shows the currency conversion journal with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].id": {
+            "equals": [
+              "{{vars.journalId3}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].shortDescription": {
+            "equals": [
+              "{{vars.journalShortDescription3}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*(  1"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[*].description": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc0@@!@#$%^&*()_+/*-~"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[*].amount": {
+            "containsAll": [
+              6000,
+              -6000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.conversionAccountId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc1')].conversionRate": {
+            "equals": [
+              3
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc1')].narrative": {
+            "equals": [
+              "My narrative 1"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].conversionRate": {
+            "equals": [
+              2
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId3}}')].entries[?(@.code=='api-tests-acc0@@!@#$%^&*(  1')].narrative": {
+            "equals": [
+              "My narrative 2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the currency conversion journal with the given details [V1]",
+      "derivedFrom": "Get journals shows the currency conversion journal with the given details",
+      "description": "Lower version copy of \"Get journals shows the currency conversion journal with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -515,6 +998,114 @@
       "issue": "A journal that uses a NEW account code creates the accounts and the journal but reports failure (single create: HTTP 404, bulk: item error / 207); repeating the request creates a duplicate"
     },
     {
+      "name": "Create journal with new account codes [V2]",
+      "derivedFrom": "Create journal with new account codes",
+      "description": "Lower version copy of \"Create journal with new account codes\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries2}}",
+        "referenceId": "{{vars.journalReferenceId2}}",
+        "shortDescription": "{{vars.journalShortDescription2}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId2}}",
+          "$.shortDescription": "{{vars.journalShortDescription2}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              600,
+              -600
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with new account codes [V1]",
+      "derivedFrom": "Create journal with new account codes",
+      "description": "Lower version copy of \"Create journal with new account codes\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries2}}",
+        "referenceId": "{{vars.journalReferenceId2}}",
+        "shortDescription": "{{vars.journalShortDescription2}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId2}}",
+          "$.shortDescription": "{{vars.journalShortDescription2}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              600,
+              -600
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get accounts shows the accounts created automatically by the journal",
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
@@ -557,6 +1148,88 @@
       "name": "Get journals shows the journal that was created together with its new accounts",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].shortDescription": {
+            "equals": [
+              "{{vars.journalShortDescription2}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].endingDate": {
+            "equals": [
+              "{{vars.journalEndingDate}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entries[*].description": {
+            "containsAll": [
+              "new account A",
+              "new account B"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].entries[*].amount": {
+            "containsAll": [
+              600,
+              -600
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceId2}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the journal that was created together with its new accounts [V1]",
+      "derivedFrom": "Get journals shows the journal that was created together with its new accounts",
+      "description": "Lower version copy of \"Get journals shows the journal that was created together with its new accounts\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -686,6 +1359,114 @@
       }
     },
     {
+      "name": "A journal entry description renames its account [V2]",
+      "derivedFrom": "A journal entry description renames its account",
+      "description": "Lower version copy of \"A journal entry description renames its account\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries4}}",
+        "referenceId": "{{vars.journalReferenceId4}}",
+        "shortDescription": "{{vars.journalShortDescription4}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId4}}",
+          "$.shortDescription": "{{vars.journalShortDescription4}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              100,
+              -100
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "A journal entry description renames its account [V1]",
+      "derivedFrom": "A journal entry description renames its account",
+      "description": "Lower version copy of \"A journal entry description renames its account\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries4}}",
+        "referenceId": "{{vars.journalReferenceId4}}",
+        "shortDescription": "{{vars.journalShortDescription4}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 30000,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.classification": "{{vars.journalClassification}}",
+          "$.entity.code": "{{vars.entityCode}}",
+          "$.referenceId": "{{vars.journalReferenceId4}}",
+          "$.shortDescription": "{{vars.journalShortDescription4}}",
+          "$.enableCurrencyConversion": false,
+          "$.entries": {
+            "type": "array",
+            "length": 2
+          },
+          "$.entries[*].code": {
+            "containsAll": [
+              "{{vars.newAccountCodeA}}",
+              "{{vars.newAccountCodeB}}"
+            ]
+          },
+          "$.entries[*].amount": {
+            "containsAll": [
+              100,
+              -100
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
       "name": "Get accounts shows the account renamed by the entry description",
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
@@ -710,6 +1491,66 @@
       "name": "Create journal without auth token",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noauth-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Create journal without auth token [V2]",
+      "derivedFrom": "Create journal without auth token",
+      "description": "Lower version copy of \"Create journal without auth token\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noauth-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Create journal without auth token [V1]",
+      "derivedFrom": "Create journal without auth token",
+      "description": "Lower version copy of \"Create journal without auth token\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -769,9 +1610,118 @@
       }
     },
     {
+      "name": "Create an unbalanced journal: the difference is posted to the suspense account [V2]",
+      "derivedFrom": "Create an unbalanced journal: the difference is posted to the suspense account",
+      "description": "Lower version copy of \"Create an unbalanced journal: the difference is posted to the suspense account\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -900,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "{{vars.journalReferenceIdU}}",
+        "shortDescription": "Unbalanced journal {{$randomString}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
+      "name": "Create an unbalanced journal: the difference is posted to the suspense account [V1]",
+      "derivedFrom": "Create an unbalanced journal: the difference is posted to the suspense account",
+      "description": "Lower version copy of \"Create an unbalanced journal: the difference is posted to the suspense account\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -900,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "{{vars.journalReferenceIdU}}",
+        "shortDescription": "Unbalanced journal {{$randomString}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201
+      }
+    },
+    {
       "name": "Get journals shows the unbalanced journal balanced by an automatic suspense entry",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')].entries[*].code": {
+            "containsAll": [
+              "api-tests-acc1",
+              "api-tests-acc2",
+              "suspense"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')].entries[?(@.code=='suspense')].amount": {
+            "equals": [
+              -100
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.journalReferenceIdU}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -900,
+              -100
+            ],
+            "sum": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows the unbalanced journal balanced by an automatic suspense entry [V1]",
+      "derivedFrom": "Get journals shows the unbalanced journal balanced by an automatic suspense entry",
+      "description": "Lower version copy of \"Get journals shows the unbalanced journal balanced by an automatic suspense entry\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -844,9 +1794,155 @@
       }
     },
     {
+      "name": "An unbalanced journal that already uses the suspense account is rejected [V2]",
+      "derivedFrom": "An unbalanced journal that already uses the suspense account is rejected",
+      "description": "Lower version copy of \"An unbalanced journal that already uses the suspense account is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -900,
+            "code": "suspense",
+            "description": "suspense"
+          }
+        ],
+        "referenceId": "j-unbal-susp-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
+      "name": "An unbalanced journal that already uses the suspense account is rejected [V1]",
+      "derivedFrom": "An unbalanced journal that already uses the suspense account is rejected",
+      "description": "Lower version copy of \"An unbalanced journal that already uses the suspense account is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -900,
+            "code": "suspense",
+            "description": "suspense"
+          }
+        ],
+        "referenceId": "j-unbal-susp-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal with unknown classification is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "No Such Classification",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-class-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with unknown classification is rejected [V2]",
+      "derivedFrom": "Create journal with unknown classification is rejected",
+      "description": "Lower version copy of \"Create journal with unknown classification is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "No Such Classification",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-class-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with unknown classification is rejected [V1]",
+      "derivedFrom": "Create journal with unknown classification is rejected",
+      "description": "Lower version copy of \"Create journal with unknown classification is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "No Such Classification",
         "entity": {
@@ -901,9 +1997,131 @@
       }
     },
     {
+      "name": "Create journal without classification is rejected [V2]",
+      "derivedFrom": "Create journal without classification is rejected",
+      "description": "Lower version copy of \"Create journal without classification is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noclass-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without classification is rejected [V1]",
+      "derivedFrom": "Create journal without classification is rejected",
+      "description": "Lower version copy of \"Create journal without classification is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noclass-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid classification code or id"
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal with unknown entity code is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "No-Such-Entity-{{$randomString}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-ent-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid entity code or entity id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with unknown entity code is rejected [V2]",
+      "derivedFrom": "Create journal with unknown entity code is rejected",
+      "description": "Lower version copy of \"Create journal with unknown entity code is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "No-Such-Entity-{{$randomString}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-ent-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid entity code or entity id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with unknown entity code is rejected [V1]",
+      "derivedFrom": "Create journal with unknown entity code is rejected",
+      "description": "Lower version copy of \"Create journal with unknown entity code is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -956,9 +2174,127 @@
       }
     },
     {
+      "name": "Create journal without entity is rejected [V2]",
+      "derivedFrom": "Create journal without entity is rejected",
+      "description": "Lower version copy of \"Create journal without entity is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noent-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid entity code or entity id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without entity is rejected [V1]",
+      "derivedFrom": "Create journal without entity is rejected",
+      "description": "Lower version copy of \"Create journal without entity is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-noent-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid entity code or entity id"
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal with empty entries is accepted (201)",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [],
+        "referenceId": "j-empty-{{$randomString}}",
+        "shortDescription": "empty entries",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.entries": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with empty entries is accepted (201) [V2]",
+      "derivedFrom": "Create journal with empty entries is accepted (201)",
+      "description": "Lower version copy of \"Create journal with empty entries is accepted (201)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [],
+        "referenceId": "j-empty-{{$randomString}}",
+        "shortDescription": "empty entries",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.entries": {
+            "type": "array",
+            "length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with empty entries is accepted (201) [V1]",
+      "derivedFrom": "Create journal with empty entries is accepted (201)",
+      "description": "Lower version copy of \"Create journal with empty entries is accepted (201)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1024,9 +2360,185 @@
       }
     },
     {
+      "name": "Create journal with an entry without code is rejected [V2]",
+      "derivedFrom": "Create journal with an entry without code is rejected",
+      "description": "Lower version copy of \"Create journal with an entry without code is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "description": "x"
+          },
+          {
+            "amount": -100,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          }
+        ],
+        "referenceId": "j-nocode-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 409,
+          "$.message": {
+            "contains": "ForeignKeyViolation"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with an entry without code is rejected [V1]",
+      "derivedFrom": "Create journal with an entry without code is rejected",
+      "description": "Lower version copy of \"Create journal with an entry without code is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "description": "x"
+          },
+          {
+            "amount": -100,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          }
+        ],
+        "referenceId": "j-nocode-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 409,
+          "$.message": {
+            "contains": "ForeignKeyViolation"
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal with the same account twice is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 500,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -200,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -300,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "j-twice-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with the same account twice is rejected [V2]",
+      "derivedFrom": "Create journal with the same account twice is rejected",
+      "description": "Lower version copy of \"Create journal with the same account twice is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 500,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -200,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -300,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "j-twice-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with the same account twice is rejected [V1]",
+      "derivedFrom": "Create journal with the same account twice is rejected",
+      "description": "Lower version copy of \"Create journal with the same account twice is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1109,6 +2621,90 @@
       }
     },
     {
+      "name": "Create journal with a non-numeric amount is rejected [V2]",
+      "derivedFrom": "Create journal with a non-numeric amount is rejected",
+      "description": "Lower version copy of \"Create journal with a non-numeric amount is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": "abc",
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -100,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "j-str-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with a non-numeric amount is rejected [V1]",
+      "derivedFrom": "Create journal with a non-numeric amount is rejected",
+      "description": "Lower version copy of \"Create journal with a non-numeric amount is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": "abc",
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1"
+          },
+          {
+            "amount": -100,
+            "code": "api-tests-acc2",
+            "description": "api-tests-acc2"
+          }
+        ],
+        "referenceId": "j-str-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal without referenceId is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -1137,9 +2733,133 @@
       }
     },
     {
+      "name": "Create journal without referenceId is rejected [V2]",
+      "derivedFrom": "Create journal without referenceId is rejected",
+      "description": "Lower version copy of \"Create journal without referenceId is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to create the requested journal"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal without referenceId is rejected [V1]",
+      "derivedFrom": "Create journal without referenceId is rejected",
+      "description": "Lower version copy of \"Create journal without referenceId is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Unable to create the requested journal"
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal with an existing referenceId is accepted (201, duplicates allowed)",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "{{vars.journalReferenceId}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.referenceId": "{{vars.journalReferenceId}}"
+        }
+      }
+    },
+    {
+      "name": "Create journal with an existing referenceId is accepted (201, duplicates allowed) [V2]",
+      "derivedFrom": "Create journal with an existing referenceId is accepted (201, duplicates allowed)",
+      "description": "Lower version copy of \"Create journal with an existing referenceId is accepted (201, duplicates allowed)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "{{vars.journalReferenceId}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.id": {
+            "type": "string",
+            "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "$.referenceId": "{{vars.journalReferenceId}}"
+        }
+      }
+    },
+    {
+      "name": "Create journal with an existing referenceId is accepted (201, duplicates allowed) [V1]",
+      "derivedFrom": "Create journal with an existing referenceId is accepted (201, duplicates allowed)",
+      "description": "Lower version copy of \"Create journal with an existing referenceId is accepted (201, duplicates allowed)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1196,9 +2916,133 @@
       }
     },
     {
+      "name": "Create journal with endingDate outside the financial period is rejected [V2]",
+      "derivedFrom": "Create journal with endingDate outside the financial period is rejected",
+      "description": "Lower version copy of \"Create journal with endingDate outside the financial period is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-date-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "2030-06-01T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Journal ending date shouldn't be outside the Financial Period"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with endingDate outside the financial period is rejected [V1]",
+      "derivedFrom": "Create journal with endingDate outside the financial period is rejected",
+      "description": "Lower version copy of \"Create journal with endingDate outside the financial period is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-date-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "2030-06-01T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Journal ending date shouldn't be outside the Financial Period"
+          }
+        }
+      }
+    },
+    {
       "name": "Create journal with an invalid endingDate is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-baddate-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "not-a-date",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with an invalid endingDate is rejected [V2]",
+      "derivedFrom": "Create journal with an invalid endingDate is rejected",
+      "description": "Lower version copy of \"Create journal with an invalid endingDate is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-baddate-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "not-a-date",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create journal with an invalid endingDate is rejected [V1]",
+      "derivedFrom": "Create journal with an invalid endingDate is rejected",
+      "description": "Lower version copy of \"Create journal with an invalid endingDate is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1252,6 +3096,64 @@
       }
     },
     {
+      "name": "Create journal in unknown financial period is denied (API returns 401, not 404) [V2]",
+      "derivedFrom": "Create journal in unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Create journal in unknown financial period is denied (API returns 401, not 404)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-fp-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Create journal in unknown financial period is denied (API returns 401, not 404) [V1]",
+      "derivedFrom": "Create journal in unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Create journal in unknown financial period is denied (API returns 401, not 404)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-fp-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
       "name": "Create journal with malformed financial period id is a client error",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals",
@@ -1279,9 +3181,127 @@
       "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
     },
     {
+      "name": "Create journal with malformed financial period id is a client error [V2]",
+      "derivedFrom": "Create journal with malformed financial period id is a client error",
+      "description": "Lower version copy of \"Create journal with malformed financial period id is a client error\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-badfp-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
+      "name": "Create journal with malformed financial period id is a client error [V1]",
+      "derivedFrom": "Create journal with malformed financial period id is a client error",
+      "description": "Lower version copy of \"Create journal with malformed financial period id is a client error\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.journalEntries}}",
+        "referenceId": "j-badfp-{{$randomString}}",
+        "shortDescription": "{{vars.journalShortDescription}}",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
+    },
+    {
       "name": "Create conversion journal without conversionAccountId is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-noacc-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal without conversionAccountId is rejected [V2]",
+      "derivedFrom": "Create conversion journal without conversionAccountId is rejected",
+      "description": "Lower version copy of \"Create conversion journal without conversionAccountId is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-noacc-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal without conversionAccountId is rejected [V1]",
+      "derivedFrom": "Create conversion journal without conversionAccountId is rejected",
+      "description": "Lower version copy of \"Create conversion journal without conversionAccountId is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1338,9 +3358,137 @@
       }
     },
     {
+      "name": "Create conversion journal with unknown conversionAccountId is rejected [V2]",
+      "derivedFrom": "Create conversion journal with unknown conversionAccountId is rejected",
+      "description": "Lower version copy of \"Create conversion journal with unknown conversionAccountId is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-unk-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{$uuid}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with unknown conversionAccountId is rejected [V1]",
+      "derivedFrom": "Create conversion journal with unknown conversionAccountId is rejected",
+      "description": "Lower version copy of \"Create conversion journal with unknown conversionAccountId is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-unk-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{$uuid}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Please enter valid conversion account code or id"
+          }
+        }
+      }
+    },
+    {
       "name": "Create conversion journal with malformed conversionAccountId is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-bad-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{$badGuid}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with malformed conversionAccountId is rejected [V2]",
+      "derivedFrom": "Create conversion journal with malformed conversionAccountId is rejected",
+      "description": "Lower version copy of \"Create conversion journal with malformed conversionAccountId is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "jc-bad-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{$badGuid}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with malformed conversionAccountId is rejected [V1]",
+      "derivedFrom": "Create conversion journal with malformed conversionAccountId is rejected",
+      "description": "Lower version copy of \"Create conversion journal with malformed conversionAccountId is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1413,6 +3561,98 @@
       "issue": "A conversionRate of 0 or a negative value is accepted (201)"
     },
     {
+      "name": "Create conversion journal with conversionRate 0 is rejected [V2]",
+      "derivedFrom": "Create conversion journal with conversionRate 0 is rejected",
+      "description": "Lower version copy of \"Create conversion journal with conversionRate 0 is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": 0,
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-0-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Create conversion journal with conversionRate 0 is rejected [V1]",
+      "derivedFrom": "Create conversion journal with conversionRate 0 is rejected",
+      "description": "Lower version copy of \"Create conversion journal with conversionRate 0 is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": 0,
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-0-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
       "name": "Create conversion journal with a negative conversionRate is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -1458,9 +3698,199 @@
       "issue": "A conversionRate of 0 or a negative value is accepted (201)"
     },
     {
+      "name": "Create conversion journal with a negative conversionRate is rejected [V2]",
+      "derivedFrom": "Create conversion journal with a negative conversionRate is rejected",
+      "description": "Lower version copy of \"Create conversion journal with a negative conversionRate is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": -2,
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-neg-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
+      "name": "Create conversion journal with a negative conversionRate is rejected [V1]",
+      "derivedFrom": "Create conversion journal with a negative conversionRate is rejected",
+      "description": "Lower version copy of \"Create conversion journal with a negative conversionRate is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": -2,
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-neg-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": [
+          400,
+          422
+        ]
+      }
+    },
+    {
       "name": "Create conversion journal with a non-numeric conversionRate is rejected",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": "abc",
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-str-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with a non-numeric conversionRate is rejected [V2]",
+      "derivedFrom": "Create conversion journal with a non-numeric conversionRate is rejected",
+      "description": "Lower version copy of \"Create conversion journal with a non-numeric conversionRate is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "conversionRate": "abc",
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-str-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Request body is missing or could not be parsed"
+          }
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal with a non-numeric conversionRate is rejected [V1]",
+      "derivedFrom": "Create conversion journal with a non-numeric conversionRate is rejected",
+      "description": "Lower version copy of \"Create conversion journal with a non-numeric conversionRate is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1548,9 +3978,161 @@
       }
     },
     {
+      "name": "Create conversion journal without conversionRate on an entry is accepted (201) [V2]",
+      "derivedFrom": "Create conversion journal without conversionRate on an entry is accepted (201)",
+      "description": "Lower version copy of \"Create conversion journal without conversionRate on an entry is accepted (201)\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-norate-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.enableCurrencyConversion": true
+        }
+      }
+    },
+    {
+      "name": "Create conversion journal without conversionRate on an entry is accepted (201) [V1]",
+      "derivedFrom": "Create conversion journal without conversionRate on an entry is accepted (201)",
+      "description": "Lower version copy of \"Create conversion journal without conversionRate on an entry is accepted (201)\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 6000,
+            "code": "api-tests-acc1",
+            "description": "api-tests-acc1",
+            "narrative": "My narrative 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -6000,
+            "code": "api-tests-acc0@@!@#$%^&*(  1",
+            "description": "api-tests-acc0@@!@#$%^&*()_+/*-~",
+            "conversionRate": 2,
+            "narrative": "My narrative 2",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "jc-norate-{{$randomString}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "$.enableCurrencyConversion": true
+        }
+      }
+    },
+    {
       "name": "Create conversion journal without auth token",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "{{vars.journalReferenceId3}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Create conversion journal without auth token [V2]",
+      "derivedFrom": "Create conversion journal without auth token",
+      "description": "Lower version copy of \"Create conversion journal without auth token\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": "{{vars.conversionEntries}}",
+        "referenceId": "{{vars.journalReferenceId3}}",
+        "shortDescription": "x",
+        "endingDate": "{{vars.journalEndingDate}}",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.conversionAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
+      "name": "Create conversion journal without auth token [V1]",
+      "derivedFrom": "Create conversion journal without auth token",
+      "description": "Lower version copy of \"Create conversion journal without auth token\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1591,9 +4173,40 @@
       "auth": "none"
     },
     {
+      "name": "Get journals without auth token [V1]",
+      "derivedFrom": "Get journals without auth token",
+      "description": "Lower version copy of \"Get journals without auth token\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "Invalid token"
+        }
+      },
+      "auth": "none"
+    },
+    {
       "name": "Get journals of unknown financial period is denied (API returns 401, not 404)",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 401,
+        "body": {
+          "$.statusCode": 401,
+          "$.message": "The user does not have access to the requested object"
+        }
+      }
+    },
+    {
+      "name": "Get journals of unknown financial period is denied (API returns 401, not 404) [V1]",
+      "derivedFrom": "Get journals of unknown financial period is denied (API returns 401, not 404)",
+      "description": "Lower version copy of \"Get journals of unknown financial period is denied (API returns 401, not 404)\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$uuid}}/journals",
       "retries": 1,
       "expect": {
         "status": 401,
@@ -1619,6 +4232,22 @@
       "issue": "The entity id in the URL is not checked against the financial period: a period of another entity returns 200 with data (expected 4xx)"
     },
     {
+      "name": "Get journals using a financial period of another entity is rejected [V1]",
+      "derivedFrom": "Get journals using a financial period of another entity is rejected",
+      "description": "Lower version copy of \"Get journals using a financial period of another entity is rejected\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.emptyEntityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          401,
+          403,
+          404
+        ]
+      }
+    },
+    {
       "name": "Get journals with malformed financial period id is a client error",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals",
@@ -1630,6 +4259,20 @@
         ]
       },
       "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
+    },
+    {
+      "name": "Get journals with malformed financial period id is a client error [V1]",
+      "derivedFrom": "Get journals with malformed financial period id is a client error",
+      "description": "Lower version copy of \"Get journals with malformed financial period id is a client error\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{$badGuid}}/journals",
+      "retries": 0,
+      "expect": {
+        "status": [
+          400,
+          404
+        ]
+      }
     }
   ]
 }

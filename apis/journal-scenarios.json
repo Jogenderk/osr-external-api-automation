@@ -226,9 +226,167 @@
       "timeoutMs": 90000
     },
     {
+      "name": "Scenario 1: create journal \"Two lines, debit first\" [V2]",
+      "derivedFrom": "Scenario 1: create journal \"Two lines, debit first\"",
+      "description": "Lower version copy of \"Scenario 1: create journal \"Two lines, debit first\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -1000,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef1}}",
+        "shortDescription": "Two lines, debit first",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 1: create journal \"Two lines, debit first\" [V1]",
+      "derivedFrom": "Scenario 1: create journal \"Two lines, debit first\"",
+      "description": "Lower version copy of \"Scenario 1: create journal \"Two lines, debit first\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1000,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -1000,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef1}}",
+        "shortDescription": "Two lines, debit first",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
       "name": "Scenario 1: Get journals shows it with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef1}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].shortDescription": {
+            "equals": [
+              "Two lines, debit first"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -1000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef1}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Scenario 1: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 1: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 1: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -342,6 +500,82 @@
       "timeoutMs": 90000
     },
     {
+      "name": "Scenario 2: create journal \"Two lines, credit first (EMEA)\" [V2]",
+      "derivedFrom": "Scenario 2: create journal \"Two lines, credit first (EMEA)\"",
+      "description": "Lower version copy of \"Scenario 2: create journal \"Two lines, credit first (EMEA)\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": -750,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": 750,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          }
+        ],
+        "referenceId": "{{vars.scnRef2}}",
+        "shortDescription": "Two lines, credit first (EMEA)",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 2: create journal \"Two lines, credit first (EMEA)\" [V1]",
+      "derivedFrom": "Scenario 2: create journal \"Two lines, credit first (EMEA)\"",
+      "description": "Lower version copy of \"Scenario 2: create journal \"Two lines, credit first (EMEA)\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": -750,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": 750,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          }
+        ],
+        "referenceId": "{{vars.scnRef2}}",
+        "shortDescription": "Two lines, credit first (EMEA)",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
       "name": "Scenario 2: Get journals shows it with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -422,9 +656,177 @@
       }
     },
     {
+      "name": "Scenario 2: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 2: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 2: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef2}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].shortDescription": {
+            "equals": [
+              "Two lines, credit first (EMEA)"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].entries[*].code": {
+            "containsAll": [
+              "SCN-Trade/Receivables",
+              "scn_payables-2024"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].entries[*].description": {
+            "containsAll": [
+              "Trade & other receivables",
+              "Payables (trade)"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].entries[*].amount": {
+            "containsAll": [
+              -750,
+              750
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef2}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 3: create journal \"One debit, two credits\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 900,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -400,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": -500,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          }
+        ],
+        "referenceId": "{{vars.scnRef3}}",
+        "shortDescription": "One debit, two credits",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 3: create journal \"One debit, two credits\" [V2]",
+      "derivedFrom": "Scenario 3: create journal \"One debit, two credits\"",
+      "description": "Lower version copy of \"Scenario 3: create journal \"One debit, two credits\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 900,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -400,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": -500,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          }
+        ],
+        "referenceId": "{{vars.scnRef3}}",
+        "shortDescription": "One debit, two credits",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 3: create journal \"One debit, two credits\" [V1]",
+      "derivedFrom": "Scenario 3: create journal \"One debit, two credits\"",
+      "description": "Lower version copy of \"Scenario 3: create journal \"One debit, two credits\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -546,9 +948,200 @@
       }
     },
     {
+      "name": "Scenario 3: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 3: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 3: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef3}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].shortDescription": {
+            "equals": [
+              "One debit, two credits"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "scn-café-ünï"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Café Ünïcode account"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].entries[*].amount": {
+            "containsAll": [
+              900,
+              -400,
+              -500
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef3}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 4: create journal \"Five lines, mixed signs\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 500,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -200,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": 300,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": -400,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          },
+          {
+            "amount": -200,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          }
+        ],
+        "referenceId": "{{vars.scnRef4}}",
+        "shortDescription": "Five lines, mixed signs",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 4: create journal \"Five lines, mixed signs\" [V2]",
+      "derivedFrom": "Scenario 4: create journal \"Five lines, mixed signs\"",
+      "description": "Lower version copy of \"Scenario 4: create journal \"Five lines, mixed signs\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 500,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -200,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": 300,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": -400,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          },
+          {
+            "amount": -200,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          }
+        ],
+        "referenceId": "{{vars.scnRef4}}",
+        "shortDescription": "Five lines, mixed signs",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 4: create journal \"Five lines, mixed signs\" [V1]",
+      "derivedFrom": "Scenario 4: create journal \"Five lines, mixed signs\"",
+      "description": "Lower version copy of \"Scenario 4: create journal \"Five lines, mixed signs\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -685,9 +1278,255 @@
       }
     },
     {
+      "name": "Scenario 4: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 4: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 4: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef4}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].shortDescription": {
+            "equals": [
+              "Five lines, mixed signs"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "SCN-Trade/Receivables",
+              "scn_payables-2024",
+              "scn-café-ünï"
+            ],
+            "length": 5
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Trade & other receivables",
+              "Payables (trade)",
+              "Café Ünïcode account"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].entries[*].amount": {
+            "containsAll": [
+              500,
+              -200,
+              300,
+              -400
+            ],
+            "sum": 0,
+            "length": 5
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef4}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 5: create journal \"Ten lines over ten accounts\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": 200,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": 300,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": 400,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          },
+          {
+            "amount": -100,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          },
+          {
+            "amount": -200,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          },
+          {
+            "amount": -300,
+            "code": "scn-12345",
+            "description": "12345 numeric name"
+          },
+          {
+            "amount": -250,
+            "code": "scn-fx.gain+loss",
+            "description": "FX gain + loss"
+          },
+          {
+            "amount": -100,
+            "code": "scn-ledger-09",
+            "description": "Ledger account 09"
+          },
+          {
+            "amount": -50,
+            "code": "scn-ledger-10",
+            "description": "Ledger account 10"
+          }
+        ],
+        "referenceId": "{{vars.scnRef5}}",
+        "shortDescription": "Ten lines over ten accounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 5: create journal \"Ten lines over ten accounts\" [V2]",
+      "derivedFrom": "Scenario 5: create journal \"Ten lines over ten accounts\"",
+      "description": "Lower version copy of \"Scenario 5: create journal \"Ten lines over ten accounts\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 100,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": 200,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": 300,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": 400,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          },
+          {
+            "amount": -100,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          },
+          {
+            "amount": -200,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          },
+          {
+            "amount": -300,
+            "code": "scn-12345",
+            "description": "12345 numeric name"
+          },
+          {
+            "amount": -250,
+            "code": "scn-fx.gain+loss",
+            "description": "FX gain + loss"
+          },
+          {
+            "amount": -100,
+            "code": "scn-ledger-09",
+            "description": "Ledger account 09"
+          },
+          {
+            "amount": -50,
+            "code": "scn-ledger-10",
+            "description": "Ledger account 10"
+          }
+        ],
+        "referenceId": "{{vars.scnRef5}}",
+        "shortDescription": "Ten lines over ten accounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 5: create journal \"Ten lines over ten accounts\" [V1]",
+      "derivedFrom": "Scenario 5: create journal \"Ten lines over ten accounts\"",
+      "description": "Lower version copy of \"Scenario 5: create journal \"Ten lines over ten accounts\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -864,9 +1703,200 @@
       }
     },
     {
+      "name": "Scenario 5: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 5: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 5: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef5}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].shortDescription": {
+            "equals": [
+              "Ten lines over ten accounts"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "SCN-Trade/Receivables",
+              "scn_payables-2024",
+              "scn-café-ünï",
+              "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "scn-12345",
+              "scn-fx.gain+loss",
+              "scn-ledger-09",
+              "scn-ledger-10"
+            ],
+            "length": 10
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Trade & other receivables",
+              "Payables (trade)",
+              "Café Ünïcode account",
+              "A long account name A long account name A long account name",
+              "12345 numeric name",
+              "FX gain + loss",
+              "Ledger account 09",
+              "Ledger account 10"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].entries[*].amount": {
+            "containsAll": [
+              100,
+              200,
+              300,
+              400,
+              -100,
+              -200,
+              -300,
+              -250,
+              -50
+            ],
+            "sum": 0,
+            "length": 10
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef5}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 6: create journal \"Decimal amounts\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1234.56,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -1000.06,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": -234.5,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          }
+        ],
+        "referenceId": "{{vars.scnRef6}}",
+        "shortDescription": "Decimal amounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 6: create journal \"Decimal amounts\" [V2]",
+      "derivedFrom": "Scenario 6: create journal \"Decimal amounts\"",
+      "description": "Lower version copy of \"Scenario 6: create journal \"Decimal amounts\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 1234.56,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -1000.06,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          },
+          {
+            "amount": -234.5,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          }
+        ],
+        "referenceId": "{{vars.scnRef6}}",
+        "shortDescription": "Decimal amounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 6: create journal \"Decimal amounts\" [V1]",
+      "derivedFrom": "Scenario 6: create journal \"Decimal amounts\"",
+      "description": "Lower version copy of \"Scenario 6: create journal \"Decimal amounts\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -988,9 +2018,170 @@
       }
     },
     {
+      "name": "Scenario 6: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 6: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 6: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef6}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].shortDescription": {
+            "equals": [
+              "Decimal amounts"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "SCN-Trade/Receivables"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Trade & other receivables"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].entries[*].amount": {
+            "containsAll": [
+              1234.56,
+              -1000.06,
+              -234.5
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef6}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 7: create journal \"Large amounts\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 99999999.99,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -99999999.99,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef7}}",
+        "shortDescription": "Large amounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 7: create journal \"Large amounts\" [V2]",
+      "derivedFrom": "Scenario 7: create journal \"Large amounts\"",
+      "description": "Lower version copy of \"Scenario 7: create journal \"Large amounts\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 99999999.99,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -99999999.99,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef7}}",
+        "shortDescription": "Large amounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 7: create journal \"Large amounts\" [V1]",
+      "derivedFrom": "Scenario 7: create journal \"Large amounts\"",
+      "description": "Lower version copy of \"Scenario 7: create journal \"Large amounts\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1104,9 +2295,167 @@
       }
     },
     {
+      "name": "Scenario 7: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 7: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 7: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef7}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].shortDescription": {
+            "equals": [
+              "Large amounts"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].entries[*].amount": {
+            "containsAll": [
+              99999999.99,
+              -99999999.99
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef7}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 8: create journal \"Classification: Error Corrections\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Error Corrections",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 120,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": -120,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          }
+        ],
+        "referenceId": "{{vars.scnRef8}}",
+        "shortDescription": "Classification: Error Corrections",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 8: create journal \"Classification: Error Corrections\" [V2]",
+      "derivedFrom": "Scenario 8: create journal \"Classification: Error Corrections\"",
+      "description": "Lower version copy of \"Scenario 8: create journal \"Classification: Error Corrections\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Error Corrections",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 120,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          },
+          {
+            "amount": -120,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)"
+          }
+        ],
+        "referenceId": "{{vars.scnRef8}}",
+        "shortDescription": "Classification: Error Corrections",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 8: create journal \"Classification: Error Corrections\" [V1]",
+      "derivedFrom": "Scenario 8: create journal \"Classification: Error Corrections\"",
+      "description": "Lower version copy of \"Scenario 8: create journal \"Classification: Error Corrections\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "Error Corrections",
         "entity": {
@@ -1220,9 +2569,167 @@
       }
     },
     {
+      "name": "Scenario 8: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 8: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 8: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef8}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].classification": {
+            "equals": [
+              "Error Corrections"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].shortDescription": {
+            "equals": [
+              "Classification: Error Corrections"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].entries[*].code": {
+            "containsAll": [
+              "SCN-Trade/Receivables",
+              "scn_payables-2024"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].entries[*].description": {
+            "containsAll": [
+              "Trade & other receivables",
+              "Payables (trade)"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].entries[*].amount": {
+            "containsAll": [
+              120,
+              -120
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef8}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 9: create journal \"Classification: Audit Adjustments\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Audit Adjustments",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 80,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          },
+          {
+            "amount": -80,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          }
+        ],
+        "referenceId": "{{vars.scnRef9}}",
+        "shortDescription": "Classification: Audit Adjustments",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 9: create journal \"Classification: Audit Adjustments\" [V2]",
+      "derivedFrom": "Scenario 9: create journal \"Classification: Audit Adjustments\"",
+      "description": "Lower version copy of \"Scenario 9: create journal \"Classification: Audit Adjustments\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Audit Adjustments",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 80,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account"
+          },
+          {
+            "amount": -80,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          }
+        ],
+        "referenceId": "{{vars.scnRef9}}",
+        "shortDescription": "Classification: Audit Adjustments",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 9: create journal \"Classification: Audit Adjustments\" [V1]",
+      "derivedFrom": "Scenario 9: create journal \"Classification: Audit Adjustments\"",
+      "description": "Lower version copy of \"Scenario 9: create journal \"Classification: Audit Adjustments\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "Audit Adjustments",
         "entity": {
@@ -1336,9 +2843,167 @@
       }
     },
     {
+      "name": "Scenario 9: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 9: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 9: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef9}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].classification": {
+            "equals": [
+              "Audit Adjustments"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].shortDescription": {
+            "equals": [
+              "Classification: Audit Adjustments"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].entries[*].code": {
+            "containsAll": [
+              "scn-café-ünï",
+              "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].entries[*].description": {
+            "containsAll": [
+              "Café Ünïcode account",
+              "A long account name A long account name A long account name"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].entries[*].amount": {
+            "containsAll": [
+              80,
+              -80
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef9}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 10: create journal \"Classification: Taxation\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Taxation",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 45,
+            "code": "scn-12345",
+            "description": "12345 numeric name"
+          },
+          {
+            "amount": -45,
+            "code": "scn-fx.gain+loss",
+            "description": "FX gain + loss"
+          }
+        ],
+        "referenceId": "{{vars.scnRef10}}",
+        "shortDescription": "Classification: Taxation",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 10: create journal \"Classification: Taxation\" [V2]",
+      "derivedFrom": "Scenario 10: create journal \"Classification: Taxation\"",
+      "description": "Lower version copy of \"Scenario 10: create journal \"Classification: Taxation\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Taxation",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 45,
+            "code": "scn-12345",
+            "description": "12345 numeric name"
+          },
+          {
+            "amount": -45,
+            "code": "scn-fx.gain+loss",
+            "description": "FX gain + loss"
+          }
+        ],
+        "referenceId": "{{vars.scnRef10}}",
+        "shortDescription": "Classification: Taxation",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 10: create journal \"Classification: Taxation\" [V1]",
+      "derivedFrom": "Scenario 10: create journal \"Classification: Taxation\"",
+      "description": "Lower version copy of \"Scenario 10: create journal \"Classification: Taxation\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "Taxation",
         "entity": {
@@ -1452,9 +3117,167 @@
       }
     },
     {
+      "name": "Scenario 10: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 10: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 10: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef10}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].classification": {
+            "equals": [
+              "Taxation"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].shortDescription": {
+            "equals": [
+              "Classification: Taxation"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].entries[*].code": {
+            "containsAll": [
+              "scn-12345",
+              "scn-fx.gain+loss"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].entries[*].description": {
+            "containsAll": [
+              "12345 numeric name",
+              "FX gain + loss"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].entries[*].amount": {
+            "containsAll": [
+              45,
+              -45
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef10}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 11: create journal \"Classification: Prior Period Adjustment (Restatement)\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Prior Period Adjustment (Restatement)",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 60,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -60,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          }
+        ],
+        "referenceId": "{{vars.scnRef11}}",
+        "shortDescription": "Classification: Prior Period Adjustment (Restatement)",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 11: create journal \"Classification: Prior Period Adjustment (Restatement)\" [V2]",
+      "derivedFrom": "Scenario 11: create journal \"Classification: Prior Period Adjustment (Restatement)\"",
+      "description": "Lower version copy of \"Scenario 11: create journal \"Classification: Prior Period Adjustment (Restatement)\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "Prior Period Adjustment (Restatement)",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 60,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -60,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables"
+          }
+        ],
+        "referenceId": "{{vars.scnRef11}}",
+        "shortDescription": "Classification: Prior Period Adjustment (Restatement)",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 11: create journal \"Classification: Prior Period Adjustment (Restatement)\" [V1]",
+      "derivedFrom": "Scenario 11: create journal \"Classification: Prior Period Adjustment (Restatement)\"",
+      "description": "Lower version copy of \"Scenario 11: create journal \"Classification: Prior Period Adjustment (Restatement)\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "Prior Period Adjustment (Restatement)",
         "entity": {
@@ -1568,9 +3391,197 @@
       }
     },
     {
+      "name": "Scenario 11: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 11: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 11: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef11}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].classification": {
+            "equals": [
+              "Prior Period Adjustment (Restatement)"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].shortDescription": {
+            "equals": [
+              "Classification: Prior Period Adjustment (Restatement)"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "SCN-Trade/Receivables"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Trade & other receivables"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].entries[*].amount": {
+            "containsAll": [
+              60,
+              -60
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef11}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 12: create journal \"Conversion with different rates\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 600,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents",
+            "conversionRate": 1,
+            "narrative": "Rate 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -400,
+            "code": "scn-bank 01",
+            "description": "Bank account 01",
+            "conversionRate": 1.5,
+            "narrative": "Rate 1.5",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -200,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables",
+            "conversionRate": 2.25,
+            "narrative": "Rate 2.25",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.scnRef12}}",
+        "shortDescription": "Conversion with different rates",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.scnConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 12: create journal \"Conversion with different rates\" [V2]",
+      "derivedFrom": "Scenario 12: create journal \"Conversion with different rates\"",
+      "description": "Lower version copy of \"Scenario 12: create journal \"Conversion with different rates\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 600,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents",
+            "conversionRate": 1,
+            "narrative": "Rate 1",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -400,
+            "code": "scn-bank 01",
+            "description": "Bank account 01",
+            "conversionRate": 1.5,
+            "narrative": "Rate 1.5",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -200,
+            "code": "SCN-Trade/Receivables",
+            "description": "Trade & other receivables",
+            "conversionRate": 2.25,
+            "narrative": "Rate 2.25",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.scnRef12}}",
+        "shortDescription": "Conversion with different rates",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.scnConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 12: create journal \"Conversion with different rates\" [V1]",
+      "derivedFrom": "Scenario 12: create journal \"Conversion with different rates\"",
+      "description": "Lower version copy of \"Scenario 12: create journal \"Conversion with different rates\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1737,9 +3748,219 @@
       }
     },
     {
+      "name": "Scenario 12: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 12: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 12: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef12}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].shortDescription": {
+            "equals": [
+              "Conversion with different rates"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "SCN-Trade/Receivables"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Trade & other receivables"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[*].amount": {
+            "containsAll": [
+              600,
+              -400,
+              -200
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.scnConvAccountId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[?(@.code=='scn-cash')].conversionRate": {
+            "equals": [
+              1
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[?(@.code=='scn-cash')].narrative": {
+            "equals": [
+              "Rate 1"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[?(@.code=='scn-bank 01')].conversionRate": {
+            "equals": [
+              1.5
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[?(@.code=='scn-bank 01')].narrative": {
+            "equals": [
+              "Rate 1.5"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[?(@.code=='SCN-Trade/Receivables')].conversionRate": {
+            "equals": [
+              2.25
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef12}}')].entries[?(@.code=='SCN-Trade/Receivables')].narrative": {
+            "equals": [
+              "Rate 2.25"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 13: create journal \"Conversion with special narratives\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 800,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)",
+            "conversionRate": 3,
+            "narrative": "Q1 – FX (EMEA) & co",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -800,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account",
+            "conversionRate": 0.5,
+            "narrative": "Ünïcode narrative ✓",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.scnRef13}}",
+        "shortDescription": "Conversion with special narratives",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.scnConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 13: create journal \"Conversion with special narratives\" [V2]",
+      "derivedFrom": "Scenario 13: create journal \"Conversion with special narratives\"",
+      "description": "Lower version copy of \"Scenario 13: create journal \"Conversion with special narratives\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 800,
+            "code": "scn_payables-2024",
+            "description": "Payables (trade)",
+            "conversionRate": 3,
+            "narrative": "Q1 – FX (EMEA) & co",
+            "isRoundingAdjustment": false
+          },
+          {
+            "amount": -800,
+            "code": "scn-café-ünï",
+            "description": "Café Ünïcode account",
+            "conversionRate": 0.5,
+            "narrative": "Ünïcode narrative ✓",
+            "isRoundingAdjustment": false
+          }
+        ],
+        "referenceId": "{{vars.scnRef13}}",
+        "shortDescription": "Conversion with special narratives",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "conversionAccountId": "{{vars.scnConvAccountId}}",
+        "enableCurrencyConversion": true
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 13: create journal \"Conversion with special narratives\" [V1]",
+      "derivedFrom": "Scenario 13: create journal \"Conversion with special narratives\"",
+      "description": "Lower version copy of \"Scenario 13: create journal \"Conversion with special narratives\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -1885,9 +4106,192 @@
       }
     },
     {
+      "name": "Scenario 13: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 13: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 13: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef13}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].shortDescription": {
+            "equals": [
+              "Conversion with special narratives"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entries[*].code": {
+            "containsAll": [
+              "scn_payables-2024",
+              "scn-café-ünï"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entries[*].description": {
+            "containsAll": [
+              "Payables (trade)",
+              "Café Ünïcode account"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entries[*].amount": {
+            "containsAll": [
+              800,
+              -800
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].enableCurrencyConversion": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].conversionAccountId": {
+            "equals": [
+              "{{vars.scnConvAccountId}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entries[?(@.code=='scn_payables-2024')].conversionRate": {
+            "equals": [
+              3
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entries[?(@.code=='scn_payables-2024')].narrative": {
+            "equals": [
+              "Q1 – FX (EMEA) & co"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entries[?(@.code=='scn-café-ünï')].conversionRate": {
+            "equals": [
+              0.5
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef13}}')].entries[?(@.code=='scn-café-ünï')].narrative": {
+            "equals": [
+              "Ünïcode narrative ✓"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 14: create journal \"First day of the period\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 10,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -10,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef14}}",
+        "shortDescription": "First day of the period",
+        "endingDate": "2024-01-01T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 14: create journal \"First day of the period\" [V2]",
+      "derivedFrom": "Scenario 14: create journal \"First day of the period\"",
+      "description": "Lower version copy of \"Scenario 14: create journal \"First day of the period\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 10,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -10,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef14}}",
+        "shortDescription": "First day of the period",
+        "endingDate": "2024-01-01T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 14: create journal \"First day of the period\" [V1]",
+      "derivedFrom": "Scenario 14: create journal \"First day of the period\"",
+      "description": "Lower version copy of \"Scenario 14: create journal \"First day of the period\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -2001,9 +4405,167 @@
       }
     },
     {
+      "name": "Scenario 14: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 14: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 14: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef14}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].shortDescription": {
+            "equals": [
+              "First day of the period"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].endingDate": {
+            "equals": [
+              "2024-01-01T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].entries[*].amount": {
+            "containsAll": [
+              10,
+              -10
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef14}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 15: create journal \"Last day of the period\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 11,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -11,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef15}}",
+        "shortDescription": "Last day of the period",
+        "endingDate": "2024-12-31T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 15: create journal \"Last day of the period\" [V2]",
+      "derivedFrom": "Scenario 15: create journal \"Last day of the period\"",
+      "description": "Lower version copy of \"Scenario 15: create journal \"Last day of the period\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 11,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -11,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef15}}",
+        "shortDescription": "Last day of the period",
+        "endingDate": "2024-12-31T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 15: create journal \"Last day of the period\" [V1]",
+      "derivedFrom": "Scenario 15: create journal \"Last day of the period\"",
+      "description": "Lower version copy of \"Scenario 15: create journal \"Last day of the period\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -2117,6 +4679,88 @@
       }
     },
     {
+      "name": "Scenario 15: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 15: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 15: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef15}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].shortDescription": {
+            "equals": [
+              "Last day of the period"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].endingDate": {
+            "equals": [
+              "2024-12-31T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].entries[*].amount": {
+            "containsAll": [
+              11,
+              -11
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef15}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 16: create journal \"Read-only, excluded, not year-to-date\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -2153,9 +4797,167 @@
       "timeoutMs": 90000
     },
     {
+      "name": "Scenario 16: create journal \"Read-only, excluded, not year-to-date\" [V2]",
+      "derivedFrom": "Scenario 16: create journal \"Read-only, excluded, not year-to-date\"",
+      "description": "Lower version copy of \"Scenario 16: create journal \"Read-only, excluded, not year-to-date\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 33,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          },
+          {
+            "amount": -33,
+            "code": "scn-12345",
+            "description": "12345 numeric name"
+          }
+        ],
+        "referenceId": "{{vars.scnRef16}}",
+        "shortDescription": "Read-only, excluded, not year-to-date",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": true,
+        "yearToDate": false,
+        "included": false,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 16: create journal \"Read-only, excluded, not year-to-date\" [V1]",
+      "derivedFrom": "Scenario 16: create journal \"Read-only, excluded, not year-to-date\"",
+      "description": "Lower version copy of \"Scenario 16: create journal \"Read-only, excluded, not year-to-date\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 33,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          },
+          {
+            "amount": -33,
+            "code": "scn-12345",
+            "description": "12345 numeric name"
+          }
+        ],
+        "referenceId": "{{vars.scnRef16}}",
+        "shortDescription": "Read-only, excluded, not year-to-date",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": true,
+        "yearToDate": false,
+        "included": false,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
       "name": "Scenario 16: Get journals shows it with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef16}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].shortDescription": {
+            "equals": [
+              "Read-only, excluded, not year-to-date"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].entries[*].code": {
+            "containsAll": [
+              "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "scn-12345"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].entries[*].description": {
+            "containsAll": [
+              "A long account name A long account name A long account name",
+              "12345 numeric name"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].entries[*].amount": {
+            "containsAll": [
+              33,
+              -33
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].isReadOnly": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].yearToDate": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].included": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef16}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Scenario 16: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 16: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 16: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -2279,9 +5081,181 @@
       "timeoutMs": 90000
     },
     {
+      "name": "Scenario 17: Same account twice in one journal is rejected [V2]",
+      "derivedFrom": "Scenario 17: Same account twice in one journal is rejected",
+      "description": "Lower version copy of \"Scenario 17: Same account twice in one journal is rejected\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 500,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -200,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -300,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef17}}",
+        "shortDescription": "Same account twice in one journal",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 17: Same account twice in one journal is rejected [V1]",
+      "derivedFrom": "Scenario 17: Same account twice in one journal is rejected",
+      "description": "Lower version copy of \"Scenario 17: Same account twice in one journal is rejected\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 500,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -200,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": -300,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef17}}",
+        "shortDescription": "Same account twice in one journal",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "$.statusCode": 400,
+          "$.message": {
+            "contains": "Downstream service returned 400"
+          }
+        }
+      },
+      "timeoutMs": 90000
+    },
+    {
       "name": "Scenario 18: create journal \"Zero amounts\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 0,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": 0,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef18}}",
+        "shortDescription": "Zero amounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 18: create journal \"Zero amounts\" [V2]",
+      "derivedFrom": "Scenario 18: create journal \"Zero amounts\"",
+      "description": "Lower version copy of \"Scenario 18: create journal \"Zero amounts\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 0,
+            "code": "scn-cash",
+            "description": "Cash and cash equivalents"
+          },
+          {
+            "amount": 0,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef18}}",
+        "shortDescription": "Zero amounts",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 18: create journal \"Zero amounts\" [V1]",
+      "derivedFrom": "Scenario 18: create journal \"Zero amounts\"",
+      "description": "Lower version copy of \"Scenario 18: create journal \"Zero amounts\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "body": {
         "classification": "{{vars.journalClassification}}",
         "entity": {
@@ -2394,6 +5368,87 @@
       }
     },
     {
+      "name": "Scenario 18: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 18: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 18: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef18}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].shortDescription": {
+            "equals": [
+              "Zero amounts"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].entries[*].amount": {
+            "containsAll": [
+              0
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef18}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "Scenario 19: create journal \"Reclass – Ünïcode ✓ \"quotes\" & <tags>\"",
       "method": "POST",
       "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
@@ -2430,9 +5485,167 @@
       "timeoutMs": 90000
     },
     {
+      "name": "Scenario 19: create journal \"Reclass – Ünïcode ✓ \"quotes\" & <tags>\" [V2]",
+      "derivedFrom": "Scenario 19: create journal \"Reclass – Ünïcode ✓ \"quotes\" & <tags>\"",
+      "description": "Lower version copy of \"Scenario 19: create journal \"Reclass – Ünïcode ✓ \"quotes\" & <tags>\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 70,
+            "code": "scn-special",
+            "description": "Ünï ✓ \"q\" & <b>"
+          },
+          {
+            "amount": -70,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          }
+        ],
+        "referenceId": "{{vars.scnRef19}}",
+        "shortDescription": "Reclass – Ünïcode ✓ \"quotes\" & <tags>",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 19: create journal \"Reclass – Ünïcode ✓ \"quotes\" & <tags>\" [V1]",
+      "derivedFrom": "Scenario 19: create journal \"Reclass – Ünïcode ✓ \"quotes\" & <tags>\"",
+      "description": "Lower version copy of \"Scenario 19: create journal \"Reclass – Ünïcode ✓ \"quotes\" & <tags>\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 70,
+            "code": "scn-special",
+            "description": "Ünï ✓ \"q\" & <b>"
+          },
+          {
+            "amount": -70,
+            "code": "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "description": "A long account name A long account name A long account name"
+          }
+        ],
+        "referenceId": "{{vars.scnRef19}}",
+        "shortDescription": "Reclass – Ünïcode ✓ \"quotes\" & <tags>",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
       "name": "Scenario 19: Get journals shows it with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef19}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].shortDescription": {
+            "equals": [
+              "Reclass – Ünïcode ✓ \"quotes\" & <tags>"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].entries[*].code": {
+            "containsAll": [
+              "scn-special",
+              "scn-long-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].entries[*].description": {
+            "containsAll": [
+              "Ünï ✓ \"q\" & <b>",
+              "A long account name A long account name A long account name"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].entries[*].amount": {
+            "containsAll": [
+              70,
+              -70
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef19}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Scenario 19: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 19: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 19: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -2562,9 +5775,167 @@
       "timeoutMs": 90000
     },
     {
+      "name": "Scenario 20: create journal \"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\" [V2]",
+      "derivedFrom": "Scenario 20: create journal \"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\"",
+      "description": "Lower version copy of \"Scenario 20: create journal \"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\"\": the same request sent to V2. The expectations start as those of V3 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 5,
+            "code": "scn-longname",
+            "description": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+          },
+          {
+            "amount": -5,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef20}}",
+        "shortDescription": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Scenario 20: create journal \"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\" [V1]",
+      "derivedFrom": "Scenario 20: create journal \"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\"",
+      "description": "Lower version copy of \"Scenario 20: create journal \"LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\"\": the same request sent to V1. The expectations start as those of V3 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "body": {
+        "classification": "{{vars.journalClassification}}",
+        "entity": {
+          "code": "{{vars.entityCode}}"
+        },
+        "entries": [
+          {
+            "amount": 5,
+            "code": "scn-longname",
+            "description": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+          },
+          {
+            "amount": -5,
+            "code": "scn-bank 01",
+            "description": "Bank account 01"
+          }
+        ],
+        "referenceId": "{{vars.scnRef20}}",
+        "shortDescription": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+        "endingDate": "2024-10-23T00:00:00",
+        "isReadOnly": false,
+        "yearToDate": true,
+        "included": true,
+        "isLinked": false,
+        "enableCurrencyConversion": false
+      },
+      "expect": {
+        "status": 201,
+        "maxTimeMs": 90000
+      },
+      "timeoutMs": 90000
+    },
+    {
       "name": "Scenario 20: Get journals shows it with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef20}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].shortDescription": {
+            "equals": [
+              "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].entries[*].code": {
+            "containsAll": [
+              "scn-longname",
+              "scn-bank 01"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].entries[*].description": {
+            "containsAll": [
+              "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+              "Bank account 01"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].entries[*].amount": {
+            "containsAll": [
+              5,
+              -5
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef20}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Scenario 20: Get journals shows it with the given details [V1]",
+      "derivedFrom": "Scenario 20: Get journals shows it with the given details",
+      "description": "Lower version copy of \"Scenario 20: Get journals shows it with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
@@ -2846,9 +6217,951 @@
       "timeoutMs": 90000
     },
     {
+      "name": "Bulk create five different journals in one request [V3]",
+      "derivedFrom": "Bulk create five different journals in one request",
+      "description": "Lower version copy of \"Bulk create five different journals in one request\": the same request sent to V3. The expectations start as those of V4 and are adjusted to what V3 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 1000,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -1000,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                }
+              ],
+              "referenceId": "{{vars.scnRef100}}",
+              "shortDescription": "Bulk: Two lines, debit first",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": -750,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                },
+                {
+                  "amount": 750,
+                  "code": "scn_payables-2024",
+                  "description": "Payables (trade)"
+                }
+              ],
+              "referenceId": "{{vars.scnRef101}}",
+              "shortDescription": "Bulk: Two lines, credit first (EMEA)",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 900,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -400,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": -500,
+                  "code": "scn-café-ünï",
+                  "description": "Café Ünïcode account"
+                }
+              ],
+              "referenceId": "{{vars.scnRef102}}",
+              "shortDescription": "Bulk: One debit, two credits",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 500,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -200,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": 300,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                },
+                {
+                  "amount": -400,
+                  "code": "scn_payables-2024",
+                  "description": "Payables (trade)"
+                },
+                {
+                  "amount": -200,
+                  "code": "scn-café-ünï",
+                  "description": "Café Ünïcode account"
+                }
+              ],
+              "referenceId": "{{vars.scnRef103}}",
+              "shortDescription": "Bulk: Five lines, mixed signs",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 1234.56,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -1000.06,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": -234.5,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                }
+              ],
+              "referenceId": "{{vars.scnRef104}}",
+              "shortDescription": "Bulk: Decimal amounts",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 90000,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 5
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          }
+        }
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Bulk create five different journals in one request [V2]",
+      "derivedFrom": "Bulk create five different journals in one request",
+      "description": "Lower version copy of \"Bulk create five different journals in one request\": the same request sent to V2. The expectations start as those of V4 and are adjusted to what V2 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 1000,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -1000,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                }
+              ],
+              "referenceId": "{{vars.scnRef100}}",
+              "shortDescription": "Bulk: Two lines, debit first",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": -750,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                },
+                {
+                  "amount": 750,
+                  "code": "scn_payables-2024",
+                  "description": "Payables (trade)"
+                }
+              ],
+              "referenceId": "{{vars.scnRef101}}",
+              "shortDescription": "Bulk: Two lines, credit first (EMEA)",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 900,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -400,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": -500,
+                  "code": "scn-café-ünï",
+                  "description": "Café Ünïcode account"
+                }
+              ],
+              "referenceId": "{{vars.scnRef102}}",
+              "shortDescription": "Bulk: One debit, two credits",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 500,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -200,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": 300,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                },
+                {
+                  "amount": -400,
+                  "code": "scn_payables-2024",
+                  "description": "Payables (trade)"
+                },
+                {
+                  "amount": -200,
+                  "code": "scn-café-ünï",
+                  "description": "Café Ünïcode account"
+                }
+              ],
+              "referenceId": "{{vars.scnRef103}}",
+              "shortDescription": "Bulk: Five lines, mixed signs",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 1234.56,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -1000.06,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": -234.5,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                }
+              ],
+              "referenceId": "{{vars.scnRef104}}",
+              "shortDescription": "Bulk: Decimal amounts",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 90000,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 5
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          }
+        }
+      },
+      "timeoutMs": 90000
+    },
+    {
+      "name": "Bulk create five different journals in one request [V1]",
+      "derivedFrom": "Bulk create five different journals in one request",
+      "description": "Lower version copy of \"Bulk create five different journals in one request\": the same request sent to V1. The expectations start as those of V4 and are adjusted to what V1 really answers.",
+      "method": "POST",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/journals",
+      "body": [
+        {
+          "command": "create",
+          "parameters": [
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 1000,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -1000,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                }
+              ],
+              "referenceId": "{{vars.scnRef100}}",
+              "shortDescription": "Bulk: Two lines, debit first",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": -750,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                },
+                {
+                  "amount": 750,
+                  "code": "scn_payables-2024",
+                  "description": "Payables (trade)"
+                }
+              ],
+              "referenceId": "{{vars.scnRef101}}",
+              "shortDescription": "Bulk: Two lines, credit first (EMEA)",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 900,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -400,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": -500,
+                  "code": "scn-café-ünï",
+                  "description": "Café Ünïcode account"
+                }
+              ],
+              "referenceId": "{{vars.scnRef102}}",
+              "shortDescription": "Bulk: One debit, two credits",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 500,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -200,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": 300,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                },
+                {
+                  "amount": -400,
+                  "code": "scn_payables-2024",
+                  "description": "Payables (trade)"
+                },
+                {
+                  "amount": -200,
+                  "code": "scn-café-ünï",
+                  "description": "Café Ünïcode account"
+                }
+              ],
+              "referenceId": "{{vars.scnRef103}}",
+              "shortDescription": "Bulk: Five lines, mixed signs",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            },
+            {
+              "classification": "{{vars.journalClassification}}",
+              "entity": {
+                "code": "{{vars.entityCode}}"
+              },
+              "entries": [
+                {
+                  "amount": 1234.56,
+                  "code": "scn-cash",
+                  "description": "Cash and cash equivalents"
+                },
+                {
+                  "amount": -1000.06,
+                  "code": "scn-bank 01",
+                  "description": "Bank account 01"
+                },
+                {
+                  "amount": -234.5,
+                  "code": "SCN-Trade/Receivables",
+                  "description": "Trade & other receivables"
+                }
+              ],
+              "referenceId": "{{vars.scnRef104}}",
+              "shortDescription": "Bulk: Decimal amounts",
+              "endingDate": "2024-10-23T00:00:00",
+              "isReadOnly": false,
+              "yearToDate": true,
+              "included": true,
+              "isLinked": false,
+              "enableCurrencyConversion": false
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "maxTimeMs": 90000,
+        "body": {
+          "$[0].parameters": {
+            "type": "array",
+            "length": 5
+          },
+          "$[0].parameters[*].isSuccess": {
+            "every": {
+              "equals": "true"
+            }
+          },
+          "$[0].parameters[*].message": {
+            "every": {
+              "equals": "Created"
+            }
+          }
+        }
+      },
+      "timeoutMs": 90000
+    },
+    {
       "name": "Get journals shows all five bulk-created journals with the given details",
       "method": "GET",
       "path": "/statutory-reporting/v2/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
+      "retries": 1,
+      "expect": {
+        "status": 200,
+        "body": {
+          "$[?(@.referenceId=='{{vars.scnRef100}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].shortDescription": {
+            "equals": [
+              "Bulk: Two lines, debit first"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].entries[*].amount": {
+            "containsAll": [
+              1000,
+              -1000
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef100}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].shortDescription": {
+            "equals": [
+              "Bulk: Two lines, credit first (EMEA)"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].entries[*].code": {
+            "containsAll": [
+              "SCN-Trade/Receivables",
+              "scn_payables-2024"
+            ],
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].entries[*].description": {
+            "containsAll": [
+              "Trade & other receivables",
+              "Payables (trade)"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].entries[*].amount": {
+            "containsAll": [
+              -750,
+              750
+            ],
+            "sum": 0,
+            "length": 2
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef101}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].shortDescription": {
+            "equals": [
+              "Bulk: One debit, two credits"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "scn-café-ünï"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Café Ünïcode account"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].entries[*].amount": {
+            "containsAll": [
+              900,
+              -400,
+              -500
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef102}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].shortDescription": {
+            "equals": [
+              "Bulk: Five lines, mixed signs"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "SCN-Trade/Receivables",
+              "scn_payables-2024",
+              "scn-café-ünï"
+            ],
+            "length": 5
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Trade & other receivables",
+              "Payables (trade)",
+              "Café Ünïcode account"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].entries[*].amount": {
+            "containsAll": [
+              500,
+              -200,
+              300,
+              -400
+            ],
+            "sum": 0,
+            "length": 5
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef103}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')]": {
+            "length": 1
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].classification": {
+            "equals": [
+              "{{vars.journalClassification}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].entity.code": {
+            "equals": [
+              "{{vars.entityCode}}"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].shortDescription": {
+            "equals": [
+              "Bulk: Decimal amounts"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].endingDate": {
+            "equals": [
+              "2024-10-23T00:00:00"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].entries[*].code": {
+            "containsAll": [
+              "scn-cash",
+              "scn-bank 01",
+              "SCN-Trade/Receivables"
+            ],
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].entries[*].description": {
+            "containsAll": [
+              "Cash and cash equivalents",
+              "Bank account 01",
+              "Trade & other receivables"
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].entries[*].amount": {
+            "containsAll": [
+              1234.56,
+              -1000.06,
+              -234.5
+            ],
+            "sum": 0,
+            "length": 3
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].isReadOnly": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].yearToDate": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].included": {
+            "equals": [
+              true
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].isLinked": {
+            "equals": [
+              false
+            ]
+          },
+          "$[?(@.referenceId=='{{vars.scnRef104}}')].enableCurrencyConversion": {
+            "equals": [
+              false
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Get journals shows all five bulk-created journals with the given details [V1]",
+      "derivedFrom": "Get journals shows all five bulk-created journals with the given details",
+      "description": "Lower version copy of \"Get journals shows all five bulk-created journals with the given details\": the same request sent to V1. The expectations start as those of V2 and are adjusted to what V1 really answers.",
+      "method": "GET",
+      "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/journals",
       "retries": 1,
       "expect": {
         "status": 200,
