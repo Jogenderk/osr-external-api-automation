@@ -75,8 +75,12 @@ export function latestIndex(tests) {
   return latest;
 }
 
-/** True when the test is the newest version of its call (a test without a version has none to compare: it counts as latest). */
+/**
+ * True when the test is the newest version of its call (a test without a version has none to compare: it counts as latest).
+ * A generated lower-version copy and its restore step (derivedFrom, src/derive.js) always belong to the lower-version pass, whatever version their path has.
+ */
 export function isLatestVersion(test, latest) {
+  if (test?.derivedFrom) return false;
   const v = versionOf(test);
   return !v || (latest.get(operationKey(test)) ?? -1) <= Number(v.slice(1));
 }

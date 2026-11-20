@@ -26,6 +26,13 @@ function lookup(expr, ctx) {
   // {{vars.n|text}}: the value as TEXT even when the placeholder is the whole string (a lone placeholder otherwise keeps its type: 1 stays a number)
   const cast = expr.match(/^(.+?)\s*\|\s*text$/);
   if (cast) return String(lookup(cast[1], ctx));
+  // {{vars.startDate|usDate}}: a date written "2024-01-31" (a time after it is ignored) as "01/31/2024" - how V1 of the DC data API writes a date
+  const us = expr.match(/^(.+?)\s*\|\s*usDate$/);
+  if (us) {
+    const text = String(lookup(us[1], ctx)), d = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(text);
+    if (!d) throw new Error(`{{${expr}}}: "${text}" is not a date like 2024-01-31`);
+    return `${d[2]}/${d[3]}/${d[1]}`;
+  }
   if (expr.startsWith('$')) {
     const fn = DYNAMIC[expr];
     if (!fn) throw new Error(`Unknown dynamic variable {{${expr}}}`);

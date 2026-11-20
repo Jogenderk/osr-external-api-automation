@@ -68,6 +68,18 @@ describe('template', () => {
     assert.deepEqual(resolve({ a: '{{vars.n|text}}', b: '{{vars.n}}', c: 'v{{vars.n|text}}' }, ctx), { a: '5', b: 5, c: 'v5' });
     assert.throws(() => resolve('{{vars.missing|text}}', ctx), /Unresolved variable \{\{vars\.missing\}\}/);
   });
+  test('{{x|usDate}} writes a date the way V1 of the DC data API does (MM/DD/YYYY); a time is ignored, a non-date fails loudly', () => {
+    const c = { ...ctx, vars: { ...ctx.vars, d: '2024-01-31', dt: '2026-04-28T10:20:30', bad: '31/01/2024' } };
+    assert.equal(resolve('{{vars.d|usDate}}', c), '01/31/2024');
+    assert.equal(resolve('{{ vars.dt | usDate }}', c), '04/28/2026');
+    assert.equal(resolve('from {{vars.d|usDate}} on', c), 'from 01/31/2024 on');
+    assert.equal(resolve('{{$randomDate|usDate}}', c).replace(/\d/g, '9'), '99/99/9999');
+    assert.throws(() => resolve('{{vars.bad|usDate}}', c), /"31\/01\/2024" is not a date like 2024-01-31/);
+    assert.throws(() => resolve('{{vars.missing|usDate}}', c), /Unresolved variable/);
+    // the validator knows it as a reference to a variable (so an undefined variable is still found)
+    const lint = (v) => lintSuite([{ file: 'u.json', errors: [], def: { name: 'U', tags: [], tests: [{ name: 't', method: 'GET', path: '/x', headers: { A: v }, expect: { status: 200 } }] } }], { config: { environments: { sat: { vars: {} } } } }).map((i) => i.message).join(' | ');
+    assert.match(lint('{{vars.nope|usDate}}'), /nope/, 'an undefined variable behind the filter is reported');
+  });
   test('unresolved variables fail loudly', () => assert.throws(() => resolve('{{vars.missing}}', ctx), /Unresolved variable/));
   test('unknown scopes fail loudly', () => assert.throws(() => resolve('{{foo.x}}', ctx), /Unknown variable scope/));
   test('placeholders inside object keys are resolved', () => assert.deepEqual(resolve({ '$[?(@.id==\'{{vars.s}}\')]': 1 }, ctx), { "$[?(@.id=='x')]": 1 }));
@@ -2154,7 +2166,7 @@ describe('lower-version copies (src/derive.js)', () => {
     for (const k of ['extract', 'setVars', 'provides', 'issue', 'skip']) assert.equal(k in copy, false, `a copy has no ${k}`);
     assert.match(copy.description, /^Lower version copy of "Get data": the same request sent to V1\. .* Source: reads$/);
     assert.deepEqual(src.extract, { first: '$[0]' }, 'the source is not touched');
-    assert.deepEqual(out.report, { sources: 2, copies: 2, byVersion: { v1: 2 }, notCopied: { unsafe: [], covered: 0, skipped: 0 } });
+    assert.deepEqual(out.report, { sources: 2, copies: 2, restores: 0, kept: 0, byVersion: { v1: 2 }, notCopied: { unsafe: [], covered: 0, skipped: 0 } });
   });
 
   test('every version below the latest gets a copy (v4 -> v3, v2, v1), and a version the call already has real tests at is left alone', async () => {
@@ -2197,6 +2209,40 @@ describe('lower-version copies (src/derive.js)', () => {
     assert.deepEqual(clash, ['A', 'A [V1] (2)', 'A [V1]'], 'the real test keeps its name, the copy is renumbered and follows its source');
   });
 
+  test('an update or bulk edit gets a restore step after its copies (a lower version may store the same values differently); a read or a create does not', async () => {
+    assert.equal(lib.needsRestore(put('u')), true);
+    assert.equal(lib.needsRestore({ name: 'e', method: 'POST', path: '/v4/b', body: [{ command: 'edit', parameters: [] }], expect: { status: 200 } }), true, 'a bulk edit');
+    assert.equal(lib.needsRestore({ name: 'c', method: 'POST', path: '/v4/b', body: [{ command: 'create', parameters: [] }], expect: { status: 200 } }), false, 'a bulk create only adds');
+    assert.equal(lib.needsRestore(get('r')), false);
+    const out = lib.deriveLowerTests(def([{ ...put('Update'), path: '/v3/data' }, get('Read')]));
+    assert.deepEqual(out.tests.map((t) => t.name), ['Update', 'Update [V2]', 'Update [V1]', 'Update [restore V3]', 'Read', 'Read [V1]']);
+    const restore = out.tests[3];
+    assert.equal(restore.path, '/v3/data', "the restore step goes to the source's own version");
+    assert.deepEqual([restore.derivedFrom, restore.method, restore.body], ['Update', 'PUT', [{ value: 'fixed' }]]);
+    assert.match(restore.description, /^Restores the data after the lower-version copies of "Update"/);
+    assert.deepEqual([out.report.copies, out.report.restores], [3, 1]);
+    // a copy and its restore step are lower-version tests, whatever version their path has
+    const { isLatestVersion, latestIndex } = await import('../src/versions.js');
+    const idx = latestIndex(out.tests);
+    assert.deepEqual(out.tests.map((t) => isLatestVersion(t, idx)), [true, false, false, false, true, false]);
+  });
+
+  test('regenerating keeps the copies that exist (adjusted expectations survive), drops orphans, and regenerate: true starts over', () => {
+    const base = [get('A'), put('B')];
+    const made = lib.deriveLowerTests(def(base)).tests;
+    const adjusted = made.map((t) => (t.name === 'A [V1]' ? { ...t, expect: { status: 200, body: { '$.ok': 'adjusted for v1' } } } : t));
+    const again = lib.deriveLowerTests(def(adjusted));
+    assert.deepEqual(again.tests, adjusted, 'the adjusted copy is kept as it is');
+    assert.equal(again.report.kept, 3, 'A [V1], B [V1] and the restore step were already there');
+    assert.deepEqual(lib.deriveLowerTests(def(adjusted), { regenerate: true }).tests, made, 'regenerate: every copy starts over as its source');
+    // the source is gone (renamed or removed): its copies are dropped, the others stay
+    const orphaned = adjusted.filter((t) => t.name !== 'A');
+    assert.deepEqual(lib.deriveLowerTests(def(orphaned)).tests.map((t) => t.name), ['B', 'B [V1]', 'B [restore V2]']);
+    // a copy is only kept for ITS source
+    const stolen = adjusted.map((t) => (t.name === 'A [V1]' ? { ...t, derivedFrom: 'Something else' } : t));
+    assert.deepEqual(lib.deriveLowerTests(def(stolen)).tests.find((t) => t.name === 'A [V1]').expect, get('A').expect, 'not kept: it belonged to another source, so it is made again from this one');
+  });
+
   test('validate: derivedFrom must name a test of the same API; a copy is lower in the plan and marked in the API details', async () => {
     const ok = lib.deriveLowerTests(def([get('A')])).tests;
     assert.deepEqual(validateApi({ name: 'F', tests: ok }), []);
@@ -2211,9 +2257,9 @@ describe('lower-version copies (src/derive.js)', () => {
       const negative = planRun({ apis: ['LowFam'], scenario: 'negative', dependencies: 'setup' }).plan.find((a) => a.name === 'LowFam');
       assert.equal(negative.total, 1, 'a negative run keeps the source update as its setup step, but not its copy');
       const all = planRun({ apis: ['LowFam'], dependencies: 'setup' }).plan.find((a) => a.name === 'LowFam');
-      assert.deepEqual([all.total, all.latestTests, all.lowerTests], [4, 2, 2], 'with the lower versions every test runs');
+      assert.deepEqual([all.total, all.latestTests, all.lowerTests], [5, 2, 3], 'with the lower versions every test runs, the restore step of the update too (it belongs to the lower pass)');
       const { getApiDetails } = await import('../src/viewer-api.js');
-      assert.deepEqual(getApiDetails().find((a) => a.name === 'LowFam').tests.map((t) => [t.name, t.lower]), [['Read items', false], ['Read items [V1]', true], ['Update items', false], ['Update items [V1]', true]]);
+      assert.deepEqual(getApiDetails().find((a) => a.name === 'LowFam').tests.map((t) => [t.name, t.lower]), [['Read items', false], ['Read items [V1]', true], ['Update items', false], ['Update items [V1]', true], ['Update items [restore V2]', true]]);
     } finally { fs.rmSync(path.join(process.env.API_APIS_DIR, 'lowfam.json'), { force: true }); }
   });
 
@@ -2231,15 +2277,15 @@ describe('lower-version copies (src/derive.js)', () => {
     try {
       const dry = await run('--api', 'LowCli', '--dry-run');
       assert.equal(dry.status, 0, dry.out);
-      assert.match(dry.out, /lowcli\.json: 4 lower-version test\(s\) from 2 test\(s\) above v1 \(V2 2, V1 2\)/);
+      assert.match(dry.out, /lowcli\.json: 4 lower-version test\(s\) \+ 1 restore step\(s\) from 2 test\(s\) above v1 \(V2 2, V1 2\), 0 already there and kept/);
       assert.equal(fs.readFileSync(file, 'utf8'), original, 'a dry run writes nothing');
       assert.equal((await run('--api', 'lowcli')).status, 0);
       const written = JSON.parse(fs.readFileSync(file, 'utf8'));
-      assert.deepEqual(written.tests.map((t) => t.name), ['Read', 'Read [V2]', 'Read [V1]', 'Update', 'Update [V2]', 'Update [V1]']);
+      assert.deepEqual(written.tests.map((t) => t.name), ['Read', 'Read [V2]', 'Read [V1]', 'Update', 'Update [V2]', 'Update [V1]', 'Update [restore V3]']);
       const again = fs.readFileSync(file, 'utf8');
       await run('--api', 'lowcli');
       assert.equal(fs.readFileSync(file, 'utf8'), again, 'running it again changes nothing');
-      assert.match((await run('--api', 'lowcli', '--remove')).out, /removed 4 generated lower-version test\(s\)/);
+      assert.match((await run('--api', 'lowcli', '--remove')).out, /removed 5 generated lower-version test\(s\)/);
       assert.equal(fs.readFileSync(file, 'utf8'), original, 'removing the copies restores the file exactly');
       const bad = await run('--api', 'No Such Api');
       assert.notEqual(bad.status, 0);

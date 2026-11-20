@@ -95,7 +95,7 @@ function* strings(value) {
   else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) { yield k; yield* strings(v); }
 }
 
-const REF = /\{\{\s*(vars|env|config)\.([^}\s|]+?)\s*(?:\|\s*text\s*)?\}\}/g;   // {{vars.x}} and the text cast {{vars.x|text}}
+const REF = /\{\{\s*(vars|env|config)\.([^}\s|]+?)\s*(?:\|\s*(?:text|usDate)\s*)?\}\}/g;   // {{vars.x}}, the text cast {{vars.x|text}} and the V1 date format {{vars.x|usDate}}
 const rootName = (n) => n.split(/[.[]/)[0];
 function refsOf(value) {
   const out = [];

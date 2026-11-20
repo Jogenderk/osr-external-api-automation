@@ -57,19 +57,51 @@ export function lowerCopy(t, from, k) {
   };
 }
 
+/**
+ * Does a lower-version copy of this test leave the data in a state the NEXT tests of the latest version could misread? Yes for an update (PUT / PATCH) and a bulk edit:
+ * a lower version may store the same values differently (unrounded, another date format) or apply the valid part of a rejected request. Such a source gets a restore step.
+ */
+export function needsRestore(t) {
+  const m = String(t.method ?? '').toUpperCase();
+  return REPEATABLE_WRITES.includes(m) || (m === 'POST' && Array.isArray(t.body) && t.body.some((c) => c?.command === 'edit'));
+}
+
+/** The restore step of a source: the same request sent again to the source's own version, right after its lower-version copies, so the later tests see the data as the latest version stores it. */
+export function restoreStep(t, from) {
+  const { extract, setVars, provides, issue, skip, name, description, ...rest } = structuredClone(t);
+  return {
+    name: `${name} [restore V${from}]`,
+    derivedFrom: name,
+    description: `Restores the data after the lower-version copies of "${name}": the same request sent to V${from} again, because a lower version may store the same values differently (unrounded, another date format) and the next tests of V${from} would misread them. It belongs to the lower-version pass.${description ? ` Source: ${description}` : ''}`,
+    ...rest,
+  };
+}
+
 /** The tests of an API without its generated copies. */
 export const withoutCopies = (tests) => tests.filter((t) => !t.derivedFrom);
 
 /**
- * Copies of the safe tests of one API at every lower version, each right after its source.
- * covered: Set of "<operationKey>|<k>" for calls that already have REAL tests at version k somewhere in the suite (those versions are not copied again).
- * Returns { tests, report } - the new list of tests (existing copies are replaced) and what was copied / left out and why.
+ * Copies of the safe tests of one API at every lower version, each right after its source (an update or bulk edit gets a restore step after its copies).
+ * A copy or restore step that already exists (same name) is KEPT as it is, so expectations adjusted by hand survive; one whose source is gone is dropped.
+ *   regenerate: true  - ignore the existing ones and make every copy again (the expectations start over as the source's)
+ *   covered: Set of "<operationKey>|<k>" for calls that already have REAL tests at version k somewhere in the suite (those versions are not copied)
+ * Returns { tests, report } - the new list of tests and what was made / kept / left out and why.
  */
-export function deriveLowerTests(def, { covered = new Set() } = {}) {
+export function deriveLowerTests(def, { covered = new Set(), regenerate = false } = {}) {
   const sources = withoutCopies(def.tests ?? []);
+  const existing = regenerate ? new Map() : new Map((def.tests ?? []).filter((t) => t.derivedFrom).map((t) => [t.name, t]));
   const used = new Set(sources.map((t) => t.name));
-  const report = { sources: 0, copies: 0, byVersion: {}, notCopied: { unsafe: [], covered: 0, skipped: 0 } };
+  const report = { sources: 0, copies: 0, restores: 0, kept: 0, byVersion: {}, notCopied: { unsafe: [], covered: 0, skipped: 0 } };
   const tests = [];
+  /** the existing test of that name when it still belongs to this source, else the new one (named so that no other test has the name) */
+  const place = (fresh, source) => {
+    const prior = existing.get(fresh.name);
+    if (prior && prior.derivedFrom === source.name && !used.has(prior.name)) { used.add(prior.name); report.kept++; return prior; }
+    const base = fresh.name;
+    for (let n = 2; used.has(fresh.name); n++) fresh.name = `${base} (${n})`;
+    used.add(fresh.name);
+    return fresh;
+  };
   for (const t of sources) {
     tests.push(t);
     const from = pathVersion(t);
@@ -78,15 +110,14 @@ export function deriveLowerTests(def, { covered = new Set() } = {}) {
     if (t.skip) { report.notCopied.skipped++; continue; }
     const why = unsafeReason(t);
     if (why) { report.notCopied.unsafe.push({ test: t.name, version: `v${from}`, why }); continue; }
+    let made = 0;
     for (let k = from - 1; k >= 1; k--) {
       if (covered.has(`${operationKey(t)}|${k}`)) { report.notCopied.covered++; continue; }
-      const copy = lowerCopy(t, from, k);
-      for (let n = 2; used.has(copy.name); n++) copy.name = `${t.name} [V${k}] (${n})`;
-      used.add(copy.name);
-      tests.push(copy);
-      report.copies++;
+      tests.push(place(lowerCopy(t, from, k), t));
+      made++; report.copies++;
       report.byVersion[`v${k}`] = (report.byVersion[`v${k}`] ?? 0) + 1;
     }
+    if (made && needsRestore(t)) { tests.push(place(restoreStep(t, from), t)); report.restores++; }
   }
   return { tests, report };
 }

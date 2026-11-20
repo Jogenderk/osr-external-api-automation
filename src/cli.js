@@ -30,7 +30,7 @@ Commands:
   export     Export a finished run to share it: ONE html file = the viewer with all the data (opens anywhere), and/or a CSV for Excel
                                                                                            (--run <id|latest>, --format html|csv|all, --out <file|folder>; default folder exports/)
   prune      Delete old run folders, keeping the newest N                                  (--keep <n>)
-  lower-versions  Copy the tests that are safe to repeat to every LOWER version of their API call, as real tests right after their source (--api <name|file> ..., --dry-run, --remove, --skip-covered)
+  lower-versions  Copy the tests that are safe to repeat to every LOWER version of their API call, as real tests right after their source (--api <name|file> ..., --dry-run, --remove, --regenerate, --skip-covered; copies that already exist are kept, so adjusted expectations survive)
   baseline   Rebuild what 'slower than the previous run' compares with, from the saved runs  (--env <name>; every run keeps it up to date by itself)
 
 Run options:
@@ -72,7 +72,7 @@ const { values, positionals } = parseArgs({
     strict: { type: 'boolean' }, md: { type: 'boolean' }, run: { type: 'string' }, keep: { type: 'string' }, format: { type: 'string' },
     scenario: { type: 'string' }, deps: { type: 'string' }, name: { type: 'string' }, versions: { type: 'string', multiple: true },
     group: { type: 'string', short: 'g', multiple: true }, parallel: { type: 'boolean' },
-    'dry-run': { type: 'boolean' }, remove: { type: 'boolean' }, 'skip-covered': { type: 'boolean' },
+    'dry-run': { type: 'boolean' }, remove: { type: 'boolean' }, 'skip-covered': { type: 'boolean' }, regenerate: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -162,7 +162,7 @@ if (command === 'list') {
 } else if (command === 'lower-versions') {
   // where an API call is tested at version N, versions 1 .. N-1 exist too: copy the tests that are safe to repeat to each of them (src/derive.js)
   try {
-    if (!values.api?.length) throw new Error('Name the APIs: node src/cli.js lower-versions --api <name|file> [--api ...] [--dry-run] [--remove] [--skip-covered]');
+    if (!values.api?.length) throw new Error('Name the APIs: node src/cli.js lower-versions --api <name|file> [--api ...] [--dry-run] [--remove] [--regenerate] [--skip-covered]');
     const everything = loadApis();
     const targets = values.api.map((k) => { const e = findApi(everything, k); if (!e) throw new Error(`API "${k}" not found. Run "list" to see available APIs.`); if (e.errors.length) throw new Error(`${e.file} is invalid: ${e.errors.join('; ')}`); return e; });
     // every lower version gets its copies, whatever hand-written tests exist for the call; --skip-covered leaves out the versions a call already has REAL tests at (anywhere in the suite)
@@ -172,11 +172,11 @@ if (command === 'list') {
       let tests, line;
       if (values.remove) { tests = withoutCopies(e.def.tests); line = `${e.file}: removed ${before - tests.length} generated lower-version test(s)`; }
       else {
-        const out = deriveLowerTests(e.def, { covered });
+        const out = deriveLowerTests(e.def, { covered, regenerate: values.regenerate });
         tests = out.tests;
         const per = Object.entries(out.report.byVersion).map(([v, n]) => `${v.toUpperCase()} ${n}`).join(', ') || 'none';
         const nc = out.report.notCopied;
-        line = `${e.file}: ${out.report.copies} lower-version test(s) from ${out.report.sources} test(s) above v1 (${per}) | not copied: ${nc.unsafe.length} unsafe, ${nc.covered} already covered, ${nc.skipped} skipped`;
+        line = `${e.file}: ${out.report.copies} lower-version test(s) + ${out.report.restores} restore step(s) from ${out.report.sources} test(s) above v1 (${per}), ${out.report.kept} already there and kept | not copied: ${nc.unsafe.length} unsafe, ${nc.covered} already covered, ${nc.skipped} skipped`;
         const reasons = {};
         for (const u of nc.unsafe) (reasons[u.why] ??= []).push(u.test);
         for (const [why, names] of Object.entries(reasons)) line += `\n    ${names.length} not copied because ${why}${names.length <= 3 ? `: ${names.join('; ')}` : ''}`;
