@@ -12,7 +12,7 @@ import { resolveGroup, groupsOfPlan, standaloneTags } from './groups.js';
 import { applicableTests } from './when.js';
 import { envFor, isProduction, productionRefusal } from './environments.js';
 import { loadBaseline, saveBaseline, slowerThanBefore, perfSettings, baselineKey } from './baseline.js';
-import { versionOf, parseVersionChoice, compareVersions, latestIndex, isLatestVersion, LATEST } from './versions.js';
+import { versionOf, parseVersionChoice, compareVersions, latestIndex, versionRole, isLowerVersion, LATEST } from './versions.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NO_CONTROL = { gate: async () => 'run', stopped: false };
@@ -25,7 +25,8 @@ function pickBaseUrl(api, envName, envCfg, ctx) {
 
 /**
  * "Latest" over the whole suite: Map(call -> highest version number any test uses for it), from every API except the token pre-test (it belongs to no version).
- * A test is the latest version of its call when its version is that number (src/versions.js: isLatestVersion).
+ * A test is the latest version of its call when its version is that number and the call has several versions; a call with ONE version has only that default version, which
+ * is neither latest nor lower (src/versions.js: versionRole).
  */
 export function suiteLatest(everything, envVars, preTestFile) {
   return latestIndex(everything.filter((e) => !e.errors.length && e.file !== preTestFile).flatMap((e) => applicableTests(e.def, envVars)));
@@ -72,6 +73,9 @@ async function runTest(api, test, ctx, baseUrl, settings, control, hooks = {}) {
   }
   return result;
 }
+
+/** Why a test failed, in one line: the error, or the checks that did not hold. */
+const criticalWhy = (r) => r.error ?? (r.assertions ?? []).filter((a) => !a.pass).map((a) => `${a.desc}: ${a.message}`).join('; ');
 
 /** A positive test that stores values (extract / setVars): later tests need them. This is all a prerequisite API (token, entity, period) has to run. */
 const producesValues = (t) => !t.skip && scenarioOf(t) === 'positive' && Boolean(t.extract || t.setVars);
@@ -194,7 +198,7 @@ export function planRun(options = {}) {
       const v = versionOf(t);
       if (!v) continue;
       versionCounts[v] = (versionCounts[v] ?? 0) + 1;
-      if (!isLatestVersion(t, latest)) lowerTests++;
+      if (isLowerVersion(t, latest)) lowerTests++;
     }
   }
   const availableVersions = Object.keys(versionCounts).sort(compareVersions);
@@ -204,7 +208,9 @@ export function planRun(options = {}) {
   // every version that exists chosen = no limit at all (the same run as without the choice, the same name); "latest" with no older version in the selection is no limit either
   const chosenVersions = Array.isArray(askedVersions) && availableVersions.some((v) => !askedVersions.includes(v)) ? askedVersions : null;
   const latestOnly = askedLatest && lowerTests > 0;
-  const versionOk = (entry, t) => !versionedApi(entry) || !versionOf(t) || (latestOnly ? isLatestVersion(t, latest) : !chosenVersions || chosenVersions.includes(versionOf(t)));
+  // 'latest' leaves out only the LOWER versions: a call with ONE version (V1 only) has no newer and no older one, so it stays in the latest-versions run and, like everything,
+  // in the run that includes the lower versions (a literal list of versions, --versions v1,v2, stays literal)
+  const versionOk = (entry, t) => !versionedApi(entry) || !versionOf(t) || (latestOnly ? !isLowerVersion(t, latest) : !chosenVersions || chosenVersions.includes(versionOf(t)));
 
   /** The tests of one API that this run would execute before the unnecessary prerequisite steps are removed: [{ test, setup }]. */
   const candidatesFor = (entry) => {
@@ -227,9 +233,9 @@ export function planRun(options = {}) {
   /** The tests of one API that this run executes, in order: [{ test, setup }]. */
   const testsFor = (entry) => prerequisiteItems.get(entry.file) ?? candidatesFor(entry);
   const versionTally = (items, versioned, latestIdx) => {
-    const v = versioned ? items.filter((i) => versionOf(i.test)) : [];
-    const newest = v.filter((i) => isLatestVersion(i.test, latestIdx)).length;
-    return { latestTests: newest, lowerTests: v.length - newest };
+    const roles = versioned ? items.map((i) => versionRole(i.test, latestIdx)) : [];
+    const count = (role) => roles.filter((r) => r === role).length;
+    return { latestTests: count('latest'), lowerTests: count('lower'), onlyTests: count('only') };
   };
   const plan = selected.map((e) => {
     const items = e.errors.length ? [] : testsFor(e);
@@ -239,7 +245,7 @@ export function planRun(options = {}) {
       positive: items.filter((i) => scenarioOf(i.test) === 'positive').length, negative: items.filter((i) => scenarioOf(i.test) === 'negative').length,
       tags: e.def?.tags ?? [],   // the viewer groups the APIs of a run by their group tag (Reporting Entity APIs, Template Entity APIs, ...), also those that have not started yet
       role: e.file === preTest?.file ? 'pre-test' : requested.has(e.file) ? 'selected' : 'dependency',
-      ...versionTally(items, versionedApi(e), latest),   // latestTests / lowerTests: planned tests that are the newest / an older version of their call
+      ...versionTally(items, versionedApi(e), latest),   // latestTests / lowerTests / onlyTests: planned tests that are the newest / an older version of their call / the only version of it
     };
   });
   // a group run needs an API of its own: the token pre-test, which every group shares, is not a run
@@ -322,7 +328,7 @@ export async function runSuite(options = {}) {
   const snapshot = (status) => ({
     meta: {
       schema: 2, status, env: envName, baseUrl: envCfg.baseUrl, startedAt: started.toISOString(), updatedAt: new Date().toISOString(),
-      durationMs: Date.now() - started.getTime(), name: runName, plan, groups,
+      durationMs: Date.now() - started.getTime(), name: runName, plan, groups, ...(critical ? { criticalStop: critical } : {}),
       filters: { apis: options.apis, tags: options.tags, test: options.test, scenario, dependencies, ...(versions.latest ? { versions: LATEST } : versions.chosen ? { versions: versions.chosen } : {}), ...(group ? { group: group.tag, groupName: group.name } : {}) },
     },
     summary: summarize(),
@@ -338,6 +344,7 @@ export async function runSuite(options = {}) {
   const pauseHooks = { onPause: () => live?.pause(), onResume: () => live?.resume() };
   const preTestFile = plan.find((a) => a.role === 'pre-test')?.file;
   let preTestFailure = null;
+  let critical = null;   // a test marked `critical` failed: the flow cannot go on without it, so the run ends right there (meta.criticalStop says which test and why)
   live?.begin();
   if (live) writeRunInfo(live.dir, { name: runName, auto: !options.name });
   options.onStart?.({ id: runId, name: runName, startedAt: started.toISOString(), env: envName, plan, total: plan.reduce((n, a) => n + a.total, 0) });
@@ -346,7 +353,7 @@ export async function runSuite(options = {}) {
     let stop = false;       // bail: stop after the first failure
     let stopped = false;    // the user stopped the run
     for (const entry of selected) {
-      if (stop || stopped) break;
+      if (stop || stopped || critical) break;
       if (await control.gate(pauseHooks) === 'stop') { stopped = true; break; }
       const api = entry.def;
       const apiResult = {
@@ -378,12 +385,18 @@ export async function runSuite(options = {}) {
         live?.testStart(apiResult.name, test.name, scenarioOf(test));
         const r = await runTest(api, test, ctx, baseUrl, settings, control, { onPoll: (n, max) => live?.testPoll(n, max) });
         if (setup) r.setup = true;   // ran only because other tests need its values (negative run / prerequisite API)
-        { const v = entry.file === tokenFile ? null : versionOf(test); if (v) { r.version = v; if (!isLatestVersion(test, latestIdx)) r.lowerVersion = true; } }   // the viewer colours latest and lower versions differently
+        { const v = entry.file === tokenFile ? null : versionOf(test); if (v) { r.version = v; const role = versionRole(test, latestIdx); if (role === 'lower') r.lowerVersion = true; else if (role === 'only') r.onlyVersion = true; } }   // the viewer colours latest, lower and only versions differently
         if (r.status === 'passed') { const slow = slowerThanBefore(baseline.get(baselineKey(apiResult.name, test.name)), r.durationMs, perf); if (slow) r.perf = slow; }   // a warning, the test stays passed
         if (entry.file === preTestFile && test.extract && ['failed', 'error'].includes(r.status)) preTestFailure ??= { test: test.name, why: r.error ?? r.assertions.filter((a) => !a.pass).map((a) => a.message).join('; ') };
         apiResult.tests.push(r);
         live?.testDone(r);
         log({ type: 'test', api: apiResult, test: r });
+        // a critical step (creating the reporting entity, the financial period...) that fails ends the run: everything after it needs what it creates, so the rest would only
+        // fail in a cascade. Applies when the step runs as a setup step too. The run keeps the failed test as its result; nothing after it is run.
+        if (test.critical && ['failed', 'error'].includes(r.status)) {
+          critical = { api: apiResult.name, test: test.name, reason: String(test.critical), why: criticalWhy(r), status: r.status };
+          break;
+        }
         if (settings.bail && ['failed', 'error'].includes(r.status)) { stop = true; break; }
         if (settings.delayBetweenTestsMs) await sleep(settings.delayBetweenTestsMs);
       }
@@ -391,7 +404,8 @@ export async function runSuite(options = {}) {
       // without the token (the pre-test) every other test would only report "Unresolved variable": say what is wrong and end the run
       if (preTestFailure && entry.file === preTestFile) throw new Error(`Pre-test failed - ${api.name} / ${preTestFailure.test}: ${preTestFailure.why}. Nothing else was run.`);
     }
-    const status = stopped ? 'stopped' : 'finished';
+    if (critical) critical.notRun = Math.max(0, plan.reduce((n, a) => n + a.total, 0) - apiResults.reduce((n, a) => n + a.tests.length, 0));   // planned tests that were never started
+    const status = stopped || critical ? 'stopped' : 'finished';
     const result = snapshot(status);
     if (options.baseline !== false && perf.enabled) saveBaseline(envName, apiResults, runId, started.toISOString());   // the next run compares with this one
     live?.finish(result, status);

@@ -143,6 +143,7 @@
   "tests": [
     {
       "name": "Reporting Entities: create the entity",
+      "critical": "Every other test works on this reporting entity: without it the complete flow cannot run.",
       "description": "Smoke test of this API operation. The request and the checks are those of \"Create reporting entity\" (apis/reporting-entities.json, test 1), without the checks that need data this flow does not create.",
       "scenario": "positive",
       "method": "POST",
@@ -336,6 +337,7 @@
     },
     {
       "name": "Financial Periods: create a financial period (asynchronous)",
+      "critical": "Every other test works on this financial period: without it the complete flow cannot run.",
       "description": "Smoke test of this API operation. The request and the checks are those of \"Create financial period\" (apis/financial-periods.json, test 9), without the checks that need data this flow does not create.",
       "scenario": "positive",
       "method": "POST",
@@ -377,6 +379,7 @@
     },
     {
       "name": "Financial Periods: the create operation becomes Success (operation status)",
+      "critical": "The financial period is created asynchronously and must reach Success: without a ready period the complete flow cannot run.",
       "description": "Smoke test of this API operation. The request and the checks are those of \"Poll operation until Success\" (apis/financial-periods.json, test 11), without the checks that need data this flow does not create.",
       "scenario": "positive",
       "method": "GET",

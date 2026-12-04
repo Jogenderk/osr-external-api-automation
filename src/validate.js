@@ -13,7 +13,7 @@ const AUTH_REQUIRED = {
 };
 
 const API_KEYS = new Set(['name', 'description', 'tags', 'order', 'baseUrl', 'baseUrls', 'auth', 'headers', 'query', 'timeoutMs', 'retries', 'dependsOn', 'setVars', 'tests']);
-const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'version', 'derivedFrom', 'followRedirects', 'issue', 'when', 'provides']);
+const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'version', 'derivedFrom', 'followRedirects', 'issue', 'when', 'provides', 'critical']);
 const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'bytes', 'schema']);
 const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts', 'readOnly']);
 
@@ -230,7 +230,12 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
       for (const k of Object.keys(t.poll ?? {})) if (!POLL_KEYS.has(k)) add('warning', where, `unknown poll key "${k}"`);
 
       defineAll(t.setVars, where);
-      const { setVars, extract, description, issue, provides, skip, name, ...rest } = t;
+      const { setVars, extract, description, issue, provides, critical, skip, name, ...rest } = t;
+      // critical: the reason the flow cannot go on without this step; when it fails or errors the run ends right there (nothing after it is run)
+      if (critical !== undefined) {
+        if (typeof critical !== 'string' || !critical.trim()) add('error', where, '"critical" must be a text that says why the flow cannot go on when this step fails');
+        else if (skip || [].concat(t.expect?.status ?? []).some((s) => s >= 400) || t.scenario === 'negative') add('warning', where, '"critical" has no effect on a skipped or negative test: a negative test is meant to get an error answer');
+      }
       // provides: the reason this step must run whenever the API is only a prerequisite (data the dependent APIs use by name, a state they need)
       if (provides !== undefined) {
         if (typeof provides !== 'string' || !provides.trim()) add('error', where, '"provides" must be a text that says what the step leaves for the dependent APIs');

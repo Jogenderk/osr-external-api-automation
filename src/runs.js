@@ -48,7 +48,7 @@ function summarize(id) {
   if (!meta) {
     const r = JSON.parse(fs.readFileSync(file, 'utf8'));
     // groups = the API groups the run touches (config.groups tags): two runs may execute at the same time only when they share none; absent in older runs
-    meta = { id, startedAt: r.meta.startedAt, env: r.meta.env, durationMs: r.meta.durationMs, filters: r.meta.filters, groups: r.meta.groups, summary: r.summary, status: r.meta.status ?? 'finished' };
+    meta = { id, startedAt: r.meta.startedAt, env: r.meta.env, durationMs: r.meta.durationMs, filters: r.meta.filters, groups: r.meta.groups, summary: r.summary, status: r.meta.status ?? 'finished', ...(r.meta.criticalStop ? { criticalStop: r.meta.criticalStop } : {}) };
     metaCache.set(id, { mtimeMs, meta });
   }
   // the name the user (or the engine) gave the run; runs from before names existed get the suggestion for what they ran
@@ -62,7 +62,7 @@ function summarize(id) {
   const finished = live.status === 'finished';
   return {
     ...named, status: finished ? 'finished' : live.status,
-    ...(finished ? {} : { progress: live.progress, current: live.current, counts: live.counts, updatedAt: live.updatedAt, ...(live.error ? { error: live.error } : {}) }),
+    ...(finished ? {} : { progress: live.progress, current: live.current, counts: live.counts, updatedAt: live.updatedAt, ...(live.error ? { error: live.error } : {}), ...(live.criticalStop ? { criticalStop: live.criticalStop } : {}) }),
   };
 }
 

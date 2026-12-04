@@ -71,10 +71,11 @@ export class LiveRun {
 
   resume() { this.status = 'running'; this.writeLive(); }
 
-  /** Final result: written to results.json right away, before the reporter adds junit/html. status: finished | stopped (the user stopped it). */
+  /** Final result: written to results.json right away, before the reporter adds junit/html. status: finished | stopped (the user stopped it, or a critical test failed: result.meta.criticalStop). */
   finish(result, status = 'finished') {
     this.stop();
     this.status = status;
+    this.criticalStop = result.meta?.criticalStop;   // the viewer tells "a critical step failed" from "stopped by the user"
     try { writeJsonAtomic(path.join(this.dir, 'results.json'), result); } catch { /* ignore */ }
     this.writeLive();
   }
@@ -98,6 +99,7 @@ export class LiveRun {
       id: this.id, status: this.status, pid: process.pid, env: this.env, startedAt: this.startedAt, updatedAt: new Date().toISOString(),
       progress: { done: this.done, total: this.total }, current: this.current, counts: { ...this.counts }, plan: this.plan,
       ...(this.error ? { error: this.error } : {}),
+      ...(this.criticalStop ? { criticalStop: this.criticalStop } : {}),
     };
   }
 

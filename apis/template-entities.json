@@ -60,6 +60,7 @@
     },
     {
       "name": "Create template entity",
+      "critical": "Every other test works on this template entity: without it the complete flow cannot run.",
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities",
       "description": "Body {code, name, startDate, endDate, templateId} (the reporting entity takes {code, name}). The answer carries execution.operationId: the financial period is created together with the entity, its id comes from that operation (next tests).",
@@ -282,6 +283,7 @@
     },
     {
       "name": "Poll operation until Success",
+      "critical": "The template entity and its financial period are created asynchronously and must reach Success: without them the complete flow cannot run.",
       "provides": "The template entity and its financial period are Ready (the create is asynchronous): Template Versions (Template) lists nothing until the period exists and reads no variable of this step. Not verified yet (the template-entity APIs were never run): kept to be safe.",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/operations/{{vars.financialPeriodOperationId}}",

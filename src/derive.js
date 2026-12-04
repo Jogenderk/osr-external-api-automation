@@ -46,7 +46,7 @@ export function unsafeReason(t) {
 
 /** The copy of one test for version k (the source is at version `from`): same request and expectations, no variables of its own, a path at /v<k>/. */
 export function lowerCopy(t, from, k) {
-  const { extract, setVars, provides, issue, skip, name, description, ...rest } = structuredClone(t);   // a copy never stores values (the source's stay), never repeats a documented defect, never starts skipped
+  const { extract, setVars, provides, critical, issue, skip, name, description, ...rest } = structuredClone(t);   // a copy never stores values (the source's stay), never repeats a documented defect, never starts skipped
   const path = String(rest.path).replace(new RegExp(`/v${from}(?=/|$|\\?)`, 'i'), `/v${k}`);
   return {
     name: `${name} [V${k}]`,
@@ -68,7 +68,7 @@ export function needsRestore(t) {
 
 /** The restore step of a source: the same request sent again to the source's own version, right after its lower-version copies, so the later tests see the data as the latest version stores it. */
 export function restoreStep(t, from) {
-  const { extract, setVars, provides, issue, skip, name, description, ...rest } = structuredClone(t);
+  const { extract, setVars, provides, critical, issue, skip, name, description, ...rest } = structuredClone(t);
   return {
     name: `${name} [restore V${from}]`,
     derivedFrom: name,

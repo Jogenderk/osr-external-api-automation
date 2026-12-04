@@ -29,6 +29,30 @@
         "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
+    "uat": {
+      "label": "UAT (S51)",
+      "baseUrl": "https://api-uat.onesourcetax.com",
+      "envPrefix": "UAT_",
+      "vars": {
+        "cmid": "1",
+        "cmEnabled": true
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
+    "uat42": {
+      "label": "UAT (S42 - Non CM)",
+      "baseUrl": "https://api-uat.onesourcetax.com",
+      "envPrefix": "UAT42_",
+      "vars": {
+        "cmid": "1",
+        "cmEnabled": false
+      },
+      "headers": {
+        "X-Lonestar-Cmid": "{{config.cmid}}"
+      }
+    },
     "apac": {
       "label": "APAC (Q10)",
       "baseUrl": "https://api-apac.onesourcetax.com",

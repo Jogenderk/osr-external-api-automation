@@ -753,6 +753,91 @@ describe('run scope, names and control', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  describe('critical steps (the reporting entity / financial period creation): a failure ends the run right there', () => {
+    const bearer = { type: 'bearer', token: '{{vars.accessToken}}' };
+    const write = (name, def) => fs.writeFileSync(path.join(process.env.API_APIS_DIR, `${name}.json`), JSON.stringify(def));
+    const cleanup = () => ['critA', 'critB'].forEach((n) => fs.rmSync(path.join(process.env.API_APIS_DIR, `${n}.json`), { force: true }));
+    const REASON = 'Every other test works on this entity: without it the complete flow cannot run.';
+    const defs = (critical) => {
+      write('critA', { name: 'CritA', order: 50, dependsOn: ['Auth'], auth: bearer, tests: [critical, { name: 'After the critical step', method: 'GET', path: '/items', expect: { status: 200 } }, { name: 'Unknown path is negative', method: 'GET', path: '/missing', expect: { status: 404 } }] });
+      write('critB', { name: 'CritB', order: 51, dependsOn: ['CritA'], auth: bearer, tests: [{ name: 'Another API', method: 'GET', path: '/items', expect: { status: 200 } }] });
+    };
+    const run = (options, id) => { const dir = path.join(process.env.API_REPORTS_DIR, id); return runSuite({ apis: ['CritA', 'CritB'], dependencies: 'setup', live: { dir }, ...options }).then((result) => ({ result, dir })); };
+
+    test('a critical test that FAILS stops the run: status stopped, the failure is the result, nothing after it is started, and every view says so', async () => {
+      defs({ name: 'Create the entity', critical: REASON, method: 'GET', path: '/missing', expect: { status: 200 } });
+      try {
+        const { result, dir } = await run({}, '2026-02-07T00-00-00-000Z');
+        assert.equal(result.meta.status, 'stopped');
+        assert.deepEqual(result.apis.map((a) => a.name), ['Auth', 'CritA'], 'the next API was never started');
+        assert.deepEqual(result.apis.find((a) => a.name === 'CritA').tests.map((t) => `${t.name}:${t.status}`), ['Create the entity:failed'], 'no test after the critical one ran');
+        assert.equal(result.summary.failed, 1);
+        assert.equal(isGreen(result), false, 'the result is a failure');
+        const cs = result.meta.criticalStop;
+        assert.equal(cs.api, 'CritA'); assert.equal(cs.test, 'Create the entity'); assert.equal(cs.reason, REASON); assert.equal(cs.status, 'failed');
+        assert.match(cs.why, /status/);
+        assert.equal(cs.notRun, 3, 'the two later tests of the API and the whole next API were planned but not run');
+        const live = readText(path.join(dir, 'live.json'));
+        assert.equal(live.status, 'stopped'); assert.equal(live.criticalStop.test, 'Create the entity');
+        assert.equal(readText(path.join(dir, 'results.json')).meta.criticalStop.test, 'Create the entity');
+        assert.equal(listRuns().find((r) => r.id === '2026-02-07T00-00-00-000Z').criticalStop.api, 'CritA', 'the run list (viewer) knows it');
+        const { summaryText } = await import('../src/reporter.js');
+        assert.match(summaryText(result), /RUN STOPPED - critical step failed \[CritA\] Create the entity/);
+        const out = writeReports(result, path.join(tmp, 'crit-report'));
+        assert.match(fs.readFileSync(out.html, 'utf8'), /Run stopped: a critical step failed/);
+        fs.rmSync(dir, { recursive: true, force: true });
+      } finally { cleanup(); }
+    });
+
+    test('an ERROR in a critical test stops the run too (here an unresolved variable)', async () => {
+      defs({ name: 'Create the entity', critical: REASON, method: 'GET', path: '/items', headers: { 'X-Id': '{{vars.neverStored}}' }, expect: { status: 200 } });
+      try {
+        const { result, dir } = await run({}, '2026-02-07T00-00-01-000Z');
+        assert.equal(result.meta.status, 'stopped');
+        assert.equal(result.meta.criticalStop.status, 'error');
+        assert.match(result.meta.criticalStop.why, /Unresolved variable/);
+        assert.equal(result.apis.find((a) => a.name === 'CritA').tests.length, 1);
+        fs.rmSync(dir, { recursive: true, force: true });
+      } finally { cleanup(); }
+    });
+
+    test('a critical test that PASSES changes nothing: the run goes on and finishes', async () => {
+      defs({ name: 'Create the entity', critical: REASON, method: 'GET', path: '/items', expect: { status: 200 } });
+      try {
+        const { result, dir } = await run({}, '2026-02-07T00-00-02-000Z');
+        assert.equal(result.meta.status, 'finished');
+        assert.equal(result.meta.criticalStop, undefined);
+        assert.equal(result.apis.find((a) => a.name === 'CritA').tests.length, 3);
+        assert.equal(result.apis.some((a) => a.name === 'CritB'), true);
+        assert.equal(readText(path.join(dir, 'live.json')).criticalStop, undefined);
+        fs.rmSync(dir, { recursive: true, force: true });
+      } finally { cleanup(); }
+    });
+
+    test('a critical step that only runs as a SETUP step (a negative run) stops the run as well', async () => {
+      defs({ name: 'Create the entity', critical: REASON, method: 'GET', path: '/missing', expect: { status: 200 }, extract: { thingId: '$.id' } });
+      try {
+        const { result, dir } = await run({ scenario: 'negative' }, '2026-02-07T00-00-03-000Z');
+        const tests = result.apis.find((a) => a.name === 'CritA').tests;
+        assert.deepEqual(tests.map((t) => `${t.name}:${t.status}:${Boolean(t.setup)}`), ['Create the entity:failed:true']);
+        assert.equal(result.meta.status, 'stopped');
+        assert.equal(result.meta.criticalStop.test, 'Create the entity');
+        fs.rmSync(dir, { recursive: true, force: true });
+      } finally { cleanup(); }
+    });
+
+    test('validate: critical is a text, and a negative or skipped test with it is a warning', () => {
+      const def = (extra) => ({ name: 'V', tags: [], tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 }, ...extra }] });
+      const lint = (extra) => lintSuite([{ file: 'v.json', errors: [], def: def(extra) }]).filter((i) => /critical/.test(i.message));
+      assert.deepEqual(lint({ critical: 'The flow needs it' }), []);
+      assert.equal(lint({ critical: true })[0].level, 'error');
+      assert.equal(lint({ critical: '  ' })[0].level, 'error');
+      assert.equal(lint({ critical: 'x', expect: { status: 404 } })[0].level, 'warning');
+      assert.equal(lint({ critical: 'x', skip: true })[0].level, 'warning');
+      assert.deepEqual(validateApi(def({ critical: 'x' })), [], 'a known test key');
+    });
+  });
+
   test('a connection reset during the TLS handshake is retried even for a POST (nothing was sent yet)', async () => {
     const net = await import('node:net');
     const dead = net.createServer((socket) => socket.end()); // a clean close before the TLS handshake is done
@@ -1130,6 +1215,27 @@ describe('deleting runs from the history', () => {
     const left = fs.readdirSync(reportsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && /^\d{4}-/.test(e.name)).map((e) => e.name);
     deleteRuns(left);
     assert.equal(fs.existsSync(latest), false, 'no run is left: the mirror is removed too');
+  });
+
+  test('the first run in a NEW environment rebuilds its baseline without opening the big result files of the other environments', async () => {
+    const { rebuildBaseline } = await import('../src/baseline.js');
+    const a = '2025-08-01T00:00:00.000Z', b = '2025-08-02T00:00:00.000Z', c = '2025-08-03T00:00:00.000Z';
+    made.push(stamp(a), stamp(b), stamp(c));
+    const other = fake(a, 7000); other.meta.env = 'other-env';
+    const mine = fake(b, 1234); mine.meta.env = 'mine-env';
+    const old = fake(c, 555); old.meta.env = 'mine-env';   // an old run without live.json: it has to be read to know its environment
+    put(stamp(a), other, { status: 'finished', env: 'other-env', updatedAt: new Date().toISOString() });
+    put(stamp(b), mine, { status: 'finished', env: 'mine-env', updatedAt: new Date().toISOString() });
+    put(stamp(c), old);
+    const opened = [];
+    const read = fs.readFileSync;
+    fs.readFileSync = (file, ...rest) => { if (String(file).endsWith('results.json')) opened.push(path.basename(path.dirname(String(file)))); return read(file, ...rest); };
+    let built;
+    try { built = rebuildBaseline('mine-env'); } finally { fs.readFileSync = read; }
+    assert.ok(!opened.includes(stamp(a)), 'the results of another environment were not opened (its live.json already says which one it is)');
+    assert.deepEqual(Object.fromEntries(Object.entries(built).map(([k, v]) => [k, { ms: v.ms, runId: v.runId }])), { 'Del API::Del test': { ms: 555, runId: stamp(c) } }, 'newest passing run of THIS environment wins; both runs of it were used');
+    assert.deepEqual(rebuildBaseline('no-run-has-this-env'), {}, 'an environment without runs gets an empty baseline');
+    for (const id of [stamp(a), stamp(b), stamp(c)]) fs.rmSync(path.join(reportsDir, id), { recursive: true, force: true });
   });
 
   test('what "slower than the previous run" compares with forgets a deleted run', async () => {
@@ -2000,14 +2106,22 @@ describe('API versions', () => {
   });
 
   test('latest: the call a test makes ignores its version, and the newest version of a call is worked out over the whole suite', () => {
-    const { operationKey, latestIndex, isLatestVersion, parseVersionChoice, versionsLabel } = versionsLib;
+    const { operationKey, latestIndex, isLatestVersion, versionRole, parseVersionChoice, versionsLabel } = versionsLib;
     assert.equal(operationKey({ method: 'post', path: '/statutory-reporting/v3/reporting-entities/{{vars.entityId}}/journals?x=1' }), 'POST /statutory-reporting/vN/reporting-entities/{x}/journals');
     assert.equal(operationKey({ method: 'GET', path: '/v2/items/' }), 'GET /vN/items', 'a trailing slash does not make another call');
     assert.equal(operationKey({ method: 'GET', path: '/a/{{$badGuid}}/b' }), operationKey({ method: 'GET', path: '/a/{{vars.id}}/b' }), 'every id placeholder is the same call');
     assert.notEqual(operationKey({ method: 'PUT', path: '/v1/items' }), operationKey({ method: 'GET', path: '/v1/items' }), 'the method is part of the call');
     const tests = [{ method: 'PUT', path: '/v3/j/{{vars.id}}' }, { method: 'PUT', path: '/v2/j/{{vars.id}}' }, { method: 'GET', path: '/v2/j' }, { method: 'GET', path: '/plain' }];
     const idx = latestIndex(tests);
-    assert.deepEqual(tests.map((t) => isLatestVersion(t, idx)), [true, false, true, true], 'v2 of the update is older than v3; a call with one version, and a call without a version, are their own latest');
+    assert.deepEqual(tests.map((t) => versionRole(t, idx)), ['latest', 'lower', 'only', null],
+      'v2 of the update is older than v3; a call with ONE version is neither newer nor older (its only version); a call without a version has no role');
+    assert.deepEqual(tests.map((t) => isLatestVersion(t, idx)), [true, false, true, true], '"latest" in the loose sense: anything that is not an older version');
+    // V1 is the first version, not a later one: alone it is the only version, next to a V2 it is the lower one
+    const v1Alone = latestIndex([{ method: 'GET', path: '/v1/x' }]);
+    assert.equal(versionRole({ method: 'GET', path: '/v1/x' }, v1Alone), 'only');
+    const v1AndV2 = latestIndex([{ method: 'GET', path: '/v1/x' }, { method: 'GET', path: '/v2/x' }]);
+    assert.deepEqual([{ method: 'GET', path: '/v1/x' }, { method: 'GET', path: '/v2/x' }].map((t) => versionRole(t, v1AndV2)), ['lower', 'latest']);
+    assert.equal(versionRole({ method: 'GET', path: '/v1/x', derivedFrom: 'src' }, v1Alone), 'lower', 'a generated lower-version copy is always lower');
     assert.equal(parseVersionChoice('latest'), 'latest');
     assert.equal(parseVersionChoice([' LATEST ']), 'latest');
     assert.deepEqual(parseVersionChoice('v2,v1'), ['v1', 'v2']);
@@ -2077,17 +2191,20 @@ describe('API versions', () => {
   });
 
   test('marks: the plan counts the latest and the lower tests, every result says which version it called, and the APIs list flags the lower ones', async () => {
-    // 7 of the 8 Vers tests have a version; the two v2 reads of /vN/items are older than the v3 read, everything else is the newest version of its call
+    // 7 of the 8 Vers tests have a version; /vN/items GET exists in v2 (twice) and v3: the v3 read is the latest, the two v2 reads are lower. The other four calls
+    // (create v3, update v1, unknown route v1, the explicit v2 read) exist in ONE version only: neither latest nor lower, the only version of their call
     const p = planRun({ apis: ['Vers'], dependencies: 'setup' });
-    assert.deepEqual([p.plan.find((a) => a.name === 'Vers').latestTests, p.plan.find((a) => a.name === 'Vers').lowerTests], [5, 2]);
-    assert.deepEqual([p.plan.find((a) => a.name === 'Auth').latestTests, p.plan.find((a) => a.name === 'Auth').lowerTests], [0, 0], 'the token pre-test belongs to no version');
-    // the numbers follow what is planned: a latest-only run leaves the plain older read out
+    const counts = (plan, name) => { const a = plan.find((x) => x.name === name); return [a.latestTests, a.lowerTests, a.onlyTests]; };
+    assert.deepEqual(counts(p.plan, 'Vers'), [1, 2, 4]);
+    assert.deepEqual(counts(p.plan, 'Auth'), [0, 0, 0], 'the token pre-test belongs to no version');
+    // the numbers follow what is planned: a latest-only run leaves the plain older read out; the only-version calls are on both sides
     const only = planRun({ apis: ['Vers'], versions: 'latest', dependencies: 'setup' }).plan.find((a) => a.name === 'Vers');
-    assert.deepEqual([only.latestTests, only.lowerTests], [5, 1], 'the older read that stores the item stays as a setup step');
+    assert.deepEqual([only.latestTests, only.lowerTests, only.onlyTests], [1, 1, 4], 'the older read that stores the item stays as a setup step');
 
     const result = await runSuite({ apis: ['Vers'], dependencies: 'setup', live: false });
     const byName = Object.fromEntries(result.apis.find((a) => a.name === 'Vers').tests.map((t) => [t.name, t]));
-    assert.deepEqual([byName['Create via v3'].version, byName['Create via v3'].lowerVersion], ['v3', undefined]);
+    assert.deepEqual([byName['Create via v3'].version, byName['Create via v3'].lowerVersion, byName['Create via v3'].onlyVersion], ['v3', undefined, true], 'the only version of its call');
+    assert.deepEqual([byName['Get via v3'].lowerVersion, byName['Get via v3'].onlyVersion], [undefined, undefined], 'the newest of several versions carries neither flag');
     assert.deepEqual([byName['List via v2 (stores the item)'].version, byName['List via v2 (stores the item)'].lowerVersion], ['v2', true]);
     assert.deepEqual([byName['Explicit version on a route without one'].version, byName['Explicit version on a route without one'].lowerVersion], ['v2', undefined], 'the version field counts');
     assert.equal(byName['Call without any version'].version, undefined);
@@ -2097,7 +2214,8 @@ describe('API versions', () => {
     const { getApiDetails } = await import('../src/viewer-api.js');
     const vers = getApiDetails().find((a) => a.name === 'Vers');
     assert.deepEqual(vers.tests.filter((t) => t.lower).map((t) => t.name), ['List via v2 (verification)', 'List via v2 (stores the item)']);
-    assert.deepEqual([vers.counts.latest, vers.counts.lower], [5, 2]);
+    assert.deepEqual(vers.tests.filter((t) => t.only).map((t) => t.name), ['Create via v3', 'Update via v1', 'Unknown route via v1 is rejected', 'Explicit version on a route without one']);
+    assert.deepEqual([vers.counts.latest, vers.counts.lower, vers.counts.only], [1, 2, 4]);
     assert.equal(getApiDetails().find((a) => a.name === 'Auth').counts.lower, 0);
   });
 

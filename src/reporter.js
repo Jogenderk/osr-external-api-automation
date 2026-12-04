@@ -54,6 +54,7 @@ export function toHtml(result) {
   </style></head><body>
   <h1>API Automation Report</h1>
   <div>Environment: <b>${esc(meta.env)}</b> · ${esc(meta.startedAt)} · ${meta.durationMs}ms</div>
+  ${meta.criticalStop ? `<p class="err"><b>Run stopped: a critical step failed.</b> ${esc(meta.criticalStop.api)} › ${esc(meta.criticalStop.test)}: ${esc(meta.criticalStop.why)}<br>${esc(meta.criticalStop.reason)} ${meta.criticalStop.notRun} planned test(s) were not run; the result is a failure.</p>` : ''}
   <div class="sum"><div>Total <b>${s.total}</b></div><div>Passed <b style="color:#1a7f37">${s.passed}</b></div>
   <div>Failed <b style="color:#cf222e">${s.failed}</b></div><div>Errors <b style="color:#cf222e">${s.errors}</b></div><div>Skipped <b>${s.skipped}</b></div></div>
   ${rows}</body></html>`;
@@ -87,6 +88,8 @@ export function writeReports(result, outDir, { keep } = {}) {
 export function summaryText(result) {
   const s = result.summary;
   const lines = [`Env: ${result.meta.env} | APIs: ${s.apis} | Tests: ${s.total} | Passed: ${s.passed} | Failed: ${s.failed} | Errors: ${s.errors} | Skipped: ${s.skipped}`];
+  const cs = result.meta.criticalStop;
+  if (cs) lines.push(`RUN STOPPED - critical step failed [${cs.api}] ${cs.test}: ${cs.why} | ${cs.reason} | ${cs.notRun} planned test(s) were not run`);
   for (const api of result.apis) {
     if (api.setupError) lines.push(`SETUP ERROR [${api.name}]: ${api.setupError}`);
     for (const t of api.tests) {

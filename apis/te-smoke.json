@@ -178,6 +178,7 @@
     },
     {
       "name": "Template Entities: create the template entity",
+      "critical": "Every other test works on this template entity: without it the complete flow cannot run.",
       "description": "Smoke test of this API operation. The request and the checks are those of \"Create template entity\" (apis/template-entities.json, test 2), without the checks that need data this flow does not create.",
       "scenario": "positive",
       "method": "POST",
@@ -365,6 +366,7 @@
     },
     {
       "name": "Financial Periods: the create operation becomes Success (operation status)",
+      "critical": "The template entity and its financial period are created asynchronously and must reach Success: without them the complete flow cannot run.",
       "description": "Smoke test of this API operation. The request and the checks are those of \"Poll operation until Success\" (apis/template-entities.json, test 13), without the checks that need data this flow does not create.",
       "scenario": "positive",
       "method": "GET",

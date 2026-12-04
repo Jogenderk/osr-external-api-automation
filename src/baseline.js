@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPORTS_DIR } from './paths.js';
 import { writeJsonAtomic } from './live.js';
-import { listRuns, readRun } from './runs.js';
+import { readLive, readRun } from './runs.js';
 
 export const BASELINE_FILE = path.join(REPORTS_DIR, 'baseline.json');
 export const PERF_DEFAULTS = { enabled: true, slowerPercent: 50, minDeltaMs: 2000 };
@@ -27,13 +27,31 @@ function readFile() {
   try { const j = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8')); return j && typeof j === 'object' ? j : {}; } catch { return {}; }
 }
 
-/** The baselines of the saved runs of one environment, oldest first so that the newest passing result of a test wins. */
+/**
+ * The environment and the status of a saved run WITHOUT parsing its results.json: a full run's file is tens of MB (every request and answer), live.json is tiny and
+ * carries both. Only a run without a live.json (an old one) is read in full.
+ */
+function headOf(id) {
+  const live = readLive(id);
+  if (live?.env && live.status) return { env: live.env, status: live.status };
+  const run = readRun(id);
+  return run ? { env: run.meta?.env, status: run.meta?.status ?? 'finished' } : null;
+}
+
+/**
+ * The baselines of the saved runs of one environment, oldest first so that the newest passing result of a test wins. Only the runs OF THIS ENVIRONMENT are opened in
+ * full: the first run in a new environment used to parse every saved run of every environment (13 s for 2.3 GB of reports), which is longer than the 15 seconds the
+ * viewer waits for a run to start, so the New run panel kept spinning.
+ */
 export function rebuildBaseline(env) {
   const map = {};
-  const runs = listRuns().filter((r) => r.env === env && ['finished', 'stopped'].includes(r.status)).reverse();
-  for (const r of runs) {
-    const run = readRun(r.id);
-    for (const a of run?.apis ?? []) for (const t of a.tests ?? []) if (measured(t)) map[baselineKey(a.name, t.name)] = { ms: t.durationMs, runId: r.id, at: run.meta?.startedAt ?? r.startedAt };
+  if (!fs.existsSync(REPORTS_DIR)) return map;
+  const ids = fs.readdirSync(REPORTS_DIR, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'latest' && !e.name.startsWith('_')).map((e) => e.name).sort();   // timestamp names: oldest first
+  for (const id of ids) {
+    const head = headOf(id);
+    if (head?.env !== env || !['finished', 'stopped'].includes(head.status)) continue;
+    const run = readRun(id);
+    for (const a of run?.apis ?? []) for (const t of a.tests ?? []) if (measured(t)) map[baselineKey(a.name, t.name)] = { ms: t.durationMs, runId: id, at: run.meta?.startedAt };
   }
   return map;
 }

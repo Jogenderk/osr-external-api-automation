@@ -20,6 +20,7 @@
   "tests": [
     {
       "name": "Create reporting entity",
+      "critical": "Every other test works on this reporting entity: without it the complete flow cannot run.",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities",
       "setVars": {

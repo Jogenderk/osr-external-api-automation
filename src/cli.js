@@ -249,7 +249,9 @@ if (command === 'list') {
       },
     });
     printSummary(result);
-    if (result.meta.status === 'stopped') console.log(`${color.yellow}Stopped by the user: the tests that had not started were not run.${color.reset}`);
+    const cs = result.meta.criticalStop;
+    if (cs) console.log(`${color.red}${color.bold}RUN STOPPED - critical step failed:${color.reset}${color.red} ${cs.api} / ${cs.test}${cs.why ? ` (${cs.why})` : ''}\n  ${cs.reason}\n  ${cs.notRun} planned test(s) were not run. The result is a failure.${color.reset}`);
+    else if (result.meta.status === 'stopped') console.log(`${color.yellow}Stopped by the user: the tests that had not started were not run.${color.reset}`);
     if (!values['no-report'] && result.summary.apis) {
       const out = writeReports(result, values.out, { keep: loadConfig().settings?.reportsKeep ?? 40 });
       console.log(`Report: ${out.html}${out.pruned.length ? `  ${color.dim}(pruned ${out.pruned.length} old run(s))${color.reset}` : ''}`);

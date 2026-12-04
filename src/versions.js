@@ -63,27 +63,46 @@ export function operationKey(test) {
   return `${String(test?.method ?? '').toUpperCase()} ${path}`;
 }
 
-/** Map(operationKey -> the highest version number any test of that call uses). Built from ALL the tests of the suite, so a test is "latest" whatever is selected. */
+/**
+ * Map(operationKey -> the highest version number any test of that call uses). Built from ALL the tests of the suite, so a test is "latest" whatever is selected.
+ * The map also carries `single`: the Set of the calls that exist in ONE version only (V1 is the first version, not a later one: a call with nothing but V1 has no
+ * newer and no older version, so it is neither "latest" nor "lower").
+ */
 export function latestIndex(tests) {
-  const latest = new Map();
+  const latest = new Map(), lowest = new Map();
   for (const t of tests) {
     const v = versionOf(t);
     if (!v) continue;
     const key = operationKey(t), n = Number(v.slice(1));
     if (n > (latest.get(key) ?? -1)) latest.set(key, n);
+    if (n < (lowest.get(key) ?? Infinity)) lowest.set(key, n);
   }
+  latest.single = new Set([...latest.keys()].filter((key) => lowest.get(key) === latest.get(key)));
   return latest;
 }
 
 /**
- * True when the test is the newest version of its call (a test without a version has none to compare: it counts as latest).
+ * The role of a test among the versions of its call: 'latest' (the highest of several versions), 'lower' (an older one of them), 'only' (the call exists in one
+ * version only: the default version, neither newer nor older) or null (no version at all, e.g. the token call).
  * A generated lower-version copy and its restore step (derivedFrom, src/derive.js) always belong to the lower-version pass, whatever version their path has.
  */
-export function isLatestVersion(test, latest) {
-  if (test?.derivedFrom) return false;
+export function versionRole(test, latest) {
+  if (test?.derivedFrom) return 'lower';
   const v = versionOf(test);
-  return !v || (latest.get(operationKey(test)) ?? -1) <= Number(v.slice(1));
+  if (!v) return null;
+  const key = operationKey(test);
+  if (latest.single?.has(key)) return 'only';
+  return (latest.get(key) ?? -1) > Number(v.slice(1)) ? 'lower' : 'latest';
 }
+
+/** The only version a call has: it runs in the latest-versions run AND in the lower-versions run (it is on both sides), whatever versions are chosen. */
+export const isOnlyVersion = (test, latest) => versionRole(test, latest) === 'only';
+
+/** An older version of a call that the suite also tests in a newer one. */
+export const isLowerVersion = (test, latest) => versionRole(test, latest) === 'lower';
+
+/** Not an older version: the newest of several, the only one of a call, or a test without a version. */
+export const isLatestVersion = (test, latest) => !isLowerVersion(test, latest);
 
 /** { v1: 12, v3: 4 } for a list of tests (tests without a version are not counted). */
 export function countVersions(tests) {

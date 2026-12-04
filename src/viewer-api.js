@@ -15,7 +15,7 @@ import { SCENARIOS, cleanRunName, readRunInfo } from './names.js';
 import { configuredGroups, resolveGroup, groupsConflict } from './groups.js';
 import { applicableTests } from './when.js';
 import { isProduction, labelOf } from './environments.js';
-import { parseVersionChoice, countVersions, versionOf, compareVersions, isLatestVersion } from './versions.js';
+import { parseVersionChoice, countVersions, versionOf, compareVersions, versionRole } from './versions.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const httpError = (status, message, extra = {}) => Object.assign(new Error(message), { status, extra });
@@ -307,11 +307,12 @@ export function getApiDetails() {
   return everything.map((e) => {
     const def = e.def ?? {};
     const name = def.name ?? e.file;
+    const preTest = name === config.tokenRefresh?.api;   // the token call belongs to no version
     const tests = (def.tests ?? []).map((t, i) => {
       const last = known.get(`${name}::${t.name}`);
       return {
         index: i + 1, name: t.name, description: t.description ?? '', method: String(t.method ?? '').toUpperCase(), path: t.path ?? t.url ?? '',
-        scenario: scenarioOf(t), version: e.def?.name === config.tokenRefresh?.api ? null : versionOf(t), lower: e.def?.name !== config.tokenRefresh?.api && !isLatestVersion(t, latest), expectStatus: t.expect?.status ?? null, issue: t.issue ?? null, skip: t.skip ? String(t.skip) : null, when: t.when ?? null,
+        scenario: scenarioOf(t), version: preTest ? null : versionOf(t), lower: !preTest && versionRole(t, latest) === 'lower', only: !preTest && versionRole(t, latest) === 'only', expectStatus: t.expect?.status ?? null, issue: t.issue ?? null, skip: t.skip ? String(t.skip) : null, when: t.when ?? null,
         extracts: keysOf(t.extract), setsVars: keysOf(t.setVars), poll: Boolean(t.poll), retries: t.retries ?? null, auth: t.auth === 'none' ? 'none' : undefined,
         last: last ? { status: last.status, durationMs: last.durationMs, runId: last.runId } : null,
       };
@@ -321,7 +322,7 @@ export function getApiDetails() {
       auth: typeof def.auth === 'string' ? def.auth : def.auth?.type ?? null, setsVars: keysOf(def.setVars), preTest: name === config.tokenRefresh?.api,
       valid: e.errors.length === 0, errors: e.errors, tests,
       counts: { total: tests.length, positive: tests.filter((t) => t.scenario === 'positive').length, negative: tests.filter((t) => t.scenario === 'negative').length, skipped: tests.filter((t) => t.skip).length, withIssue: tests.filter((t) => t.issue).length,
-        latest: tests.filter((t) => t.version && !t.lower).length, lower: tests.filter((t) => t.lower).length },   // tests of the newest version of their call / of an older version
+        latest: tests.filter((t) => t.version && !t.lower && !t.only).length, lower: tests.filter((t) => t.lower).length, only: tests.filter((t) => t.only).length },   // tests of the newest version of their call / of an older version / of a call with one version only
     };
   });
 }
