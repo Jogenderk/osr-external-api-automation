@@ -8,5 +8,6 @@ const fromEnv = (name, fallback) => (process.env[name] ? path.resolve(process.en
 
 export const APIS_DIR = fromEnv('API_APIS_DIR', path.join(ROOT, 'apis'));
 export const CONFIG_FILE = fromEnv('API_CONFIG_FILE', path.join(ROOT, 'config', 'config.json'));
+export const DEFAULTS_FILE = fromEnv('API_DEFAULTS_FILE', path.join(ROOT, 'config', 'defaults.json'));   // what the user chose as the default in the viewer (src/assertion-sets.js)
 export const REPORTS_DIR = fromEnv('API_REPORTS_DIR', path.join(ROOT, 'reports'));
 export const ENV_FILE = fromEnv('API_ENV_FILE', path.join(ROOT, '.env'));

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPORTS_DIR } from './paths.js';
 import { pruneRuns } from './runs.js';
+import { cmText } from './environments.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const failedChecks = (t) => (t.assertions ?? []).filter((a) => !a.pass);
@@ -50,10 +51,11 @@ export function toHtml(result) {
   .b{padding:1px 8px;border-radius:10px;font-size:12px;color:#fff}
   .b.passed{background:#1a7f37}.b.failed,.b.error{background:#cf222e}.b.skipped{background:#6e7781}
   details{border:1px solid #d0d7de;border-radius:6px;margin:.4rem 0;padding:.4rem .8rem}summary{cursor:pointer}
+  .cm{padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}.cm.on{background:#eeebfe;color:#5a45e4}.cm.off{background:#eaeef2;color:#57606a}
   .a.ok{color:#1a7f37}.a.bad,.err{color:#cf222e}.note{color:#9a6700}pre{background:#f6f8fa;padding:.6rem;overflow:auto;border-radius:6px}small{color:#6e7781;font-weight:normal}
   </style></head><body>
   <h1>API Automation Report</h1>
-  <div>Environment: <b>${esc(meta.env)}</b> · ${esc(meta.startedAt)} · ${meta.durationMs}ms</div>
+  <div>Environment: <b>${esc(meta.env)}</b>${cmText(meta.cmEnabled) ? ` <span class="cm ${meta.cmEnabled ? 'on' : 'off'}" title="${meta.cmEnabled ? 'Client-manager tenant: X-Lonestar-Cmid is sent and the CM cases run' : 'Not a client-manager tenant: no X-Lonestar-Cmid header, no CM cases'}">${meta.cmEnabled ? '👥' : '🚫'} ${cmText(meta.cmEnabled)}</span>` : ''} · ${esc(meta.startedAt)} · ${meta.durationMs}ms</div>
   ${meta.criticalStop ? `<p class="err"><b>Run stopped: a critical step failed.</b> ${esc(meta.criticalStop.api)} › ${esc(meta.criticalStop.test)}: ${esc(meta.criticalStop.why)}<br>${esc(meta.criticalStop.reason)} ${meta.criticalStop.notRun} planned test(s) were not run; the result is a failure.</p>` : ''}
   <div class="sum"><div>Total <b>${s.total}</b></div><div>Passed <b style="color:#1a7f37">${s.passed}</b></div>
   <div>Failed <b style="color:#cf222e">${s.failed}</b></div><div>Errors <b style="color:#cf222e">${s.errors}</b></div><div>Skipped <b>${s.skipped}</b></div></div>
@@ -87,7 +89,7 @@ export function writeReports(result, outDir, { keep } = {}) {
 /** One summary line followed by one line per failure / error (with the documented root cause, when the test has one). */
 export function summaryText(result) {
   const s = result.summary;
-  const lines = [`Env: ${result.meta.env} | APIs: ${s.apis} | Tests: ${s.total} | Passed: ${s.passed} | Failed: ${s.failed} | Errors: ${s.errors} | Skipped: ${s.skipped}`];
+  const lines = [`Env: ${result.meta.env}${cmText(result.meta.cmEnabled) ? ` (${cmText(result.meta.cmEnabled)})` : ''} | APIs: ${s.apis} | Tests: ${s.total} | Passed: ${s.passed} | Failed: ${s.failed} | Errors: ${s.errors} | Skipped: ${s.skipped}`];
   const cs = result.meta.criticalStop;
   if (cs) lines.push(`RUN STOPPED - critical step failed [${cs.api}] ${cs.test}: ${cs.why} | ${cs.reason} | ${cs.notRun} planned test(s) were not run`);
   for (const api of result.apis) {

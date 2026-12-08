@@ -103,9 +103,6 @@
           }
         }
       },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      },
       "poll": {
         "until": {
           "$.result[0].commandResponse[0].status": {
@@ -169,6 +166,20 @@
           "$.latestVersion": "{{vars.templateUpdateVersion}}"
         }
       },
+      "expectRelease": {
+        "2026.09": {
+          "status": 200,
+          "headers": {
+            "content-type": {
+              "contains": "application/json"
+            }
+          },
+          "body": {
+            "$.id": "{{vars.entityId}}",
+            "$.latestVersion": "{{vars.templateUpdateVersion|text}}"
+          }
+        }
+      },
       "issue": "The template update ends with status Failed and the reason \"The API found that one service inside OSR is failing Internal Server Error.\" for every version tried on the suite entity (35, 36, 33, 34, 29 and the current 32); the versions published for the entity are 23, 24, 29 and 32, and an unknown version is reported as an internal error, not as an unknown version"
     },
     {
@@ -198,9 +209,6 @@
           "$.result[0].commandResponse[0].status": "{{vars.updateStatus}}",
           "$.result[0].commandResponse[0].financialPeriodId": "{{vars.tuNewFinancialPeriodId}}"
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       },
       "issue": "The status answer of a finished template update (Completed) carries the OLD financialPeriodId: the update creates a new financial period (the list of financial periods holds the new one and no longer the old one) but the answer does not name it"
     },
@@ -269,9 +277,6 @@
           }
         }
       },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      },
       "scenario": "negative"
     },
     {
@@ -296,6 +301,17 @@
         ],
         "body": {
           "$.message": "versionToUpdate is mandatory and must be greater than zero."
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": [
+            400,
+            422
+          ],
+          "body": {
+            "$.Message": "versionToUpdate is mandatory and must be greater than zero."
+          }
         }
       },
       "issue": "Validation errors of the template update (missing versionToUpdate, versionToUpdate 0 or negative, missing reportingEntityId) are answered with HTTP 500 although the message names the problem (expected 400)"
@@ -325,6 +341,17 @@
           "$.message": "versionToUpdate is mandatory and must be greater than zero."
         }
       },
+      "expectRelease": {
+        "2026.09": {
+          "status": [
+            400,
+            422
+          ],
+          "body": {
+            "$.Message": "versionToUpdate is mandatory and must be greater than zero."
+          }
+        }
+      },
       "issue": "Validation errors of the template update (missing versionToUpdate, versionToUpdate 0 or negative, missing reportingEntityId) are answered with HTTP 500 although the message names the problem (expected 400)"
     },
     {
@@ -352,6 +379,17 @@
           "$.message": "versionToUpdate is mandatory and must be greater than zero."
         }
       },
+      "expectRelease": {
+        "2026.09": {
+          "status": [
+            400,
+            422
+          ],
+          "body": {
+            "$.Message": "versionToUpdate is mandatory and must be greater than zero."
+          }
+        }
+      },
       "issue": "Validation errors of the template update (missing versionToUpdate, versionToUpdate 0 or negative, missing reportingEntityId) are answered with HTTP 500 although the message names the problem (expected 400)"
     },
     {
@@ -376,6 +414,17 @@
         ],
         "body": {
           "$.message": "EntityId is mandatory and cannot be empty."
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": [
+            400,
+            422
+          ],
+          "body": {
+            "$.Message": "EntityId is mandatory and cannot be empty."
+          }
         }
       },
       "issue": "Validation errors of the template update (missing versionToUpdate, versionToUpdate 0 or negative, missing reportingEntityId) are answered with HTTP 500 although the message names the problem (expected 400)"
@@ -765,9 +814,6 @@
           }
         }
       },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      },
       "scenario": "negative"
     },
     {
@@ -797,9 +843,6 @@
           "$.result[0].reason": "Template update response not found"
         }
       },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      },
       "scenario": "negative"
     },
     {
@@ -827,9 +870,6 @@
           "$.result[0].reason": "OperationId is missing in the request parameters."
         }
       },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      },
       "scenario": "negative"
     },
     {
@@ -852,9 +892,6 @@
         "body": {
           "$.message": "Invalid request. Please provide valid command and parameters."
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
     {
@@ -877,9 +914,6 @@
         "body": {
           "$.message": "Invalid request. Please provide valid command and parameters."
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
     {
@@ -906,9 +940,6 @@
             "length": 0
           }
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       },
       "scenario": "negative"
     },
@@ -947,14 +978,11 @@
           "$.result[0].commandResponse[0].financialPeriodId": "{{vars.tuNewFinancialPeriodId}}"
         }
       },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      },
       "issue": "The status answer of a finished template update (Completed) carries the OLD financialPeriodId: the update creates a new financial period (the list of financial periods holds the new one and no longer the old one) but the answer does not name it"
     },
     {
-      "name": "Status without the X-Lonestar-Cmid header is rejected (401)",
-      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "name": "Status without the X-Lonestar-Cmid header is rejected (403)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 403 Forbidden and the plain-text body \"ClientId is Missing. ClientId is a required for CM ON Tenants.\", whatever the endpoint (the user, 2026-12-07; APAC and AMER answer so). This test sends the normal request without the header.",
       "when": {
         "cmEnabled": true
       },
@@ -972,12 +1000,10 @@
       },
       "retries": 0,
       "expect": {
-        "status": 401,
-        "body": {
-          "$.message": {
-            "contains": "ClientId is Missing"
-          }
-        }
+        "status": 403,
+        "bodyContains": [
+          "ClientId is Missing. ClientId is a required for CM ON Tenants."
+        ]
       },
       "headers": {
         "X-Lonestar-Cmid": null
@@ -1031,10 +1057,7 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      }
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
     },
     {
       "name": "Status without auth token is rejected",

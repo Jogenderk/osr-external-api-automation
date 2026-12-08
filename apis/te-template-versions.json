@@ -130,20 +130,102 @@
       }
     },
     {
-      "name": "Entity without financial periods has no template versions",
+      "name": "The second template entity has its own template versions (it gets its financial period together with the entity)",
       "method": "GET",
       "path": "/statutory-reporting/v1/template-entities/{{vars.otherEntityId}}/template-versions",
       "retries": 1,
       "expect": {
-        "status": 404,
+        "status": 200,
+        "maxTimeMs": 10000,
+        "headers": {
+          "content-type": {
+            "contains": "application/json"
+          }
+        },
         "body": {
-          "$.statusCode": 404,
-          "$.message": {
-            "contains": "No Templates found for"
+          "$": {
+            "type": "array",
+            "minLength": 1
+          },
+          "$[*].reportingEntityId": {
+            "every": {
+              "equals": "{{vars.otherEntityId}}"
+            }
+          },
+          "$[*].id": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].code": {
+            "every": {
+              "type": "string",
+              "matches": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          },
+          "$[*].name": {
+            "every": {
+              "type": "string",
+              "notEmpty": true
+            }
+          },
+          "$[*].version": {
+            "every": {
+              "type": "integer",
+              "gt": 0
+            }
+          },
+          "$[*].available": {
+            "every": {
+              "type": "boolean"
+            }
+          }
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "reportingEntityId",
+              "id",
+              "owner",
+              "org",
+              "name",
+              "code",
+              "version",
+              "available"
+            ],
+            "properties": {
+              "reportingEntityId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "org": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "available": {
+                "type": "boolean"
+              }
+            }
           }
         }
       },
-      "skip": "A template entity gets its financial period together with the entity, so an entity without a period does not exist (to confirm): no template-entity counterpart"
+      "description": "A template entity gets its financial period when it is created, so there is no template entity \"without financial periods\" (the Reporting Entity test of this name has no counterpart): the second template entity answers 200 with its own published template versions. Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Get template versions without auth token",

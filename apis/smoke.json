@@ -2121,8 +2121,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{vars.reportId}}"
@@ -2358,9 +2357,6 @@
           "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
           "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
         }
-      },
-      "headers": {
-        "x-lonestar-cmid": "{{config.cmid}}"
       },
       "extract": {
         "comparativeId1": "$.result[0].commandResponse.comparativePeriods[0].id"
@@ -2996,9 +2992,6 @@
             "notEquals": "{{vars.financialPeriodId}}"
           }
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       },
       "poll": {
         "until": {

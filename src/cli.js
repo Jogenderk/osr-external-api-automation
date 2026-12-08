@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runSuite, isGreen, planRun } from './runner.js';
 import { writeReports } from './reporter.js';
+import { cmEnabledOf, cmText } from './environments.js';
 import { loadApis, loadConfig, loadEnvFile, findApi } from './store.js';
 import { deriveLowerTests, coveredVersions, withoutCopies } from './derive.js';
 import { configuredGroups, resolveGroup } from './groups.js';
@@ -47,6 +48,8 @@ Run options:
   --deps <mode>        full (default): the APIs a chosen API depends on run all their tests; setup: only the setup steps that are needed (what the viewer does)
   --name <text>        Name of the run (default: a suggestion such as "Accounts · Positive · sat · 4 Nov 02:46")
   --env, -e <name>     Environment from config/config.json (default: config.defaultEnv or $API_ENV): its base URL, its login client (envPrefix) and its tenant header
+  --assertions <set>   The expectations that judge the run: standard (the expect of each test) or a release, e.g. 2026.09 / 2026.11 (the expectRelease of the tests that have one;
+                       the others keep their standard expect). Default: the one saved with "Set as default" in the viewer, else the environment's own vars.release, else standard
   --confirm-env <name> Needed for a production environment (config environments.<name>.production): repeat the environment name to confirm the run
   --bail               Stop at the first failure
   --out <dir>          Report directory (default reports/<timestamp>, mirrored to reports/latest)
@@ -67,7 +70,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     api: { type: 'string', short: 'a', multiple: true }, tag: { type: 'string', short: 't', multiple: true },
-    test: { type: 'string' }, env: { type: 'string', short: 'e' }, 'confirm-env': { type: 'string' }, bail: { type: 'boolean' },
+    test: { type: 'string' }, env: { type: 'string', short: 'e' }, assertions: { type: 'string' }, 'confirm-env': { type: 'string' }, bail: { type: 'boolean' },
     out: { type: 'string' }, 'no-report': { type: 'boolean' }, quiet: { type: 'boolean', short: 'q' },
     strict: { type: 'boolean' }, md: { type: 'boolean' }, run: { type: 'string' }, keep: { type: 'string' }, format: { type: 'string' },
     scenario: { type: 'string' }, deps: { type: 'string' }, name: { type: 'string' }, versions: { type: 'string', multiple: true },
@@ -84,7 +87,7 @@ const failures = (t) => (t.assertions ?? []).filter((a) => !a.pass).map((a) => `
 
 function printSummary(result) {
   const s = result.summary;
-  console.log(`\n${color.bold}Env ${result.meta.env}${color.reset} | ${s.apis} APIs | ${s.total} tests | ` +
+  console.log(`\n${color.bold}Env ${result.meta.env}${cmText(result.meta.cmEnabled) ? ` (${cmText(result.meta.cmEnabled)})` : ''}${color.reset} | ${s.apis} APIs | ${s.total} tests | ` +
     `${color.green}${s.passed} passed${color.reset} | ${s.failed ? color.red : ''}${s.failed} failed${color.reset} | ${s.errors ? color.red : ''}${s.errors} errors${color.reset} | ` +
     `${s.skipped} skipped | ${s.slower ? `${color.yellow}${s.slower} slower than before (warning)${color.reset} | ` : ''}${fmtDur(result.meta.durationMs)}`);
 }
@@ -97,7 +100,7 @@ if (command === 'list') {
     if (a.errors.length) console.log(`  ${color.red}invalid: ${a.errors.join('; ')}${color.reset}`);
     for (const t of a.def?.tests ?? []) console.log(`  - ${t.method} ${t.path ?? t.url}  ${color.dim}${t.name}${t.skip ? ' [skipped]' : ''}${color.reset}`);
   }
-  console.log(`\nEnvironments: ${Object.keys(loadConfig().environments).join(', ')}`);
+  console.log(`\nEnvironments: ${Object.entries(loadConfig().environments).map(([k, e]) => `${k}${cmText(cmEnabledOf(e)) ? ` (${cmText(cmEnabledOf(e))})` : ''}`).join(', ')}`);
 } else if (command === 'validate') {
   loadEnvFile();
   const apis = loadApis();
@@ -126,7 +129,7 @@ if (command === 'list') {
   for (const r of runs) {
     const s = r.summary;
     const status = r.status && r.status !== 'finished' ? `  ${color.yellow}${r.status}${color.reset}` : '';
-    console.log(`${r.id}  ${r.env.padEnd(6)} ${String(s.total).padStart(4)} tests  ${color.green}${s.passed} passed${color.reset}  ${s.failed + s.errors ? color.red : color.dim}${s.failed + s.errors} failed${color.reset}  ${fmtDur(r.durationMs)}${status}`);
+    console.log(`${r.id}  ${r.env.padEnd(6)} ${(cmText(r.cmEnabled) || '').padEnd(6)} ${String(s.total).padStart(4)} tests  ${color.green}${s.passed} passed${color.reset}  ${s.failed + s.errors ? color.red : color.dim}${s.failed + s.errors} failed${color.reset}  ${fmtDur(r.durationMs)}${status}`);
   }
 } else if (command === 'summary') {
   const run = readRun(values.run ?? 'latest');
@@ -208,14 +211,14 @@ if (command === 'list') {
     const wanted = explicit ? [...new Map(values.group.map((k) => resolveGroup(config, k)).map((g) => [g.tag, g])).values()] : configuredGroups(config).filter((g) => !g.standalone);   // --parallel without names starts the regression groups, not the on-demand Smoke Suite
     const runnable = [];
     for (const g of wanted) {
-      try { planRun({ group: g.tag, env: values.env, scenario: values.scenario, versions: values.versions, dependencies: values.deps }); runnable.push(g); } catch (e) {
+      try { planRun({ group: g.tag, env: values.env, scenario: values.scenario, versions: values.versions, assertions: values.assertions, dependencies: values.deps }); runnable.push(g); } catch (e) {
         if (!/^Nothing to run/.test(e.message) || explicit) throw e;     // --parallel quietly leaves out a group that has no APIs yet; asking for one by name is an error
         console.log(`${color.dim}${g.name}: no APIs yet, not run${color.reset}`);
       }
     }
     if (!runnable.length) throw new Error('No API group has APIs to run.');
     console.log(`${color.bold}${runnable.length === 1 ? 'One group' : `${runnable.length} groups, each its own run, at the same time`}:${color.reset} ${runnable.map((g) => g.name).join(' | ')}`);
-    const flags = [['--env', values.env], ['--confirm-env', values['confirm-env']], ['--scenario', values.scenario], ['--versions', values.versions?.join(',')], ['--deps', values.deps], ['--test', values.test]].flatMap(([f, v]) => (v ? [f, v] : []));
+    const flags = [['--env', values.env], ['--assertions', values.assertions], ['--confirm-env', values['confirm-env']], ['--scenario', values.scenario], ['--versions', values.versions?.join(',')], ['--deps', values.deps], ['--test', values.test]].flatMap(([f, v]) => (v ? [f, v] : []));
     const passthrough = [...flags, ...(values.bail ? ['--bail'] : []), ...(values.quiet ? ['--quiet'] : []), ...(values['no-report'] ? ['--no-report'] : [])];
     const results = await runGroupsInParallel(runnable, { passthrough, name: values.name });
     console.log(`\n${color.bold}Groups${color.reset}`);
@@ -229,9 +232,9 @@ if (command === 'list') {
   try {
     const result = await runSuite({
       env: values.env, confirmEnv: values['confirm-env'], apis: values.api, tags: values.tag, test: values.test, bail: values.bail, group: values.group?.[0],
-      scenario: values.scenario, versions: values.versions, dependencies: values.deps, name: values.name,
+      scenario: values.scenario, versions: values.versions, assertions: values.assertions, dependencies: values.deps, name: values.name,
       live: values['no-report'] ? false : (values.out ? { dir: path.resolve(values.out) } : undefined),
-      onStart: (s) => console.log(`${color.bold}${s.name}${color.reset} ${color.dim}(${s.total} tests, run ${s.id})${color.reset}`),
+      onStart: (s) => console.log(`${color.bold}${s.name}${color.reset} ${color.dim}(${s.total} tests, ${s.env}${cmText(s.cmEnabled) ? ` ${cmText(s.cmEnabled)}` : ''}, run ${s.id})${color.reset}`),
       onProgress: (e) => {
         if (e.type === 'api') {
           console.log(`\n${color.bold}${e.api.name}${color.reset} ${color.dim}(${e.api.file})${color.reset}${e.api.setupError ? `\n  ${color.red}${e.api.setupError}${color.reset}` : ''}`);

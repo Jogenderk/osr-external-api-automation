@@ -4,7 +4,7 @@
     "timeoutMs": 30000,
     "retries": 0,
     "bail": false,
-    "delayBetweenTestsMs": 600,
+    "delayBetweenTestsMs": 1000,
     "reportsKeep": 40,
     "reportBodyLimit": 200000
   },
@@ -17,6 +17,7 @@
     { "tag": "template-entity-apis", "name": "Template Entity APIs" },
     { "tag": "smoke", "name": "Smoke Suite", "standalone": true }
   ],
+  "assertions": { "releases": ["2026.09", "2026.11"] },
   "environments": {
     "sat": {
       "label": "SAT (VMN)",
@@ -42,15 +43,11 @@
       }
     },
     "uat42": {
-      "label": "UAT (S42 - Non CM)",
+      "label": "UAT (S42)",
       "baseUrl": "https://api-uat.onesourcetax.com",
       "envPrefix": "UAT42_",
       "vars": {
-        "cmid": "1",
         "cmEnabled": false
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
     "apac": {
@@ -73,7 +70,8 @@
       "envPrefix": "EMEA_",
       "vars": {
         "cmid": "1",
-        "cmEnabled": true
+        "cmEnabled": true,
+        "release": "2026.09"
       },
       "headers": {
         "X-Lonestar-Cmid": "{{config.cmid}}"

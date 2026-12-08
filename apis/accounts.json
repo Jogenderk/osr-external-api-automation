@@ -169,7 +169,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Create bulk accounts",
@@ -350,7 +355,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Create the same accounts again is rejected (all 6 are duplicates)",
@@ -376,6 +386,16 @@
             }
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
+            }
+          }
+        }
       }
     },
     {
@@ -389,6 +409,16 @@
           "$": {
             "type": "array",
             "length": 0
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
+            }
           }
         }
       }
@@ -421,6 +451,16 @@
             }
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
+            }
+          }
+        }
       }
     },
     {
@@ -448,6 +488,16 @@
           "$.items[*].error": {
             "every": {
               "contains": "Downstream service returned 400"
+            }
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
             }
           }
         }
@@ -861,24 +911,9 @@
         }
       ],
       "expect": {
-        "status": [
-          200,
-          201,
-          202,
-          204,
-          207,
-          400,
-          401,
-          403,
-          404,
-          405,
-          409,
-          412,
-          422,
-          500
-        ]
+        "status": 207
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so partial-update behaviour cannot be observed. Enable once one update succeeds."
+      "description": "Two accounts in one request, the second one does not exist: the API answers 207 (partial success) and applies the valid one; the next read shows it (and that nothing was created for the unknown one). Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Update without auth token is rejected",
@@ -901,7 +936,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Update unknown account id",
@@ -919,24 +959,9 @@
         }
       ],
       "expect": {
-        "status": [
-          200,
-          201,
-          202,
-          204,
-          207,
-          400,
-          401,
-          403,
-          404,
-          405,
-          409,
-          412,
-          422,
-          500
-        ]
+        "status": 200
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+      "description": "An account with an id that does not exist (the code of an existing one): answered 200 and ignored, nothing is created or changed; the next read shows that. Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Update with a changed code",
@@ -953,24 +978,9 @@
         }
       ],
       "expect": {
-        "status": [
-          200,
-          201,
-          202,
-          204,
-          207,
-          400,
-          401,
-          403,
-          404,
-          405,
-          409,
-          412,
-          422,
-          500
-        ]
+        "status": 200
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+      "description": "The code of an existing account in the update: answered 200 but the code is NOT changed (the next read shows the old code and no account with the new one). Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Update without name",
@@ -984,24 +994,9 @@
         }
       ],
       "expect": {
-        "status": [
-          200,
-          201,
-          202,
-          204,
-          207,
-          400,
-          401,
-          403,
-          404,
-          405,
-          409,
-          412,
-          422,
-          500
-        ]
+        "status": 400
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+      "description": "A required field (name) is missing: rejected with 400, the account is not changed. Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Update with blank name",
@@ -1018,24 +1013,9 @@
         }
       ],
       "expect": {
-        "status": [
-          200,
-          201,
-          202,
-          204,
-          207,
-          400,
-          401,
-          403,
-          404,
-          405,
-          409,
-          412,
-          422,
-          500
-        ]
+        "status": 400
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+      "description": "A blank name: rejected with 400, the account is not changed. Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Update with non-boolean roundIndependently",
@@ -1053,23 +1033,12 @@
       ],
       "expect": {
         "status": [
-          200,
-          201,
-          202,
-          204,
-          207,
           400,
-          401,
-          403,
-          404,
-          405,
-          409,
-          412,
-          422,
-          500
+          422
         ]
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+      "description": "roundIndependently as text (\"yes\"): expected a client error; the API answers 500 with a NullReference message (a defect, the same root cause as a body of the wrong shape). Observed on UAT42, 2026-12-05 (SAT login was down that day).",
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
     },
     {
       "name": "Update with a stale lastModified (older copy of the account)",
@@ -1086,24 +1055,9 @@
         }
       ],
       "expect": {
-        "status": [
-          200,
-          201,
-          202,
-          204,
-          207,
-          400,
-          401,
-          403,
-          404,
-          405,
-          409,
-          412,
-          422,
-          500
-        ]
+        "status": 200
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+      "description": "An older copy of the account (stale lastModified): accepted with 200 and applied, the last write wins (there is no optimistic concurrency check); the next read shows the name of the stale copy. Unclear whether that is intended. Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Update with an empty list is a no-op",
@@ -1117,6 +1071,16 @@
           "$.items": {
             "type": "array",
             "length": 0
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
+            }
           }
         }
       }
@@ -1135,7 +1099,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Update accounts in unknown financial period is denied (API returns 401, not 404)",
@@ -1156,6 +1125,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -1182,7 +1156,7 @@
       "issue": "HTTP 500 with an empty body when an id in the URL is malformed (expected 400 or 404)"
     },
     {
-      "name": "Rejected updates did not change the account",
+      "name": "Get accounts: only the accepted updates changed anything, the rejected and ignored ones left nothing behind",
       "method": "GET",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/bulk/accounts",
       "retries": 1,
@@ -1195,7 +1169,7 @@
           },
           "$[?(@.id=='{{vars.accountToUpdateId}}')].name": {
             "equals": [
-              "{{vars.editedName2}}"
+              "stale-copy"
             ]
           },
           "$[?(@.id=='{{vars.accountToUpdateId}}')].roundIndependently": {
@@ -1210,8 +1184,17 @@
           },
           "$[?(@.code=='api-tests-acc2')].name": {
             "equals": [
-              "api-tests-acc2"
+              "api-tests-acc2 partial"
             ]
+          },
+          "$[?(@.code=='api-tests-acc1-renamed')]": {
+            "length": 0
+          },
+          "$[?(@.code=='api-tests-unknown')]": {
+            "length": 0
+          },
+          "$[?(@.name=='unknown-id')]": {
+            "length": 0
           },
           "$[?(@.code=='suspense')].name": {
             "equals": [
@@ -1255,7 +1238,7 @@
           }
         }
       },
-      "skip": "Blocked: even a valid update currently returns 400 \"Invalid Account.\", so this check cannot tell its own error apart. Enable once one update succeeds."
+      "description": "Read back after the update checks above. Applied: the stale copy of the account (name \"stale-copy\", last write wins) and the valid account of the partial update (api-tests-acc2). Not applied: the changed code (still `api-tests-acc1`), the update of an unknown id, the update without or with a blank name, the non-boolean roundIndependently; no account was created for the unknown ones (still 8 accounts). Observed on UAT42, 2026-12-05 (SAT login was down that day)."
     },
     {
       "name": "Create account with blank code is rejected",
@@ -1315,7 +1298,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Create accounts in unknown financial period is denied (API returns 401, not 404)",
@@ -1327,6 +1315,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -1354,6 +1347,11 @@
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -1368,6 +1366,11 @@
           "$.message": {
             "contains": "does not have access to the requested object"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -1384,7 +1387,12 @@
           404
         ]
       },
-      "issue": "The entity id in the URL is not checked against the financial period: a period of another entity returns 200 with data (expected 4xx)"
+      "issue": "The entity id in the URL is not checked against the financial period: a period of another entity returns 200 with data (expected 4xx)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Get accounts with malformed financial period id is a client error",
@@ -1641,6 +1649,16 @@
             "contains": "No Accounts found for the given account code: api-tests-acc5"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
+            }
+          }
+        }
       }
     },
     {
@@ -1661,6 +1679,16 @@
           "$.items[0].isSuccessful": false,
           "$.items[0].error": {
             "contains": "No Accounts found for the given account code: api-tests-unknown"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
+            }
           }
         }
       }
@@ -1709,6 +1737,16 @@
       "body": [],
       "expect": {
         "status": 200
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$": {
+              "equals": {}
+            }
+          }
+        }
       }
     },
     {
@@ -1819,6 +1857,12 @@
           "$.items[0].error": {
             "contains": "No Accounts found for the given account code: api-tests-unknown"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 200,
+          "bodyEmpty": true
         }
       }
     },

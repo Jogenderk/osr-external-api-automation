@@ -1067,9 +1067,6 @@
             }
           }
         }
-      },
-      "headers": {
-        "x-lonestar-cmid": "{{config.cmid}}"
       }
     },
     {

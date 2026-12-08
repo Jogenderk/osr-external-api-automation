@@ -267,7 +267,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get categories of unknown financial period is denied (API returns 401, not 404)",
@@ -282,6 +287,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -301,6 +311,11 @@
             "contains": "does not have access to the requested object"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -316,6 +331,11 @@
         "body": {
           "$.statusCode": 404,
           "$.message": "FinancialPeriod is not found"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },

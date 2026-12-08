@@ -4169,7 +4169,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Update without auth token is rejected [V2]",
@@ -4260,6 +4265,11 @@
           "$.message": {
             "contains": "Please enter valid conversion account code or id"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -4359,6 +4369,11 @@
             "contains": "Please enter valid conversion account code or id"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -4456,6 +4471,11 @@
           "$.message": {
             "contains": "could not be parsed"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
         }
       }
     },
@@ -4563,6 +4583,11 @@
           "$.message": {
             "contains": "Unable to update the requested journal"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
         }
       }
     },
@@ -4688,6 +4713,11 @@
             "contains": "Please enter valid classification code or id"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -4783,7 +4813,12 @@
           }
         }
       },
-      "issue": "Update accepts an endingDate outside the financial period (create rejects it with 400)"
+      "issue": "Update accepts an endingDate outside the financial period (create rejects it with 400)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Update with an endingDate outside the financial period is rejected [V2]",
@@ -4877,6 +4912,11 @@
             "contains": "could not be parsed"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
       }
     },
     {
@@ -4967,7 +5007,12 @@
       "headers": {
         "content-type": "application/json"
       },
-      "rawBody": ""
+      "rawBody": "",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Update with an empty JSON body is rejected [V2]",
@@ -5179,7 +5224,12 @@
           404
         ]
       },
-      "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200"
+      "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Update with an unknown journal id in the URL is rejected [V2]",
@@ -5262,7 +5312,12 @@
           404
         ]
       },
-      "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200"
+      "issue": "PUT journals/{id} ignores the journal id in the URL: the id in the body decides, so an unknown or malformed id in the path still returns 200",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Update with a malformed journal id in the URL is rejected [V2]",
@@ -5344,6 +5399,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -5752,7 +5812,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Delete in an unknown financial period is denied (API returns 401, not 404)",
@@ -5763,6 +5828,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },

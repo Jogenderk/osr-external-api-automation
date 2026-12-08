@@ -2,6 +2,7 @@ import { OPERATORS } from './assertions.js';
 import { tokenize } from './jsonpath.js';
 import { configuredGroups } from './groups.js';
 import { envFor } from './environments.js';
+import { releasesOf } from './assertion-sets.js';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 const AUTH_TYPES = ['none', 'bearer', 'basic', 'apikey', 'oauth2_client_credentials'];
@@ -13,7 +14,7 @@ const AUTH_REQUIRED = {
 };
 
 const API_KEYS = new Set(['name', 'description', 'tags', 'order', 'baseUrl', 'baseUrls', 'auth', 'headers', 'query', 'timeoutMs', 'retries', 'dependsOn', 'setVars', 'tests']);
-const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'version', 'derivedFrom', 'followRedirects', 'issue', 'when', 'provides', 'critical']);
+const TEST_KEYS = new Set(['name', 'description', 'method', 'path', 'url', 'headers', 'query', 'body', 'form', 'rawBody', 'auth', 'expect', 'extract', 'setVars', 'skip', 'retries', 'timeoutMs', 'poll', 'scenario', 'version', 'derivedFrom', 'followRedirects', 'issue', 'when', 'provides', 'critical', 'expectRelease']);
 const EXPECT_KEYS = new Set(['status', 'maxTimeMs', 'headers', 'body', 'bodyContains', 'bodyEmpty', 'bytes', 'schema']);
 const POLL_KEYS = new Set(['until', 'abortOn', 'intervalMs', 'maxAttempts', 'readOnly']);
 
@@ -61,6 +62,11 @@ export function validateApi(api) {
     if (t.body !== undefined && t.form !== undefined) errors.push(`${where}: use either body or form, not both`);
     if (!isPlainObject(t.expect)) errors.push(`${where}: expect is required (at least expect.status)`);
     else if (t.expect.status === undefined) errors.push(`${where}: expect.status is required`);
+    // expectRelease: the complete expect of this test where config.environments.<env>.vars.release is that release (src/when.js)
+    if (t.expectRelease !== undefined) {
+      if (!isPlainObject(t.expectRelease) || !Object.keys(t.expectRelease).length) errors.push(`${where}: expectRelease must be an object {release: expect}, for example {"2026.09": {"status": 200}}`);
+      else for (const [rel, ex] of Object.entries(t.expectRelease)) if (!isPlainObject(ex) || ex.status === undefined) errors.push(`${where}: expectRelease["${rel}"] must be a complete expect (at least status), not a patch`);
+    }
     if (t.scenario !== undefined && !['positive', 'negative'].includes(t.scenario)) errors.push(`${where}: scenario must be "positive" or "negative"`);
     // a generated lower-version copy (src/derive.js) names the test it was copied from; a copy whose source is gone or renamed is stale: regenerate or remove it
     if (t.derivedFrom !== undefined && (typeof t.derivedFrom !== 'string' || !allNames.has(t.derivedFrom))) errors.push(`${where}: derivedFrom must name a test of this API (the source of this lower-version copy); run "node src/cli.js lower-versions --api <name>" to regenerate the copies`);
@@ -217,11 +223,16 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
 
     for (const k of Object.keys(api)) if (!API_KEYS.has(k)) add('warning', 'api', `unknown key "${k}" (ignored by the engine)`);
 
-    let skipped = 0;
     for (const t of api.tests) {
       const where = `"${t.name}"`;
       for (const k of Object.keys(t)) if (!TEST_KEYS.has(k)) add('warning', where, `unknown key "${k}" (ignored by the engine)`);
       for (const k of Object.keys(t.expect ?? {})) if (!EXPECT_KEYS.has(k)) add('warning', where, `unknown expect key "${k}" (ignored by the engine)`);
+      // every expect of the test: the normal one and one per release
+      const releaseExpects = isPlainObject(t.expectRelease) ? Object.entries(t.expectRelease).filter(([, e]) => isPlainObject(e)) : [];
+      for (const [rel, ex] of releaseExpects) {
+        for (const k of Object.keys(ex)) if (!EXPECT_KEYS.has(k)) add('warning', where, `unknown expect key "${k}" in expectRelease["${rel}"] (ignored by the engine)`);
+        if (!releasesOf(config).includes(rel)) add('warning', where, `expectRelease["${rel}"]: no environment has vars.release "${rel}" and config.assertions.releases does not list it, so this expectation is never used`);
+      }
       // when: the config variable must exist in every environment, else the test never runs there (and nothing says why)
       for (const name of Object.keys(isPlainObject(t.when) ? t.when : {})) {
         const lacking = envNames.filter((n) => !(name in (config.environments[n].vars ?? {})));
@@ -248,6 +259,11 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
       for (const p of Object.keys(t.expect?.body ?? {})) lintPath(p, `${where} expect.body`, add);
       for (const [p, rule] of Object.entries(t.expect?.body ?? {})) lintRule(rule, `${where} expect.body["${p}"]`, add);
       for (const [h, rule] of Object.entries(t.expect?.headers ?? {})) lintRule(rule, `${where} expect.headers.${h}`, add);
+      for (const [rel, ex] of releaseExpects) {
+        for (const p of Object.keys(ex.body ?? {})) lintPath(p, `${where} expectRelease["${rel}"].body`, add);
+        for (const [p, rule] of Object.entries(ex.body ?? {})) lintRule(rule, `${where} expectRelease["${rel}"].body["${p}"]`, add);
+        for (const [h, rule] of Object.entries(ex.headers ?? {})) lintRule(rule, `${where} expectRelease["${rel}"].headers.${h}`, add);
+      }
       for (const side of ['until', 'abortOn']) for (const [p, rule] of Object.entries(t.poll?.[side] ?? {})) { lintPath(p, `${where} poll.${side}`, add); lintRule(rule, `${where} poll.${side}`, add); }
       for (const spec of Object.values(extract ?? {})) {
         const p = typeof spec === 'string' ? spec : spec?.path;
@@ -256,12 +272,12 @@ export function lintSuite(entries, { config = {}, env = process.env } = {}) {
 
       // leftovers from probing: "any status" lists that mix success and error codes
       const st = [].concat(t.expect?.status ?? []);
-      if (st.some((s) => s < 400) && st.some((s) => s >= 400) && !skip) add('warning', where, `expect.status ${JSON.stringify(st)} accepts both success and error - tighten it to the real behaviour`);
+      if (st.some((s) => s < 400) && st.some((s) => s >= 400)) add('warning', where, `expect.status ${JSON.stringify(st)} accepts both success and error - tighten it to the real behaviour`);
 
-      if (skip) skipped++;
+      // the user's rule (2026-12-05): no test is skipped. A test that cannot pass yet runs and fails strict with an "issue" text; the engine still honours `skip`, the lint refuses it
+      if (skip) add('warning', where, '"skip" is not allowed in this suite: every test runs, even when the run is slow - remove it (a test that cannot pass yet fails strict with an "issue" text)');
       else for (const k of Object.keys(extract ?? {})) available.add(k);
     }
-    if (skipped) issues.push({ level: 'info', file: e.file, where: 'tests', message: `${skipped} test(s) skipped` });
   }
 
   // config.tokenRefresh must point at a real test

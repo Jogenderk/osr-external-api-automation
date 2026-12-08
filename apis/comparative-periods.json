@@ -152,9 +152,6 @@
           "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
         }
       },
-      "headers": {
-        "x-lonestar-cmid": "{{config.cmid}}"
-      },
       "extract": {
         "comparativeId1": "$.result[0].commandResponse.comparativePeriods[0].id"
       }
@@ -230,9 +227,6 @@
           "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
           "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
         }
-      },
-      "headers": {
-        "x-lonestar-cmid": "{{config.cmid}}"
       },
       "extract": {
         "comparativeId2": "$.result[0].commandResponse.comparativePeriods[0].id"
@@ -543,7 +537,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "An unknown command is answered with an empty result (command null)",
@@ -673,7 +672,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get comparative periods sent as GET is not found (API returns 404, not 405)",
@@ -1746,7 +1750,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Edit without auth token is rejected",
@@ -1773,7 +1782,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get comparative periods shows that none of the refused edits changed anything",

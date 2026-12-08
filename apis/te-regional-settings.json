@@ -294,9 +294,6 @@
             "equals": "{{vars.rsCultureNames}}"
           }
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
     {
@@ -500,9 +497,6 @@
           "$.id": "{{vars.regionalSettingsId}}",
           "$.languageFormat": "en-GB"
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
     {
@@ -1237,6 +1231,16 @@
           "$.statusCode": 400,
           "$.message": {
             "contains": "DateFormat: InvalidFormat"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "Please enter valid parameter DateFormat"
+            }
           }
         }
       }

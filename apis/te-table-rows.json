@@ -15,9 +15,6 @@
     "type": "bearer",
     "token": "{{vars.accessToken}}"
   },
-  "headers": {
-    "X-Lonestar-Cmid": "{{config.cmid}}"
-  },
   "tests": [
     {
       "name": "Get DC data of the table page before the rows are created: the Company and Group tables hold only their empty placeholder row (6 elements each)",
@@ -2187,8 +2184,8 @@
       }
     },
     {
-      "name": "Create a row without the X-Lonestar-Cmid header is rejected (401)",
-      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "name": "Create a row without the X-Lonestar-Cmid header is rejected (403)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 403 Forbidden and the plain-text body \"ClientId is Missing. ClientId is a required for CM ON Tenants.\", whatever the endpoint (the user, 2026-12-07; APAC and AMER answer so). This test sends the normal request without the header.",
       "when": {
         "cmEnabled": true
       },
@@ -2211,12 +2208,10 @@
       ],
       "retries": 0,
       "expect": {
-        "status": 401,
-        "body": {
-          "$.message": {
-            "contains": "ClientId is Missing"
-          }
-        }
+        "status": 403,
+        "bodyContains": [
+          "ClientId is Missing. ClientId is a required for CM ON Tenants."
+        ]
       },
       "headers": {
         "X-Lonestar-Cmid": null

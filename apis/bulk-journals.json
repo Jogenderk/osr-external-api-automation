@@ -2115,7 +2115,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Bulk create without auth token [V3]",
@@ -2616,6 +2621,18 @@
           "$[0].parameters[0].isSuccess": "false",
           "$[0].parameters[0].message": {
             "contains": "Downstream service returned 400"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 200,
+          "body": {
+            "$[0].command": "create",
+            "$[0].parameters[0].isSuccess": "true",
+            "$[0].parameters[0].message": {
+              "contains": "Created"
+            }
           }
         }
       }
@@ -3283,6 +3300,18 @@
             "contains": "Downstream service returned 400"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 200,
+          "body": {
+            "$[0].command": "create",
+            "$[0].parameters[0].isSuccess": "true",
+            "$[0].parameters[0].message": {
+              "contains": "Created"
+            }
+          }
+        }
       }
     },
     {
@@ -3681,7 +3710,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Bulk create command without parameters is a client error [V3]",
@@ -3837,6 +3871,11 @@
           "$[0].parameters[0].message": {
             "contains": "could not be parsed"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
         }
       }
     },
@@ -5205,6 +5244,18 @@
           "$[0].parameters[0].isSuccess": "false",
           "$[0].parameters[0].message": {
             "contains": "Sum of balances not zero"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 200,
+          "body": {
+            "$[0].command": "edit",
+            "$[0].parameters[0].isSuccess": "true",
+            "$[0].parameters[0].message": {
+              "contains": "Updated"
+            }
           }
         }
       }
@@ -7131,7 +7182,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Bulk edit without auth token [V3]",
@@ -7605,6 +7661,11 @@
             "contains": "could not be parsed"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
       }
     },
     {
@@ -8048,6 +8109,11 @@
           "$[0].parameters[0].message": {
             "contains": "could not be parsed"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
         }
       }
     },
@@ -9471,6 +9537,11 @@
             "contains": "could not be parsed"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
       }
     },
     {
@@ -9649,7 +9720,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Bulk delete without auth token [V3]",
@@ -11603,7 +11679,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "All-in-one without auth token [V3]",
@@ -11771,6 +11852,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },

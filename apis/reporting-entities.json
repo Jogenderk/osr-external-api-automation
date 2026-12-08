@@ -14,9 +14,6 @@
     "type": "bearer",
     "token": "{{vars.accessToken}}"
   },
-  "headers": {
-    "X-Lonestar-Cmid": "{{config.cmid}}"
-  },
   "tests": [
     {
       "name": "Create reporting entity",
@@ -88,6 +85,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "Invalid token"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
         }
       }
     },
@@ -215,8 +217,8 @@
       "retries": 1
     },
     {
-      "name": "Get by search without X-Lonestar-Cmid header is rejected (401)",
-      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "name": "Get by search without X-Lonestar-Cmid header is rejected (403)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 403 Forbidden and the plain-text body \"ClientId is Missing. ClientId is a required for CM ON Tenants.\", whatever the endpoint (the user, 2026-12-07; APAC and AMER answer so). This test sends the normal request without the header.",
       "when": {
         "cmEnabled": true
       },
@@ -229,12 +231,10 @@
         "X-Lonestar-Cmid": null
       },
       "expect": {
-        "status": 401,
-        "body": {
-          "$.message": {
-            "contains": "ClientId is Missing"
-          }
-        }
+        "status": 403,
+        "bodyContains": [
+          "ClientId is Missing. ClientId is a required for CM ON Tenants."
+        ]
       },
       "retries": 1
     },
@@ -366,7 +366,12 @@
           "$.message": "Invalid token"
         }
       },
-      "retries": 1
+      "retries": 1,
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get by id returns the created entity",
@@ -430,8 +435,8 @@
       "retries": 1
     },
     {
-      "name": "Get by id without X-Lonestar-Cmid header is rejected (401)",
-      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "name": "Get by id without X-Lonestar-Cmid header is rejected (403)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 403 Forbidden and the plain-text body \"ClientId is Missing. ClientId is a required for CM ON Tenants.\", whatever the endpoint (the user, 2026-12-07; APAC and AMER answer so). This test sends the normal request without the header.",
       "when": {
         "cmEnabled": true
       },
@@ -441,12 +446,10 @@
         "X-Lonestar-Cmid": null
       },
       "expect": {
-        "status": 401,
-        "body": {
-          "$.message": {
-            "contains": "ClientId is Missing"
-          }
-        }
+        "status": 403,
+        "bodyContains": [
+          "ClientId is Missing. ClientId is a required for CM ON Tenants."
+        ]
       },
       "retries": 1
     },
@@ -483,7 +486,12 @@
           "$.message": "The user does not have access to the requested object"
         }
       },
-      "retries": 1
+      "retries": 1,
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
+      }
     },
     {
       "name": "Get by malformed id returns 404",
@@ -506,7 +514,12 @@
           "$.message": "Invalid token"
         }
       },
-      "retries": 1
+      "retries": 1,
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     }
   ]
 }

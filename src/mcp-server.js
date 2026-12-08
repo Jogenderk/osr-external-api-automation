@@ -5,6 +5,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { runSuite, isGreen } from './runner.js';
 import { writeReports } from './reporter.js';
+import { cmEnabledOf, cmText } from './environments.js';
 import { loadApis, loadConfig, loadEnvFile, findApi, saveApi } from './store.js';
 import { validateApi, lintSuite } from './validate.js';
 import { listRuns, readRun, readLive } from './runs.js';
@@ -79,6 +80,7 @@ const apiSchema = z.object({
 
 const runOpts = {
   env: z.string().optional().describe('Environment name from config/config.json'),
+  assertions: z.string().optional().describe('The expectations that judge the run: "standard" (the expect of each test) or a release such as "2026.09" / "2026.11" (the expectRelease of the tests that have one; the others keep their standard expect). Default: the one saved in the viewer, else the vars.release of the environment, else standard'),
   tags: z.array(z.string()).optional(),
   test: z.string().optional().describe('Only tests whose name contains this text (in the APIs you named)'),
   scenario: z.enum(['all', 'positive', 'negative']).optional().describe('all (default), positive or negative tests only. A negative run also executes the positive steps that create the data the negative tests need (marked setup)'),
@@ -124,6 +126,7 @@ const runAndReport = async ({ background, ...opts }) => {
 // ---------- read tools ----------
 tool('list_apis', 'List APIs', 'List all API definitions with tags, order, dependencies, tests and validation problems, plus the available environments.', {}, READ, async () => text({
   environments: Object.keys(loadConfig().environments),
+  tenants: Object.fromEntries(Object.entries(loadConfig().environments).map(([k, e]) => [k, cmText(cmEnabledOf(e)) || 'unknown'])),   // "CM On" = X-Lonestar-Cmid is sent and the CM cases run, "CM Off" = neither
   apis: loadApis().map((a) => ({
     file: a.file, name: a.def?.name, order: a.def?.order ?? 1000, tags: a.def?.tags ?? [], dependsOn: a.def?.dependsOn ?? [],
     valid: !a.errors.length, errors: a.errors,
@@ -160,7 +163,7 @@ tool('run_status', 'Live run status', 'Status of the newest run, including one t
     const live = readLive(latest.id);
     const partial = readRun(latest.id);
     return text({
-      run: latest.id, status: latest.status, startedAt: latest.startedAt, env: latest.env,
+      run: latest.id, status: latest.status, startedAt: latest.startedAt, env: latest.env, tenant: cmText(latest.cmEnabled) || 'unknown',
       progress: live?.progress ?? { done: latest.summary.total, total: latest.summary.total },
       current: live?.current ?? null, counts: live?.counts ?? latest.counts,
       elapsedMs: ['running', 'paused'].includes(latest.status) ? Date.now() - Date.parse(latest.startedAt) : latest.durationMs,
@@ -171,7 +174,7 @@ tool('run_status', 'Live run status', 'Status of the newest run, including one t
 tool('get_run', 'Get run digest', 'Digest of a run (default: latest): summary, failures/errors, setup errors. Use get_test_result for the full request/response of a test.',
   { run: z.string().optional().describe('Run id or "latest"') }, READ, async ({ run }) => {
     const r = readRun(run ?? 'latest');
-    return r ? text({ run: run ?? 'latest', startedAt: r.meta.startedAt, env: r.meta.env, ...runDigest(r) }) : text('No such run. Use list_runs, or run_suite first.', true);
+    return r ? text({ run: run ?? 'latest', startedAt: r.meta.startedAt, env: r.meta.env, tenant: cmText(r.meta.cmEnabled) || 'unknown', ...runDigest(r) }) : text('No such run. Use list_runs, or run_suite first.', true);
   });
 
 tool('get_test_result', 'Get test result', 'Full request, response, assertions (expected/actual) and saved variables of one test from a run. Secrets are masked.',

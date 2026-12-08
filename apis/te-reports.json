@@ -120,8 +120,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{vars.reportId}}"
@@ -302,8 +301,8 @@
       }
     },
     {
-      "name": "Request a report without the X-Lonestar-Cmid header is rejected (401)",
-      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "name": "Request a report without the X-Lonestar-Cmid header is rejected (403)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 403 Forbidden and the plain-text body \"ClientId is Missing. ClientId is a required for CM ON Tenants.\", whatever the endpoint (the user, 2026-12-07; APAC and AMER answer so). This test sends the normal request without the header.",
       "when": {
         "cmEnabled": true
       },
@@ -318,12 +317,10 @@
       },
       "retries": 0,
       "expect": {
-        "status": 401,
-        "body": {
-          "$.message": {
-            "contains": "ClientId is Missing"
-          }
-        }
+        "status": 403,
+        "bodyContains": [
+          "ClientId is Missing. ClientId is a required for CM ON Tenants."
+        ]
       }
     },
     {
@@ -427,8 +424,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{vars.reportId}}"
@@ -467,8 +463,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{$uuid}}"
@@ -489,8 +484,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{$badGuid}}"
@@ -509,8 +503,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "not-an-id"
@@ -529,8 +522,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {},
       "retries": 0,
@@ -547,8 +539,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": null
@@ -568,7 +559,6 @@
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
         "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}",
         "content-type": "application/json"
       },
       "retries": 0,
@@ -586,8 +576,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/template-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": [
         {

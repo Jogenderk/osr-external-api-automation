@@ -555,6 +555,11 @@
           "$.statusCode": 401,
           "$.message": "Invalid token"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
       }
     },
     {
@@ -632,6 +637,11 @@
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -668,6 +678,11 @@
             "contains": "Unable to retrieve the requested data. action: GetDataControlPaths"
           },
           "$.innerError.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -739,7 +754,12 @@
           404
         ]
       },
-      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401"
+      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Get DC data with malformed entity id is a client error [V1]",
@@ -774,7 +794,12 @@
           404
         ]
       },
-      "issue": "The entity id in the URL is not checked against the financial period: a period of another entity returns 200 with data (expected 4xx)"
+      "issue": "The entity id in the URL is not checked against the financial period: a period of another entity returns 200 with data (expected 4xx)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Get DC data using a financial period of another entity is rejected [V1]",
@@ -811,6 +836,11 @@
             "contains": "The parameter rowId must be boolean (true/false)"
           },
           "$.innerError.statusCode": 400
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -851,6 +881,11 @@
             "contains": "The parameter rowId must be boolean (true/false)"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -888,6 +923,11 @@
           "$.message": {
             "contains": "The parameter rowId must be boolean (true/false)"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -1904,6 +1944,11 @@
             "contains": "The parameter rowId must be boolean (true/false)"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1943,7 +1988,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get DC data with filter without auth token is rejected [V1]",
@@ -1979,6 +2029,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -3302,7 +3357,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Update DC data without auth token is rejected [V1]",
@@ -3386,6 +3446,11 @@
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -3467,6 +3532,11 @@
           "$.message": {
             "contains": "Unable to update control paths for the requested financial period"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -3551,6 +3621,11 @@
           "$.message": {
             "contains": "Unable to update control paths for the requested financial period"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -3756,6 +3831,11 @@
             "contains": "Unable to find matching path or URL"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -3852,7 +3932,13 @@
           }
         }
       },
-      "issue": "PUT bulk/data accepts any value in the rowId header (e.g. abc) with 200 and applies the update, while GET bulk/data?rowId=abc is rejected with 400 (expected 400)"
+      "issue": "PUT bulk/data accepts any value in the rowId header (e.g. abc) with 200 and applies the update, while GET bulk/data?rowId=abc is rejected with 400 (expected 400)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200,
+          "bodyEmpty": true
+        }
+      }
     },
     {
       "name": "Update DC data with an invalid rowId header is a client error (like the GET) [V1]",
@@ -5011,6 +5097,11 @@
             "contains": "Unable to update control paths for the requested financial period"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -5098,6 +5189,11 @@
           "$.message": {
             "contains": "Unable to update control paths for the requested financial period"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -5187,6 +5283,11 @@
             "contains": "Unable to update control paths for the requested financial period"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -5274,6 +5375,11 @@
           "$.message": {
             "contains": "Unable to update control paths for the requested financial period"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -5363,6 +5469,11 @@
             "contains": "Unable to update control paths for the requested financial period"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -5450,6 +5561,11 @@
           "$.message": {
             "contains": "Unable to update control paths for the requested financial period"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -5539,6 +5655,11 @@
             "contains": "Unable to update control paths for the requested financial period"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -5627,6 +5748,11 @@
             "contains": "Unable to update control paths for the requested financial period"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -5714,6 +5840,11 @@
           "$.message": {
             "contains": "Unable to update control paths for the requested financial period"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -6055,6 +6186,11 @@
           "$.message": {
             "contains": "Unable to find matching path or URL"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },

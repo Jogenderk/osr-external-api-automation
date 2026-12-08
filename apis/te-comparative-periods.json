@@ -152,9 +152,6 @@
           "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
         }
       },
-      "headers": {
-        "x-lonestar-cmid": "{{config.cmid}}"
-      },
       "extract": {
         "comparativeId1": "$.result[0].commandResponse.comparativePeriods[0].id"
       }
@@ -230,9 +227,6 @@
           "$.result[0].commandResponse.comparativePeriods[0].financialPeriodId": "{{vars.financialPeriodId}}",
           "$.result[0].commandResponse.comparativePeriods[0].roundingAccountCode": "Rounding differences"
         }
-      },
-      "headers": {
-        "x-lonestar-cmid": "{{config.cmid}}"
       },
       "extract": {
         "comparativeId2": "$.result[0].commandResponse.comparativePeriods[0].id"

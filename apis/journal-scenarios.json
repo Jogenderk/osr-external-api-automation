@@ -5078,7 +5078,12 @@
           }
         }
       },
-      "timeoutMs": 90000
+      "timeoutMs": 90000,
+      "expectRelease": {
+        "2026.09": {
+          "status": 201
+        }
+      }
     },
     {
       "name": "Scenario 17: Same account twice in one journal is rejected [V2]",

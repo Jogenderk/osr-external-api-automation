@@ -18,7 +18,7 @@ Work through the checklist, fix what you can, and report the rest. Evidence for 
 * Every write test has a read-back test; every positive flow has no-auth / unknown id / malformed id / invalid body negatives.
 * Assertions assert real values (messages, ids, counts), not just status codes; negative tests assert the message text.
 * No test relies on data another API deletes; delete tests only remove throw-away data; kept accounts (`api-tests-acc0/1/2`) and defaults (`Rounding differences`, `suspense`) are never deleted or renamed.
-* `skip`ped tests carry a reason and are revisited; `issue` texts are specific and reused verbatim for the same root cause. Nothing is downgraded or hidden: a failing test stays failing.
+* No test carries `skip` (the user's rule of 2026-12-05: every test runs): a `skip` found in a definition is removed - the test runs, strict, and fails with an `issue` text if the API is wrong. `issue` texts are specific and reused verbatim for the same root cause. Nothing is downgraded or hidden: a failing test stays failing.
 * `order`/`dependsOn` form the real flow; no API depends on variables created later; names are unique and descriptive; positive tests of an API are in flow order.
 * Timeouts: slow endpoints have `timeoutMs`; retries only on GETs.
 

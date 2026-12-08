@@ -15,6 +15,8 @@ const stamp = (d) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: '
 /**
  * "Full run · All scenarios · sat · 4 Nov 02:46", "Accounts + Journals · Positive · sat · 4 Nov 02:46". `apis` = names of the APIs the user chose (empty = full run).
  * `scope` replaces the first part ("Reporting Entity APIs · All scenarios · sat · 4 Nov 02:46": a run of one group).
+ * The assertion set that judges the run is NOT part of the name (the user, 2026-12-08: "no need to show 2026.09 assertions in the test name"); the run header
+ * and the New run panel show it as a chip / in the summary line.
  */
 export function suggestRunName({ apis = [], scope: given, scenario = 'all', versions, env, at = new Date() } = {}) {
   const names = apis.map(shortApiName);

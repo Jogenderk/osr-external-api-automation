@@ -14,7 +14,8 @@ import { writeJsonAtomic } from './live.js';
 import { SCENARIOS, cleanRunName, readRunInfo } from './names.js';
 import { configuredGroups, resolveGroup, groupsConflict } from './groups.js';
 import { applicableTests } from './when.js';
-import { isProduction, labelOf } from './environments.js';
+import { resolveAssertions, withRelease, assertionSets, savedDefault, saveDefault } from './assertion-sets.js';
+import { isProduction, labelOf, cmEnabledOf } from './environments.js';
 import { parseVersionChoice, countVersions, versionOf, compareVersions, versionRole } from './versions.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,11 +39,37 @@ export function activeRun() {
 // Runs that are being launched right now: they are not visible in reports/ yet, so a second start (a double click) must see them too.
 const launching = [];
 
-/** Everything the run dialog needs: environments, the pre-test, the API groups, and every API with its test counts. */
-export function getCatalog() {
+/** The assertion set a request asks for (undefined = not asked: the saved default, else the environment's release, else standard). A name that does not exist is a 400. */
+function cleanAssertions(value) {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' || value.length > 40) throw httpError(400, 'assertions must be the name of an assertion set (standard, 2026.09, ...)');
+  return value;
+}
+function resolveFor(config, envName, asked) {
+  try { return resolveAssertions({ asked, config, envCfg: config.environments[envName] }); } catch (e) { throw httpError(400, e.message); }
+}
+/** The assertion sets for the dropdown: every set with the number of tests that have their own expectations in it, the saved default, and the set each environment uses when nothing is chosen. */
+function assertionsInfo(config, everything, selected) {
+  return {
+    sets: assertionSets(config, everything), saved: savedDefault(config) ?? null, ...(selected ? { selected: selected.set } : {}),
+    byEnv: Object.fromEntries(Object.keys(config.environments).map((n) => [n, resolveAssertions({ config, envCfg: config.environments[n] }).set])),
+  };
+}
+
+/**
+ * Everything the run dialog needs: environments, the pre-test, the API groups, and every API with its test counts.
+ * `env` and `assertions` (both optional) say for which environment and which assertion set the counts are worked out: a test whose expectation in a release is a success counts as
+ * positive there, one that expects an error as negative, so the numbers follow the set. Without them: the default environment and its default set.
+ */
+export function getCatalog({ env, assertions } = {}) {
   const config = loadConfig();
-  const apis = loadApis().map((e) => {
-    const tests = applicableTests(e.def, config.environments[config.defaultEnv]?.vars);   // the tests that run in the default environment (a test with `when` for another kind of tenant is not counted)
+  const envName = env ?? config.defaultEnv;
+  if (!config.environments[envName]) throw httpError(400, `Unknown environment "${envName}". Available: ${Object.keys(config.environments).join(', ')}`);
+  const chosen = resolveFor(config, envName, cleanAssertions(assertions));
+  const vars = withRelease(config.environments[envName].vars, chosen);
+  const everything = loadApis();
+  const apis = everything.map((e) => {
+    const tests = applicableTests(e.def, vars);   // the tests that run in this environment with this set (a test with `when` for another kind of tenant is not counted)
     const name = e.def?.name ?? e.file;
     return {
       name, file: e.file, order: e.def?.order ?? 1000, tags: e.def?.tags ?? [], dependsOn: e.def?.dependsOn ?? [], description: e.def?.description ?? '',
@@ -58,8 +85,8 @@ export function getCatalog() {
   });
   return {
     defaultEnv: config.defaultEnv,
-    environments: Object.entries(config.environments).map(([name, v]) => ({ name, label: labelOf(name, v), baseUrl: v.baseUrl, isDefault: name === config.defaultEnv, production: isProduction(name, config) })),
-    preTest: config.tokenRefresh ?? null, scenarios: SCENARIOS, groups, apis, active: activeRun(), activeRuns: activeRuns(),
+    environments: Object.entries(config.environments).map(([name, v]) => ({ name, label: labelOf(name, v), baseUrl: v.baseUrl, isDefault: name === config.defaultEnv, production: isProduction(name, config), cmEnabled: cmEnabledOf(v) })),
+    preTest: config.tokenRefresh ?? null, scenarios: SCENARIOS, groups, apis, active: activeRun(), activeRuns: activeRuns(), assertions: assertionsInfo(config, everything, chosen),
     versions: mergeVersionCounts(apis.filter((a) => !a.preTest).map((a) => a.versions)),   // [{ version, tests }] of the whole suite, lowest first
   };
 }
@@ -108,10 +135,10 @@ const cleanGroup = (v) => {
   return v;
 };
 
-function previewOne({ asked, scenario, env, group, versions }) {
+function previewOne({ asked, scenario, env, group, versions, assertions }) {
   let p;
   // dependencies undefined = the engine decides: 'full', or 'setup' for the on-demand Smoke Suite
-  try { p = planRun({ apis: asked, scenario, env, group, versions, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
+  try { p = planRun({ apis: asked, scenario, env, group, versions, assertions, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
   const known = knownResults();
   let estimateMs = 0;
   const delayMs = Number(loadConfig().settings?.delayBetweenTestsMs) || 0;
@@ -120,9 +147,10 @@ function previewOne({ asked, scenario, env, group, versions }) {
     for (const { test } of p.testsFor(entry)) estimateMs += (known.get(`${entry.def.name}::${test.name}`)?.durationMs ?? 1500) + delayMs;   // the pause after every test (settings.delayBetweenTestsMs) is part of the run time
   }
   return {
-    name: defaultRunName(p, { apis: asked }), fullRun: !asked.length && !p.group, group: p.group ?? null, groups: p.groups, scenario: p.scenario, env: p.envName, envLabel: labelOf(p.envName, p.envCfg), baseUrl: p.envCfg.baseUrl,
+    name: defaultRunName(p, { apis: asked }), fullRun: !asked.length && !p.group, group: p.group ?? null, groups: p.groups, scenario: p.scenario, env: p.envName, envLabel: labelOf(p.envName, p.envCfg), cmEnabled: cmEnabledOf(p.envCfg), baseUrl: p.envCfg.baseUrl,
     production: isProduction(p.envName, loadConfig()), plan: p.plan, total: p.total, setupTotal: p.setupTotal, estimateMs: Math.round(estimateMs),
     versions: p.versions,   // { available: [{ version, tests }], chosen: null (every version) | ['v1', ...], latest: only the newest version of every call, lowerTests: what 'latest' leaves out }
+    assertions: p.assertions,   // { set, release, source }: the expectations that would judge the run (the counts above already follow them)
   };
 }
 
@@ -131,13 +159,14 @@ function previewOne({ asked, scenario, env, group, versions }) {
  * `group` = one API group as a run of its own. `groups` = several groups, each its own run, executing at the same time: the answer then also has
  * `runs` (one preview per group) and its estimate is the slowest group, not the sum.
  */
-export function previewPlan({ apis, scenario = 'all', env, group, groups, versions } = {}) {
+export function previewPlan({ apis, scenario = 'all', env, group, groups, versions, assertions } = {}) {
   const asked = cleanApis(apis);
+  const set = cleanAssertions(assertions);
   const one = cleanGroup(group);
   const wantedVersions = cleanVersionList(versions);
   if ((one || groups !== undefined) && asked.length) throw httpError(400, 'Choose APIs or groups, not both');
-  if (groups === undefined) return previewOne({ asked, scenario, env, group: one, versions: wantedVersions });
-  const runs = cleanGroups(groups).map((g) => previewOne({ asked: [], scenario, env, group: g, versions: wantedVersions }));
+  if (groups === undefined) return previewOne({ asked, scenario, env, group: one, versions: wantedVersions, assertions: set });
+  const runs = cleanGroups(groups).map((g) => previewOne({ asked: [], scenario, env, group: g, versions: wantedVersions, assertions: set }));
   const first = runs[0];
   return {
     ...first, parallel: runs.length > 1, runs, group: null, fullRun: false, groups: [...new Set(runs.flatMap((r) => r.groups))],
@@ -166,10 +195,11 @@ function prepareRun(body = {}) {
   const group = cleanGroup(body.group);
   if (group && asked.length) throw httpError(400, 'Choose APIs or a group, not both');
   const versions = cleanVersionList(body.versions);
+  const assertions = cleanAssertions(body.assertions);
 
   const full = !asked.length;
   let p;
-  try { p = planRun({ apis: asked, scenario, env: envName, group, versions, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
+  try { p = planRun({ apis: asked, scenario, env: envName, group, versions, assertions, dependencies: asked.length ? 'setup' : undefined }); } catch (e) { throw httpError(400, e.message); }
   if (!p.total) throw httpError(400, 'Nothing to run: this selection contains no tests');
   let name = null;
   if (body.name !== undefined && body.name !== null && String(body.name).trim() !== '') {
@@ -194,6 +224,7 @@ async function launchRun({ asked, scenario, envName, full, p, name }) {
   const logFd = fs.openSync(path.join(dir, 'run.log'), 'a');
   const args = [path.join(ROOT, 'src', 'cli.js'), 'run', '--out', dir, '--quiet', '--scenario', scenario, '--deps', p.dependencies, '--env', envName];   // what the plan resolved: the same as the engine would choose
   if (isProduction(envName, loadConfig())) args.push('--confirm-env', envName);   // prepareRun has already checked that the name was typed in the viewer
+  args.push('--assertions', p.assertions.set);                                  // what the plan resolved (the choice, the saved default or the environment's release): the process judges by exactly that set
   if (name) args.push('--name', name);
   if (p.group) args.push('--group', p.group.tag);
   if (p.versions.latest) args.push('--versions', 'latest');                          // only when it limits the run: the plan already knows
@@ -208,7 +239,7 @@ async function launchRun({ asked, scenario, envName, full, p, name }) {
 
   for (let i = 0; i < 100; i++) { // up to 15 s for the engine to write live.json and results.json
     if (fs.existsSync(liveFile(id)) && fs.existsSync(runFile(id))) {
-      return { id, name: readRunInfo(dir)?.name ?? name, env: envName, total: p.total, setupTotal: p.setupTotal, groups: p.groups, ...(p.versions.latest ? { versions: 'latest' } : p.versions.chosen ? { versions: p.versions.chosen } : {}), ...(p.group ? { group: p.group.tag } : {}) };
+      return { id, name: readRunInfo(dir)?.name ?? name, env: envName, total: p.total, setupTotal: p.setupTotal, groups: p.groups, assertions: p.assertions.set, ...(p.versions.latest ? { versions: 'latest' } : p.versions.chosen ? { versions: p.versions.chosen } : {}), ...(p.group ? { group: p.group.tag } : {}) };
     }
     if (exited !== null) break;
     await sleep(150);
@@ -247,6 +278,17 @@ export async function startRuns(body = {}) {
   const failed = settled.find((s) => s.status === 'rejected');
   if (failed) throw httpError(failed.reason?.status ?? 500, failed.reason?.message ?? 'A run could not start', { started: runs });
   return { runs };
+}
+
+/**
+ * Saves the assertion set that a run uses when it is not told one (the viewer's "Set as default"): a set id (standard, 2026.09, ...), or null to go back to "each environment
+ * as configured". Answers the same `assertions` block as the catalog, so the page can redraw. A name that does not exist is a 400.
+ */
+export function setDefaultAssertions(value) {
+  const config = loadConfig();
+  if (value !== undefined && value !== null && value !== '' && (typeof value !== 'string' || value.length > 40)) throw httpError(400, 'value must be the name of an assertion set, or null to clear the default');
+  try { saveDefault(value, config); } catch (e) { throw httpError(400, e.message); }
+  return assertionsInfo(config, loadApis());
 }
 
 /** pause | resume | stop (graceful: takes effect between tests) | kill (ends the process at once; only for a run that does not react). */

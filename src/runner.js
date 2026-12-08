@@ -10,7 +10,8 @@ import { REPORTS_DIR } from './paths.js';
 import { loadApis, loadConfig, findApi, loadEnvFile } from './store.js';
 import { resolveGroup, groupsOfPlan, standaloneTags } from './groups.js';
 import { applicableTests } from './when.js';
-import { envFor, isProduction, productionRefusal } from './environments.js';
+import { resolveAssertions, withRelease } from './assertion-sets.js';
+import { envFor, isProduction, productionRefusal, cmEnabledOf } from './environments.js';
 import { loadBaseline, saveBaseline, slowerThanBefore, perfSettings, baselineKey } from './baseline.js';
 import { versionOf, parseVersionChoice, compareVersions, latestIndex, versionRole, isLowerVersion, LATEST } from './versions.js';
 
@@ -124,7 +125,9 @@ export function neededSetupSteps(apis, envHeaders) {
 
 /**
  * What a run would execute, without sending anything (the viewer previews it before a run starts).
- * options: { env, apis, tags, group, test, scenario: all|positive|negative, versions: ['v1', 'v3'], dependencies: full|setup }
+ * options: { env, apis, tags, group, test, scenario: all|positive|negative, versions: ['v1', 'v3'], dependencies: full|setup, assertions: 'standard'|'2026.09'|... }
+ *  - assertions (src/assertion-sets.js): the set of expectations that judges the run; without it the saved default, else the environment's own release, else standard. It also
+ *    decides the scenario of a test (a test whose release expectation is a 2xx is positive), so the counts of the plan follow it. `assertions` in the result says what was resolved.
  *  - versions (src/versions.js): only the tests of these API versions (the /v1/ /v2/ ... of the path, or the test's `version`); none = every version. Like a scenario
  *    it applies to the APIs that were asked for: a test of another version that stores values or changes data still runs, marked `setup`, because the
  *    chosen tests need what it creates. A test without a version, and the token pre-test, always run. `versions` in the result says what exists and what was chosen.
@@ -141,6 +144,8 @@ export function planRun(options = {}) {
   const envName = options.env ?? process.env.API_ENV ?? config.defaultEnv;
   const envCfg = config.environments[envName];
   if (!envCfg) throw new Error(`Unknown environment "${envName}". Available: ${Object.keys(config.environments).join(', ')}`);
+  const assertions = resolveAssertions({ asked: options.assertions, config, envCfg });   // throws for a set that does not exist
+  const vars = withRelease(envCfg.vars, assertions);                                  // the environment's variables as THIS run sees them: `release` is the chosen set
   const scenario = options.scenario ?? 'all';
   if (!SCENARIOS.includes(scenario)) throw new Error(`Unknown scenario "${scenario}". Use: ${SCENARIOS.join(', ')}`);
   let dependencies = options.dependencies ?? 'full';
@@ -189,12 +194,12 @@ export function planRun(options = {}) {
   const inScenario = (t) => scenario === 'all' || scenarioOf(t) === scenario;
   // the versions that exist in what was asked for (before the version choice narrows it), counted per scenario choice: what the version checkboxes show
   // "latest" = the highest version the SUITE has for the same call (method + path without the version): worked out over every API, so a test is latest whatever is selected
-  const latest = suiteLatest(everything, envCfg.vars, preTest?.file);
+  const latest = suiteLatest(everything, vars, preTest?.file);
   const versionCounts = {};
   let lowerTests = 0;   // tests of the selection that are an older version of a call the suite also tests in a newer one
   for (const entry of selected) {
     if (entry.errors.length || !requested.has(entry.file) || !versionedApi(entry)) continue;
-    for (const t of applicableTests(entry.def, envCfg.vars).filter(wanted).filter(inScenario)) {
+    for (const t of applicableTests(entry.def, vars).filter(wanted).filter(inScenario)) {
       const v = versionOf(t);
       if (!v) continue;
       versionCounts[v] = (versionCounts[v] ?? 0) + 1;
@@ -214,7 +219,7 @@ export function planRun(options = {}) {
 
   /** The tests of one API that this run would execute before the unnecessary prerequisite steps are removed: [{ test, setup }]. */
   const candidatesFor = (entry) => {
-    const tests = applicableTests(entry.def, envCfg.vars);   // a test with `when` that does not fit this environment is not part of the run at all (src/when.js)
+    const tests = applicableTests(entry.def, vars);   // a test with `when` that does not fit this environment is not part of the run at all (src/when.js)
     if (!requested.has(entry.file)) {
       return dependencies === 'full' ? tests.map((test) => ({ test, setup: false })) : tests.filter(isSetupStep).map((test) => ({ test, setup: true }));
     }
@@ -253,7 +258,7 @@ export function planRun(options = {}) {
     throw new Error(`Nothing to run: "${group.name}" has ${scenario === 'all' ? 'no APIs with tests yet' : `no ${scenario} tests`}`);
   }
   return {
-    envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group,
+    envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group, assertions,
     // versions: `available` = the versions that exist in what was asked for, with the number of tests of the chosen scenario (before the choice narrows it);
     // `chosen` = the versions that run (null = every version: nothing was asked, or every available version was); `latest` = only the newest version of every call runs,
     // `lowerTests` = how many tests of the selection are an older version of a call (what 'latest' leaves out)
@@ -265,7 +270,7 @@ export function planRun(options = {}) {
 }
 
 /** The suggested name of a run: what was asked for (the APIs, the group, or "Full run"), the scenario, the environment and the start time. */
-export function defaultRunName({ selected, requested, scenario, envName, group, versions }, options = {}, at = new Date()) {
+export function defaultRunName({ selected, requested, scenario, envName, group, versions, assertions }, options = {}, at = new Date()) {
   const fullRun = !options.apis?.length && !options.tags?.length;
   const byGroup = Boolean(group) && !options.apis?.length;   // "Template Entity APIs · All scenarios · sat · 5 Nov 14:25"
   const asked = selected.filter((e) => requested.has(e.file)).map((e) => e.def?.name ?? e.file);
@@ -282,7 +287,7 @@ export function defaultRunName({ selected, requested, scenario, envName, group, 
  */
 export async function runSuite(options = {}) {
   loadEnvFile();
-  const { envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group, groups, versions, latestIndex: latestIdx, preTestFile: tokenFile } = planRun(options);
+  const { envName, envCfg, config, everything, selected, requested, testsFor, plan, scenario, dependencies, group, groups, versions, assertions, latestIndex: latestIdx, preTestFile: tokenFile } = planRun(options);
   const settings = { reportBodyLimit: 200_000, ...config.settings, ...(options.bail !== undefined ? { bail: options.bail } : {}) };
   const log = options.onProgress ?? (() => {});
 
@@ -312,7 +317,7 @@ export async function runSuite(options = {}) {
   // performance warnings: how long every test took the last time it passed in this environment (options.baseline === false switches it off for one run)
   const perf = perfSettings(settings);
   const baseline = options.baseline === false || !perf.enabled ? new Map() : loadBaseline(envName);
-  const runName = options.name ? cleanRunName(options.name) : defaultRunName({ selected, requested, scenario, envName, group, versions }, options, started);
+  const runName = options.name ? cleanRunName(options.name) : defaultRunName({ selected, requested, scenario, envName, group, versions, assertions }, options, started);
 
   const summarize = () => {
     const all = apiResults.flatMap((a) => a.tests);
@@ -327,8 +332,9 @@ export async function runSuite(options = {}) {
   /** The result so far (status "running") or the final result (status "finished"). */
   const snapshot = (status) => ({
     meta: {
-      schema: 2, status, env: envName, baseUrl: envCfg.baseUrl, startedAt: started.toISOString(), updatedAt: new Date().toISOString(),
-      durationMs: Date.now() - started.getTime(), name: runName, plan, groups, ...(critical ? { criticalStop: critical } : {}),
+      schema: 2, status, env: envName, cmEnabled: cmEnabledOf(envCfg), baseUrl: envCfg.baseUrl, startedAt: started.toISOString(), updatedAt: new Date().toISOString(),
+      durationMs: Date.now() - started.getTime(), name: runName, plan, groups, assertions,   // assertions: { set, release, source } = the expectations this run was judged by
+      ...(critical ? { criticalStop: critical } : {}),
       filters: { apis: options.apis, tags: options.tags, test: options.test, scenario, dependencies, ...(versions.latest ? { versions: LATEST } : versions.chosen ? { versions: versions.chosen } : {}), ...(group ? { group: group.tag, groupName: group.name } : {}) },
     },
     summary: summarize(),
@@ -347,7 +353,7 @@ export async function runSuite(options = {}) {
   let critical = null;   // a test marked `critical` failed: the flow cannot go on without it, so the run ends right there (meta.criticalStop says which test and why)
   live?.begin();
   if (live) writeRunInfo(live.dir, { name: runName, auto: !options.name });
-  options.onStart?.({ id: runId, name: runName, startedAt: started.toISOString(), env: envName, plan, total: plan.reduce((n, a) => n + a.total, 0) });
+  options.onStart?.({ id: runId, name: runName, startedAt: started.toISOString(), env: envName, cmEnabled: cmEnabledOf(envCfg), plan, total: plan.reduce((n, a) => n + a.total, 0) });
 
   try {
     let stop = false;       // bail: stop after the first failure

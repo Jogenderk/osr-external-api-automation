@@ -294,9 +294,6 @@
             "equals": "{{vars.rsCultureNames}}"
           }
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
     {
@@ -310,7 +307,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get regional settings reference with an invalid token is rejected (gateway answer)",
@@ -500,9 +502,6 @@
           "$.id": "{{vars.regionalSettingsId}}",
           "$.languageFormat": "en-GB"
         }
-      },
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
       }
     },
     {
@@ -516,7 +515,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get regional settings of an unknown financial period is denied (API returns 401, not 404)",
@@ -527,6 +531,11 @@
         "status": 401,
         "body": {
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -541,6 +550,11 @@
           "$.message": {
             "contains": "GetRegionalSettings"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -568,7 +582,12 @@
           404
         ]
       },
-      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401"
+      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Post to the regional settings of the period is not found (404)",
@@ -920,6 +939,16 @@
             "contains": "language Format is required and cannot be empty."
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "language Format is required and cannot be empty."
+            }
+          }
+        }
       }
     },
     {
@@ -945,6 +974,16 @@
           "$.statusCode": 400,
           "$.message": {
             "contains": "language Format is required and cannot be empty."
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "language Format is required and cannot be empty."
+            }
           }
         }
       }
@@ -974,6 +1013,16 @@
             "contains": "Please enter valid parameter languageFormat"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "The provided language Format is not supported. Please select a valid Language format."
+            }
+          }
+        }
       }
     },
     {
@@ -999,6 +1048,16 @@
           "$.statusCode": 400,
           "$.message": {
             "contains": "Please enter valid parameter languageFormat"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "The provided language Format is not supported. Please select a valid Language format."
+            }
           }
         }
       }
@@ -1028,6 +1087,11 @@
             "contains": "Invalid culture settings"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1052,6 +1116,16 @@
           "$.statusCode": 400,
           "$.message": {
             "contains": "negative Number Format is required and cannot be empty."
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "negative Number Format is required and cannot be empty."
+            }
           }
         }
       }
@@ -1080,6 +1154,16 @@
             "contains": "negative Currency Format is required and cannot be empty."
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "negative Currency Format is required and cannot be empty."
+            }
+          }
+        }
       }
     },
     {
@@ -1104,6 +1188,16 @@
           "$.statusCode": 400,
           "$.message": {
             "contains": "positive Currency Format is required and cannot be empty."
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "positive Currency Format is required and cannot be empty."
+            }
           }
         }
       }
@@ -1133,6 +1227,16 @@
             "contains": "NegativeNumberFormat: InvalidFormat"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "The provided Negative Number Format is not supported. Please select a valid Negative Number format."
+            }
+          }
+        }
       }
     },
     {
@@ -1158,6 +1262,16 @@
           "$.statusCode": 400,
           "$.message": {
             "contains": "NegativeCurrencyFormat: InvalidFormat"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "The provided Negative currency Format is not supported. Please select a valid Negative currency format."
+            }
           }
         }
       }
@@ -1187,6 +1301,16 @@
             "contains": "PositiveCurrencyFormat: InvalidFormat"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "The provided Positive currency Format is not supported. Please select a valid Positive currency format."
+            }
+          }
+        }
       }
     },
     {
@@ -1213,6 +1337,11 @@
           "$.message": {
             "contains": "DateFormat: InvalidFormat"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -1241,6 +1370,16 @@
             "contains": "DateFormat: InvalidFormat"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "Please enter valid parameter DateFormat"
+            }
+          }
+        }
       }
     },
     {
@@ -1265,6 +1404,16 @@
           "$.statusCode": 400,
           "$.message": {
             "contains": "Please enter valid parameter useNativeDigitsOption"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.message": {
+              "contains": "{\"type\":\"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\"title\":\"One or more validation errors occurred.\",\"status\":"
+            }
           }
         }
       }
@@ -1294,6 +1443,11 @@
             "contains": "Please enter valid parameter useNativeDigitsOption"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1320,6 +1474,11 @@
           "$.message": {
             "contains": "Please enter valid parameter useNativeDigitsOption"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -1348,6 +1507,11 @@
             "contains": "Invalid culture settings"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1373,7 +1537,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Update regional settings with a currencySymbol of 50 characters is rejected (HTTP 400, slow: about 15 s; the error body says statusCode 500)",
@@ -1401,7 +1570,18 @@
           }
         }
       },
-      "timeoutMs": 40000
+      "timeoutMs": 40000,
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "maxTimeMs": 40000,
+          "body": {
+            "$.message": {
+              "contains": ""
+            }
+          }
+        }
+      }
     },
     {
       "name": "Update regional settings with a number as currencySymbol is rejected",
@@ -1427,6 +1607,11 @@
           "$.message": {
             "contains": "Invalid culture settings"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -1455,6 +1640,11 @@
             "contains": "Invalid culture settings"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1481,6 +1671,11 @@
           "$.message": {
             "contains": "Invalid culture settings"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -1509,6 +1704,11 @@
             "contains": "Invalid culture settings"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1533,7 +1733,12 @@
           404
         ]
       },
-      "issue": "PUT regional settings ignores the id of the body: a missing or unknown settings id still updates the settings of the period in the URL (a malformed id is rejected with 400)"
+      "issue": "PUT regional settings ignores the id of the body: a missing or unknown settings id still updates the settings of the period in the URL (a malformed id is rejected with 400)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Update regional settings with an unknown settings id is a client error (the id of the body is ignored)",
@@ -1558,7 +1763,12 @@
           404
         ]
       },
-      "issue": "PUT regional settings ignores the id of the body: a missing or unknown settings id still updates the settings of the period in the URL (a malformed id is rejected with 400)"
+      "issue": "PUT regional settings ignores the id of the body: a missing or unknown settings id still updates the settings of the period in the URL (a malformed id is rejected with 400)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Update regional settings with a list instead of an object is rejected",
@@ -1584,6 +1794,11 @@
         "body": {
           "$.message": "Invalid culture settings"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1600,6 +1815,11 @@
       "rawBody": "",
       "headers": {
         "content-type": "application/json"
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1616,6 +1836,11 @@
       "rawBody": "{not json",
       "headers": {
         "content-type": "application/json"
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -1667,7 +1892,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Update regional settings of an unknown financial period is denied (API returns 401, not 404)",
@@ -1690,6 +1920,11 @@
         "status": 401,
         "body": {
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -1716,6 +1951,11 @@
           "$.message": {
             "contains": "UpdateCultureSettings"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -1767,6 +2007,11 @@
           "$.message": {
             "contains": "Reporting Entity is not found for the given ReportingEntityId"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },

@@ -1,15 +1,12 @@
 {
   "name": "OSR Auth - Token Generation",
-  "description": "OAuth2 client-credentials token endpoint. Runs first and shares {{vars.accessToken}} with every other API. The token endpoint answers in 2-30 s on SAT, hence the generous limits.",
+  "description": "OAuth2 client-credentials token endpoint. Runs first and shares {{vars.accessToken}} with every other API. The token endpoint answers in 2-30 s on SAT, hence the generous limits. Sends the environment header X-Lonestar-Cmid (config.environments.<env>.headers) like every other API since 2026-12-06 (the user: the header goes to all the APIs); probed on UAT: the token endpoint accepts it and answers as without it.",
   "tags": [
     "auth",
     "reporting-entity-apis",
     "template-entity-apis"
   ],
   "order": 1,
-  "headers": {
-    "X-Lonestar-Cmid": null
-  },
   "auth": "none",
   "tests": [
     {

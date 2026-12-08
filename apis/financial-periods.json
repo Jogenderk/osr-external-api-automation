@@ -32,6 +32,11 @@
           "$.statusCode": 401,
           "$.message": "Invalid token"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
       }
     },
     {
@@ -90,6 +95,11 @@
           "$.message": {
             "contains": "Start date should not be exceed end date"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -169,6 +179,11 @@
           "$.message": {
             "contains": "The user does not have access to the requested object"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -306,7 +321,12 @@
           "$.message": "Invalid token"
         }
       },
-      "retries": 1
+      "retries": 1,
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get status of unknown operation id",
@@ -422,6 +442,11 @@
           "$.statusCode": 401,
           "$.message": "Invalid token"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
       }
     },
     {
@@ -434,6 +459,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -454,9 +484,6 @@
       "name": "Create second reporting entity without financial periods",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities",
-      "headers": {
-        "X-Lonestar-Cmid": "{{config.cmid}}"
-      },
       "setVars": {
         "emptyEntityCode": "External-API-Tests-NoFP-{{$isoDate}}"
       },
@@ -484,6 +511,11 @@
             "contains": "No Financial Period found for the given EntityId"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -502,6 +534,17 @@
           "$.statusCode": 409,
           "$.message": {
             "contains": "RollForward EndDate should be Greater than RollForward Start Date"
+          }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400,
+          "body": {
+            "$.StatusCode": 400,
+            "$.Message": {
+              "contains": "RollForward EndDate should be Greater than RollForward Start Date"
+            }
           }
         }
       }
@@ -654,7 +697,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Close without isClosed is treated as isClosed=false (API returns 200, not 400)",
@@ -700,6 +748,11 @@
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -714,6 +767,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },

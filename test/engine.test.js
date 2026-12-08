@@ -12,6 +12,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'api-selftest-'));
 Object.assign(process.env, {
   API_APIS_DIR: path.join(tmp, 'apis'), API_CONFIG_FILE: path.join(tmp, 'config.json'),
   API_REPORTS_DIR: path.join(tmp, 'reports'), API_ENV_FILE: path.join(tmp, '.env'),
+  API_DEFAULTS_FILE: path.join(tmp, 'defaults.json'),   // the saved default assertion set: never the real config/defaults.json
 });
 fs.mkdirSync(process.env.API_APIS_DIR, { recursive: true });
 fs.writeFileSync(process.env.API_ENV_FILE, 'STUB_SECRET=good\n');
@@ -25,6 +26,7 @@ const { pruneRuns, listRuns } = await import('../src/runs.js');
 const { runSuite, isGreen } = await import('../src/runner.js');
 const { writeReports } = await import('../src/reporter.js');
 const { collectIssues } = await import('../src/issues.js');
+const setsLib = await import('../src/assertion-sets.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -169,6 +171,17 @@ describe('validate + lint', () => {
     const msgs = lintSuite([a]).filter((i) => i.level === 'error').map((i) => i.message).join('\n');
     assert.match(msgs, /later\}\} is used before/);
     assert.match(msgs, /never\}\}/);
+  });
+  test('skip is refused by the lint (no test is skipped: the user\'s rule of 2026-12-05); a loose status list on a skipped test is flagged too', () => {
+    const a = entry({ name: 'A', tests: [
+      { name: 'blocked one', method: 'GET', path: '/x', expect: { status: [200, 400] }, skip: 'blocked' },
+      { name: 'runs', method: 'GET', path: '/x', expect: { status: 200 } },
+    ] });
+    const warnings = lintSuite([a]).filter((i) => i.level === 'warning');
+    const refused = warnings.filter((i) => /"skip" is not allowed/.test(i.message));
+    assert.deepEqual(refused.map((i) => i.where), ['"blocked one"'], 'only the skipped test is named');
+    assert.ok(warnings.some((i) => i.where === '"blocked one"' && /accepts both success and error/.test(i.message)), 'a skipped test is no longer exempt from the loose-status warning');
+    assert.equal(lintSuite([entry({ name: 'B', tests: [{ name: 'runs', method: 'GET', path: '/x', expect: { status: 200 } }] })]).filter((i) => /skip/.test(i.message)).length, 0);
   });
   test('operator typos, bad JSONPath and loose status lists', () => {
     const a = entry({ name: 'A', tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: [200, 400], body: { '$.a': { containsAl: [1] }, '$..bad': 1, '$.b': { equals: 1, bogus: 2 } } } }] });
@@ -1468,7 +1481,7 @@ describe('environment headers: a header sent with every request of an environmen
       whoami('A test still wins over the API header', '8', { headers: { 'X-Lonestar-Cmid': '8' } }),
     ] });
     write('hdr-c', { name: 'HdrC', order: 72, dependsOn: ['Auth'], auth: bearer, headers: { 'X-Lonestar-Cmid': null }, tests: [
-      whoami('An API can drop the environment header for all its tests (the token API does)', null),
+      whoami('An API can drop the environment header for all its tests', null),
     ] });
   });
   after(() => {
@@ -1563,6 +1576,291 @@ describe('when: a test that only applies to one kind of environment (tenant with
   });
 });
 
+// ============================================================ expectRelease: the expectations of a release of the API under test ============================================================
+describe('expectRelease: an environment of release 2026.09 judges a test by its stored expectations, every other environment by the normal expect', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE;
+  const bearer = { type: 'bearer', token: '{{vars.accessToken}}' };
+  let savedConfig;
+  const setRelease = (value) => {
+    const cfg = JSON.parse(savedConfig);
+    cfg.environments.test.vars = { ...cfg.environments.test.vars, ...(value === undefined ? {} : { release: value }) };
+    fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
+  };
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'release-a.json'), JSON.stringify({ name: 'ReleaseA', order: 77, dependsOn: ['Auth'], auth: bearer, tests: [
+      { name: 'The stub answers 404: the normal expect says 200, release 2026.09 says 404', method: 'GET', path: '/missing', expect: { status: 200 }, expectRelease: { '2026.09': { status: 404 } } },
+      { name: 'Same on both: no entry for the release', method: 'GET', path: '/whoami', expect: { status: 200 } },
+    ] }));
+  });
+  after(() => { fs.writeFileSync(cfgFile(), savedConfig); fs.rmSync(path.join(process.env.API_APIS_DIR, 'release-a.json'), { force: true }); });
+
+  test('forRelease returns the test itself without an entry, and the same copy with the entry every time', async () => {
+    const { forRelease, applicableTests } = await import('../src/when.js');
+    const plain = { name: 'a', expect: { status: 200 } }, rel = { name: 'b', expect: { status: 200 }, expectRelease: { '2026.09': { status: 404 } } };
+    assert.equal(forRelease(plain, '2026.09'), plain, 'no entry: the same object');
+    assert.equal(forRelease(rel, undefined), rel, 'no release in the environment: the same object');
+    assert.equal(forRelease(rel, '2026.08'), rel, 'another release: the normal expect');
+    const a = forRelease(rel, '2026.09'), b = forRelease(rel, '2026.09');
+    assert.equal(a, b, 'the same copy every time (the runner asks twice)');
+    assert.deepEqual(a.expect, { status: 404 }); assert.deepEqual(rel.expect, { status: 200 }, 'the definition is not changed');
+    assert.equal(a.name, 'b');
+    assert.deepEqual(applicableTests({ tests: [plain, rel] }, { release: '2026.09' }).map((t) => t.expect.status), [200, 404]);
+    assert.deepEqual(applicableTests({ tests: [plain, rel] }, { release: 2026.09 }).map((t) => t.expect.status), [200, 404], 'the release is compared as text');
+    assert.deepEqual(applicableTests({ tests: [plain, rel] }, {}).map((t) => t.expect.status), [200, 200]);
+  });
+
+  test('a run in an environment of that release uses the stored expectations; without the release the same test fails', async () => {
+    setRelease('2026.09');
+    const on = await runSuite({ apis: ['ReleaseA'], scenario: 'all', live: false });
+    assert.deepEqual(on.apis.find((a) => a.name === 'ReleaseA').tests.map((t) => t.status), ['passed', 'passed'], '404 is what release 2026.09 expects');
+    setRelease(undefined);
+    const off = await runSuite({ apis: ['ReleaseA'], scenario: 'all', live: false });
+    assert.deepEqual(off.apis.find((a) => a.name === 'ReleaseA').tests.map((t) => t.status), ['failed', 'passed'], 'the normal expect (200) is strict again');
+  });
+
+  test('validate: expectRelease must be an object of complete expects; a release no environment has is a warning', () => {
+    const def = (expectRelease) => ({ name: 'R', tags: [], tests: [{ name: 't', method: 'GET', path: '/x', expect: { status: 200 }, expectRelease }] });
+    assert.deepEqual(validateApi(def({ '2026.09': { status: 404 } })), []);
+    for (const bad of ['x', [], {}]) assert.match(validateApi(def(bad)).join('|'), /expectRelease must be an object/, JSON.stringify(bad));
+    assert.match(validateApi(def({ '2026.09': { body: {} } })).join('|'), /must be a complete expect/);
+    const entries = [{ file: 'r.json', errors: [], def: def({ '2026.09': { status: 404, body: { '$.x': { equals: 1 } }, nope: 1 } }) }];
+    const msgs = (vars) => lintSuite(entries, { config: { environments: { sat: { vars } } } }).map((i) => i.message);
+    assert.ok(msgs({ release: '2026.09' }).some((m) => /unknown expect key "nope" in expectRelease\["2026\.09"\]/.test(m)));
+    assert.ok(!msgs({ release: '2026.09' }).some((m) => /no environment has vars\.release/.test(m)));
+    assert.ok(msgs({ cmid: '1' }).some((m) => /no environment has vars\.release "2026\.09"/.test(m)));
+  });
+});
+
+// ============================================================ assertion sets: Standard or a release judges the run, chosen per run or saved as the default ============================================================
+describe('assertion sets: the run is judged by Standard or by a release (2026.09, 2026.11), chosen in the run or saved as the default', () => {
+  const cfgFile = () => process.env.API_CONFIG_FILE, defaultsFile = () => process.env.API_DEFAULTS_FILE;
+  const readDefaults = () => JSON.parse(fs.readFileSync(defaultsFile(), 'utf8'));
+  const clearDefaults = () => fs.rmSync(defaultsFile(), { force: true });
+  const bearer = { type: 'bearer', token: '{{vars.accessToken}}' };
+  const sets = setsLib;
+  let savedConfig;
+  /** The test environment's config: `release` = its own vars.release, `releases` = config.assertions.releases. */
+  const setConfig = ({ release, releases = ['2026.09', '2026.11'] } = {}) => {
+    const cfg = JSON.parse(savedConfig);
+    cfg.assertions = { releases };
+    cfg.environments.test.vars = { ...cfg.environments.test.vars, ...(release === undefined ? {} : { release }) };
+    fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
+  };
+  before(() => {
+    savedConfig = fs.readFileSync(cfgFile(), 'utf8');
+    // positive in Standard (expects 200) but negative in 2026.09 (expects 404); one positive and one negative that no set changes
+    fs.writeFileSync(path.join(process.env.API_APIS_DIR, 'asrt-a.json'), JSON.stringify({ name: 'AsrtA', order: 78, dependsOn: ['Auth'], auth: bearer, tests: [
+      { name: 'Flips', method: 'GET', path: '/missing', expect: { status: 200 }, expectRelease: { '2026.09': { status: 404 } } },
+      { name: 'Positive everywhere', method: 'GET', path: '/whoami', expect: { status: 200 } },
+      { name: 'Negative everywhere', method: 'GET', path: '/missing', expect: { status: 404 } },
+    ] }));
+    clearDefaults();
+  });
+  after(() => { fs.writeFileSync(cfgFile(), savedConfig); fs.rmSync(path.join(process.env.API_APIS_DIR, 'asrt-a.json'), { force: true }); clearDefaults(); });
+
+  test('the sets that can be chosen: config.assertions.releases first, then the release of each environment; Standard is always first', () => {
+    const cfg = { assertions: { releases: ['2026.09', '2026.11', '2026.09', 'standard', '', 'bad value!'] }, environments: { a: { vars: { release: '2027.01' } }, b: { vars: { release: '2026.11' } }, c: {} } };
+    assert.deepEqual(sets.releasesOf(cfg), ['2026.09', '2026.11', '2027.01'], 'no duplicates, no blank, no "standard", no odd names');
+    assert.deepEqual(sets.releasesOf({}), []);
+    const apis = [{ def: { tests: [{ name: 'a', expect: { status: 200 }, expectRelease: { '2026.09': { status: 404 } } }, { name: 'b', expect: { status: 200 } }] } }];
+    assert.deepEqual(sets.assertionSets(cfg, apis).map((s) => [s.id, s.label, s.tests]), [['standard', 'Standard', 2], ['2026.09', '2026.09', 1], ['2026.11', '2026.11', 0], ['2027.01', '2027.01', 0]],
+      'tests = how many have their own expectations in the set (Standard: all of them)');
+  });
+
+  test('which set a run uses: its own choice, then the saved default, then the environment\'s release, then Standard', () => {
+    clearDefaults();
+    const cfg = { assertions: { releases: ['2026.09', '2026.11'] }, environments: {} };
+    const emea = { vars: { release: '2026.09' } }, sat = { vars: {} };
+    const resolve = (asked, envCfg) => sets.resolveAssertions({ asked, config: cfg, envCfg });
+    assert.deepEqual(resolve(undefined, sat), { set: 'standard', release: null, source: 'standard' });
+    assert.deepEqual(resolve(undefined, emea), { set: '2026.09', release: '2026.09', source: 'environment' }, 'an environment of a release judges by it, as before the choice existed');
+    assert.deepEqual(resolve('2026.11', emea), { set: '2026.11', release: '2026.11', source: 'run' });
+    assert.deepEqual(resolve('standard', emea), { set: 'standard', release: null, source: 'run' }, 'Standard can be chosen where the environment has a release');
+    for (const none of [undefined, null, '', 'default']) assert.equal(resolve(none, sat).source, 'standard', `"${none}" is not a choice`);
+    assert.throws(() => resolve('2030.01', sat), /Unknown assertion set "2030\.01"\. Available: standard, 2026\.09, 2026\.11/, 'a set that does not exist is an error, never a silent fallback');
+
+    sets.saveDefault('2026.11', cfg);
+    assert.deepEqual(resolve(undefined, emea), { set: '2026.11', release: '2026.11', source: 'default' }, 'the saved default beats the environment\'s release');
+    assert.deepEqual(resolve(undefined, sat), { set: '2026.11', release: '2026.11', source: 'default' }, 'and applies to every environment');
+    assert.equal(resolve('2026.09', sat).source, 'run', 'the run\'s own choice beats the saved default');
+    sets.saveDefault('standard', cfg);
+    assert.deepEqual(resolve(undefined, emea), { set: 'standard', release: null, source: 'default' }, 'Standard can be the saved default too');
+    sets.saveDefault('2026.11', cfg);
+    const removed = { assertions: { releases: ['2026.09'] }, environments: {} };
+    assert.equal(sets.savedDefault(removed), undefined, 'a default whose release left the config is ignored');
+    assert.equal(sets.resolveAssertions({ config: removed, envCfg: emea }).source, 'environment');
+    clearDefaults();
+  });
+
+  test('saving the default: validated, other keys of the file stay, null clears it, an unreadable file is ignored', () => {
+    clearDefaults();
+    const cfg = { assertions: { releases: ['2026.09', '2026.11'] }, environments: {} };
+    assert.equal(sets.saveDefault('2026.09', cfg), '2026.09');
+    assert.deepEqual(readDefaults(), { assertions: '2026.09' });
+    assert.equal(sets.savedDefault(cfg), '2026.09');
+    assert.throws(() => sets.saveDefault('nope', cfg), /Unknown assertion set "nope"/);
+    assert.deepEqual(readDefaults(), { assertions: '2026.09' }, 'a refused value changes nothing');
+    fs.writeFileSync(defaultsFile(), JSON.stringify({ assertions: '2026.09', other: 1 }));
+    assert.equal(sets.saveDefault(null, cfg), null);
+    assert.deepEqual(readDefaults(), { other: 1 }, 'clearing removes the choice only');
+    fs.writeFileSync(defaultsFile(), JSON.stringify({ assertions: '2026.11' }));
+    assert.equal(sets.saveDefault('', cfg), null);
+    assert.equal(fs.existsSync(defaultsFile()), false, 'nothing left in the file: the file is removed');
+    fs.writeFileSync(defaultsFile(), '{broken');
+    assert.equal(sets.savedDefault(cfg), undefined);
+    assert.equal(sets.saveDefault('2026.11', cfg), '2026.11', 'a broken file is replaced');
+    assert.deepEqual(readDefaults(), { assertions: '2026.11' });
+    clearDefaults();
+  });
+
+  test('withRelease: the release of the chosen set is what the tests see, no release for Standard; the run name never names the set', async () => {
+    assert.deepEqual(sets.withRelease({ cmid: '1', release: '2026.09' }, { set: 'standard', release: null }), { cmid: '1' }, 'Standard hides the environment\'s own release');
+    assert.deepEqual(sets.withRelease({ cmid: '1' }, { set: '2026.11', release: '2026.11' }), { cmid: '1', release: '2026.11' });
+    assert.deepEqual(sets.withRelease(undefined, undefined), {});
+    assert.equal(sets.assertionsLabel, undefined, 'the label of a set is not built for names any more');
+    const { suggestRunName } = await import('../src/names.js');
+    const at = new Date(2026, 10, 4, 2, 46);
+    // the set that judges a run is shown as a chip in the run header, never in the name (the user, 2026-12-08)
+    assert.equal(suggestRunName({ scenario: 'all', env: 'sat', assertions: '2026.09', at }), 'Full run · All scenarios · sat · 4 Nov 02:46');
+    assert.equal(suggestRunName({ scenario: 'all', versions: ['v1'], env: 'sat', assertions: '2026.11', at }), 'Full run · All scenarios · V1 · sat · 4 Nov 02:46');
+    assert.equal(suggestRunName({ scenario: 'all', env: 'sat', assertions: null, at }), 'Full run · All scenarios · sat · 4 Nov 02:46');
+  });
+
+  test('the plan follows the set: a test whose release expectation is an error is negative there, so the counts of the scenarios change', async () => {
+    const { previewPlan } = await import('../src/viewer-api.js');
+    const mine = (p) => p.plan.find((a) => a.role === 'selected').total;
+    const counts = (assertions) => {
+      const of = (scenario) => previewPlan({ apis: ['AsrtA'], scenario, assertions });
+      return { positive: mine(of('positive')), negative: mine(of('negative')), all: mine(of('all')), set: of('all').assertions.set };
+    };
+    clearDefaults(); setConfig({});
+    assert.deepEqual(counts('standard'), { positive: 2, negative: 1, all: 3, set: 'standard' });
+    assert.deepEqual(counts('2026.09'), { positive: 1, negative: 2, all: 3, set: '2026.09' });
+    assert.deepEqual(counts('2026.11'), { positive: 2, negative: 1, all: 3, set: '2026.11' }, '2026.11 has no recorded expectations yet: the same numbers as Standard');
+    assert.equal(counts(undefined).set, 'standard', 'nothing chosen, nothing saved, no release in the environment');
+    assert.equal(previewPlan({ apis: ['AsrtA'], assertions: '2026.09' }).assertions.release, '2026.09');
+    assert.throws(() => previewPlan({ apis: ['AsrtA'], assertions: '2030.01' }), (e) => e.status === 400 && /Unknown assertion set/.test(e.message));
+    assert.throws(() => previewPlan({ apis: ['AsrtA'], assertions: 5 }), (e) => e.status === 400);
+
+    setConfig({ release: '2026.09' });                                                       // an environment of that release
+    assert.deepEqual(counts(undefined), { positive: 1, negative: 2, all: 3, set: '2026.09' }, 'unchanged for an environment that has its own release');
+    assert.deepEqual(counts('standard'), { positive: 2, negative: 1, all: 3, set: 'standard' }, 'a choice beats it');
+    sets.saveDefault('standard', JSON.parse(fs.readFileSync(cfgFile(), 'utf8')));
+    assert.equal(counts(undefined).set, 'standard', 'the saved default beats the environment\'s release');
+    clearDefaults(); setConfig({});
+  });
+
+  test('the catalogue of the viewer: counts for the chosen environment and set, the sets with their tests, the saved default and the set of each environment', async () => {
+    const { getCatalog, setDefaultAssertions } = await import('../src/viewer-api.js');
+    clearDefaults(); setConfig({});
+    const mine = (c) => c.apis.find((a) => a.name === 'AsrtA');
+    let c = getCatalog({ assertions: 'standard' });
+    assert.deepEqual([mine(c).positive, mine(c).negative, c.assertions.selected], [2, 1, 'standard']);
+    c = getCatalog({ assertions: '2026.09' });
+    assert.deepEqual([mine(c).positive, mine(c).negative, c.assertions.selected], [1, 2, '2026.09']);
+    assert.deepEqual(c.assertions.sets.map((s) => s.id), ['standard', '2026.09', '2026.11']);
+    assert.equal(c.assertions.sets.find((s) => s.id === '2026.09').tests, 1);
+    assert.equal(c.assertions.sets.find((s) => s.id === '2026.11').tests, 0);
+    assert.deepEqual([c.assertions.saved, c.assertions.byEnv], [null, { test: 'standard' }]);
+    assert.throws(() => getCatalog({ env: 'nope' }), (e) => e.status === 400 && /Unknown environment/.test(e.message));
+    assert.throws(() => getCatalog({ assertions: '2030.01' }), (e) => e.status === 400);
+    setConfig({ release: '2026.09' });
+    assert.equal(getCatalog().assertions.byEnv.test, '2026.09', 'the set an environment uses when nothing is chosen');
+    assert.equal(getCatalog().assertions.selected, '2026.09');
+    setConfig({});
+
+    // "Set as default": saved for every environment, answered like the catalogue, null goes back to "as configured"
+    const info = setDefaultAssertions('2026.09');
+    assert.deepEqual([info.saved, readDefaults()], ['2026.09', { assertions: '2026.09' }]);
+    assert.equal(getCatalog().assertions.selected, '2026.09', 'a catalogue without a choice uses the saved default');
+    assert.equal(getCatalog({ assertions: 'standard' }).assertions.selected, 'standard');
+    assert.equal(setDefaultAssertions(null).saved, null);
+    assert.equal(fs.existsSync(defaultsFile()), false);
+    assert.throws(() => setDefaultAssertions('2030.01'), (e) => e.status === 400 && /Unknown assertion set/.test(e.message));
+    assert.throws(() => setDefaultAssertions(5), (e) => e.status === 400);
+    clearDefaults();
+  });
+
+  test('a run is judged by the chosen set: pass / fail, the scenario selection, the name and the recorded choice all follow it', async () => {
+    clearDefaults(); setConfig({});
+    const statuses = (r) => r.apis.find((a) => a.name === 'AsrtA').tests.map((t) => `${t.name}:${t.status}`);
+    const std = await runSuite({ apis: ['AsrtA'], scenario: 'all', live: false, assertions: 'standard' });
+    assert.deepEqual(statuses(std), ['Flips:failed', 'Positive everywhere:passed', 'Negative everywhere:passed'], 'the stub answers 404, Standard expects 200');
+    assert.deepEqual(std.meta.assertions, { set: 'standard', release: null, source: 'run' });
+    assert.doesNotMatch(std.meta.name, /assertions/, 'the name never mentions the set');
+    const r09 = await runSuite({ apis: ['AsrtA'], scenario: 'all', live: false, assertions: '2026.09' });
+    assert.deepEqual(statuses(r09), ['Flips:passed', 'Positive everywhere:passed', 'Negative everywhere:passed'], '404 is what 2026.09 expects');
+    assert.deepEqual(r09.meta.assertions, { set: '2026.09', release: '2026.09', source: 'run' });
+    assert.doesNotMatch(r09.meta.name, /2026\.09|assertions/, 'a release run is not named after its release either: the run header shows the set as a chip');
+    assert.match(r09.meta.name, / · test · /);
+    assert.equal(isGreen(r09), true);
+    const r11 = await runSuite({ apis: ['AsrtA'], scenario: 'all', live: false, assertions: '2026.11' });
+    assert.deepEqual(statuses(r11), statuses(std), '2026.11 has no recorded expectations: judged like Standard');
+    assert.equal(r11.meta.assertions.set, '2026.11');
+    assert.doesNotMatch(r11.meta.name, /2026\.11|assertions/);
+
+    const negNames = async (assertions) => (await runSuite({ apis: ['AsrtA'], scenario: 'negative', live: false, assertions })).apis.find((a) => a.name === 'AsrtA').tests.map((t) => t.name);
+    assert.deepEqual(await negNames('standard'), ['Negative everywhere']);
+    assert.deepEqual(await negNames('2026.09'), ['Flips', 'Negative everywhere'], 'the scenario of a test follows the set');
+
+    await assert.rejects(runSuite({ apis: ['AsrtA'], live: false, assertions: '2030.01' }), /Unknown assertion set "2030\.01"/);
+
+    setConfig({ release: '2026.09' });
+    const own = await runSuite({ apis: ['AsrtA'], scenario: 'all', live: false });
+    assert.deepEqual([own.apis.find((a) => a.name === 'AsrtA').tests.map((t) => t.status), own.meta.assertions.source], [['passed', 'passed', 'passed'], 'environment'], 'no choice: the environment\'s own release, as before');
+    const over = await runSuite({ apis: ['AsrtA'], scenario: 'all', live: false, assertions: 'standard' });
+    assert.deepEqual([over.apis.find((a) => a.name === 'AsrtA').tests[0].status, over.meta.assertions.source], ['failed', 'run'], 'the choice beats the environment\'s release');
+    setConfig({});
+  });
+
+  test('the run list keeps the choice a run was judged by; a run from before the choice existed has none', () => {
+    const id = '2026-04-01T00-00-00-000Z', old = '2026-04-01T00-00-01-000Z';
+    const write = (rid, meta) => { const dir = path.join(process.env.API_REPORTS_DIR, rid); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify({ meta: { status: 'finished', startedAt: '2026-04-01T00:00:00.000Z', env: 'test', ...meta }, summary: { total: 1, passed: 1 }, apis: [] })); };
+    write(id, { assertions: { set: '2026.09', release: '2026.09', source: 'run' } }); write(old, {});
+    try {
+      const runs = listRuns();
+      assert.deepEqual(runs.find((r) => r.id === id).assertions, { set: '2026.09', release: '2026.09', source: 'run' });
+      assert.equal(runs.find((r) => r.id === old).assertions, undefined);
+    } finally { for (const rid of [id, old]) fs.rmSync(path.join(process.env.API_REPORTS_DIR, rid), { recursive: true, force: true }); }
+  });
+
+  test('validate: a release listed in config.assertions.releases needs no environment of that release; any other release is still a warning', () => {
+    const entries = [{ file: 'r.json', errors: [], def: { name: 'R', tags: [], tests: [
+      { name: 't1', method: 'GET', path: '/x', expect: { status: 200 }, expectRelease: { '2026.11': { status: 404 } } },
+      { name: 't2', method: 'GET', path: '/x', expect: { status: 200 }, expectRelease: { '2026.09': { status: 404 } } },
+    ] } }];
+    const msgs = (config) => lintSuite(entries, { config }).map((i) => i.message).filter((m) => /no environment has vars\.release/.test(m));
+    const listed = msgs({ assertions: { releases: ['2026.11'] }, environments: { sat: { vars: {} } } });
+    assert.equal(listed.length, 1);
+    assert.match(listed[0], /expectRelease\["2026\.09"\].*config\.assertions\.releases does not list it/);
+    assert.equal(msgs({ assertions: { releases: ['2026.09', '2026.11'] }, environments: { sat: { vars: {} } } }).length, 0);
+    assert.equal(msgs({ environments: { sat: { vars: { release: '2026.09' } } } }).length, 1, 'only the environment\'s release counts without the list');
+  });
+
+  test('the command line: --assertions chooses the set, an unknown set is refused', async () => {
+    clearDefaults(); setConfig({});
+    const { spawn } = await import('node:child_process');
+    // asynchronous on purpose: the stub API lives in this process, a blocking spawnSync would stop it from answering
+    const run = (...args) => new Promise((resolveRun) => {
+      const child = spawn(process.execPath, [path.join(ROOT, 'src', 'cli.js'), 'run', '--api', 'AsrtA', '--deps', 'setup', '--no-report', ...args], { env: process.env });
+      let stdout = '', stderr = '';
+      child.stdout.on('data', (c) => { stdout += c; });
+      child.stderr.on('data', (c) => { stderr += c; });
+      child.on('close', (status) => resolveRun({ status, stdout, stderr }));
+    });
+    const on = await run('--assertions', '2026.09');
+    assert.equal(on.status, 0, on.stdout + on.stderr);
+    assert.match(on.stdout, / · test · /, 'the run name is printed');
+    assert.doesNotMatch(on.stdout, /2026\.09 assertions/, 'the name does not name the set (the exit status shows which set judged the run)');
+    const std = await run('--assertions', 'standard');
+    assert.notEqual(std.status, 0, 'Standard expects 200 where the stub answers 404');
+    const bad = await run('--assertions', '2030.01');
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stdout + bad.stderr, /Unknown assertion set "2030\.01"/);
+  });
+});
+
 describe('a poll with several final statuses (Success or Completed) and a second read that must give the same answer', () => {
   const file = () => path.join(process.env.API_APIS_DIR, 'pollfinal.json');
   before(() => {
@@ -1587,8 +1885,8 @@ describe('environments: the one chosen in the run dialog decides the base URL, t
   before(() => {
     savedConfig = fs.readFileSync(cfgFile(), 'utf8');
     const cfg = JSON.parse(savedConfig);
-    cfg.environments.alt = { label: 'Alt (A1)', baseUrl, envPrefix: 'ALT_' };                  // its own login client: ALT_STUB_SECRET
-    cfg.environments.locked = { label: 'Locked (L1)', baseUrl, production: true };             // production by flag, not by name
+    cfg.environments.alt = { label: 'Alt (A1)', baseUrl, envPrefix: 'ALT_', vars: { cmEnabled: true } };                  // its own login client: ALT_STUB_SECRET; a CM tenant
+    cfg.environments.locked = { label: 'Locked (L1)', baseUrl, production: true, vars: { cmEnabled: false } };             // production by flag, not by name; a Non CM tenant
     fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
   });
   after(() => { fs.writeFileSync(cfgFile(), savedConfig); delete process.env.ALT_STUB_SECRET; });
@@ -1642,6 +1940,53 @@ describe('environments: the one chosen in the run dialog decides the base URL, t
     assert.deepEqual([envs.alt.label, envs.locked.label, envs.test.label], ['Alt (A1)', 'Locked (L1)', 'test']);
     const p = previewPlan({ apis: ['Auth'], env: 'locked' });
     assert.deepEqual([p.env, p.envLabel, p.production, p.baseUrl], ['locked', 'Locked (L1)', true, baseUrl]);
+  });
+
+  test('CM On / Off: the environment says it, a run records it, the run list falls back to the current setting for older runs, and every place shows it', async () => {
+    const { cmEnabledOf, cmText } = await import('../src/environments.js');
+    assert.deepEqual([{ vars: { cmEnabled: true } }, { vars: { cmEnabled: 'true' } }, { vars: { cmEnabled: false } }, { vars: {} }, {}, undefined].map(cmEnabledOf), [true, true, false, null, null, null]);
+    assert.deepEqual([cmText(true), cmText(false), cmText(null), cmText(undefined)], ['CM On', 'CM Off', '', '']);
+
+    // the run records the kind of tenant it ran against (the new run panel and the run list show it from there)
+    const on = await withSecrets({ STUB_SECRET: 'good', ALT_STUB_SECRET: 'good' }, () => runSuite({ env: 'alt', apis: ['Auth'], scenario: 'all', live: false }));
+    const off = await withSecrets({ STUB_SECRET: 'good', ALT_STUB_SECRET: 'good' }, () => runSuite({ env: 'locked', confirmEnv: 'locked', apis: ['Auth'], scenario: 'all', live: false }));
+    assert.deepEqual([on.meta.cmEnabled, off.meta.cmEnabled], [true, false]);
+
+    // the New run panel: every environment of the catalog and the preview of a run carry it
+    const { getCatalog, previewPlan } = await import('../src/viewer-api.js');
+    const envs = Object.fromEntries(getCatalog().environments.map((x) => [x.name, x]));
+    assert.deepEqual([envs.alt.cmEnabled, envs.locked.cmEnabled], [true, false]);
+    assert.equal(previewPlan({ apis: ['Auth'], env: 'alt' }).cmEnabled, true);
+    assert.equal(previewPlan({ apis: ['Auth'], env: 'locked' }).cmEnabled, false);
+
+    // the run list: what the run recorded wins; an older run (nothing recorded) shows the environment's CURRENT setting and says so; an environment that is gone shows nothing
+    const dir = process.env.API_REPORTS_DIR;
+    const ids = { recorded: '2026-04-01T00-00-00-000Z', older: '2026-04-02T00-00-00-000Z', gone: '2026-04-03T00-00-00-000Z' };
+    const fake = (id, meta) => { fs.mkdirSync(path.join(dir, id), { recursive: true }); fs.writeFileSync(path.join(dir, id, 'results.json'), JSON.stringify({ meta: { schema: 2, status: 'finished', baseUrl: 'http://x', startedAt: id.replace(/T(\d\d)-(\d\d)-(\d\d)-(\d+)Z/, 'T$1:$2:$3.$4Z'), durationMs: 1, filters: {}, plan: [], ...meta }, summary: { apis: 0, total: 0, passed: 0, failed: 0, errors: 0, skipped: 0, setupErrors: 0 }, apis: [] })); };
+    try {
+      fake(ids.recorded, { env: 'alt', cmEnabled: false });        // recorded Non CM although the environment is CM today: the run keeps what it saw
+      fake(ids.older, { env: 'alt' });
+      fake(ids.gone, { env: 'no-longer-there' });
+      const { listRuns } = await import('../src/runs.js');
+      const byId = Object.fromEntries(listRuns().map((r) => [r.id, r]));
+      assert.deepEqual([byId[ids.recorded].cmEnabled, byId[ids.recorded].cmFromConfig], [false, undefined]);
+      assert.deepEqual([byId[ids.older].cmEnabled, byId[ids.older].cmFromConfig], [true, true]);
+      assert.deepEqual([byId[ids.gone].cmEnabled, byId[ids.gone].cmFromConfig], [null, undefined]);
+    } finally { for (const id of Object.values(ids)) fs.rmSync(path.join(dir, id), { recursive: true, force: true }); }
+
+    // the static report and the console summary say it too
+    const { toHtml, summaryText } = await import('../src/reporter.js');
+    assert.match(toHtml(on), /Environment: <b>alt<\/b> <span class="cm on"[^>]*>[^<]*CM On<\/span>/);
+    assert.match(toHtml(off), /class="cm off"[^>]*>[^<]*CM Off<\/span>/);
+    assert.match(summaryText(on), /^Env: alt \(CM On\) \|/);
+    assert.match(summaryText(off), /^Env: locked \(CM Off\) \|/);
+    assert.match(summaryText({ ...on, meta: { ...on.meta, cmEnabled: undefined } }), /^Env: alt \| /, 'a run that did not record it shows no mark');
+
+    // the viewer draws the mark in the run list, the run header, the New run panel (badge, dropdown, summary line) - and the exported file is the same page
+    const ui = fs.readFileSync(path.join(ROOT, 'ui', 'index.html'), 'utf8');
+    for (const [where, pattern] of [['run list', /class="envp">\$\{esc\(r\.env\)\}<\/span>\$\{cmBadge\(r\.cmEnabled/], ['run header', /cmBadge\(r\?\.cmEnabled \?\? meta\?\.cmEnabled/], ['New run badge', /cmBadge\(e\?\.cmEnabled\)/], ['New run dropdown', /' · CM On'/], ['New run summary', /cmBadge\(cmpEnvObj\(\)\?\.cmEnabled/]]) {
+      assert.match(ui, pattern, `the CM On / Off mark is missing in the ${where}`);
+    }
   });
 
   test('validate warns for every variable an environment with its own login lacks (and says its full name)', () => {

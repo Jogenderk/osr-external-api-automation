@@ -236,6 +236,13 @@ input.plain:focus { border-color: var(--accent); box-shadow: var(--ring); outlin
 .mchip .ic { color: var(--muted); }
 .mchip b { color: var(--text); font-weight: 650; }
 .mchip .mono { font-size: 11.5px; color: var(--muted); padding-left: 6px; border-left: 1px solid var(--border-2); }
+/* CM On / Off of an environment's tenant (client manager): the same mark in the run list, the run header, the New run panel and the exported file. On = accent, Off = grey with a slashed icon (not green / red: those mean pass / fail) */
+.cmb { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 19px; padding: 0 8px 0 6px; border-radius: 999px; font: 700 11px var(--sans); line-height: 1; white-space: nowrap; }
+.cmb .ic, .mchip .cmb .ic { color: inherit; }
+.cmb.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.cmb.off { background: var(--s3); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border-2); }
+.cmb.sm { height: 17px; padding: 0 7px 0 5px; font-size: 10.5px; }
+.env-cm { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12.5px; color: var(--text-2); }
 .sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--skip-fill); }
 .sdot.pos { background: var(--pos); } .sdot.neg { background: var(--neg); }
 .sdot.all { background: linear-gradient(90deg, var(--pos) 50%, var(--neg) 50%); }
@@ -282,6 +289,8 @@ input.plain:focus { border-color: var(--accent); box-shadow: var(--ring); outlin
 .ring-whole { display: block; margin-top: 3px; font-weight: 500; color: var(--text-2); }
 .ring-whole b { color: var(--text); font-weight: 700; }
 .lp-scope { color: var(--muted); font-weight: 500; }
+.lp-groups { color: var(--muted); font-weight: 500; }
+.lp-top .lp-groups b { font-size: inherit; font-weight: 700; letter-spacing: 0; color: var(--text-2); }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding: 12px 14px; text-align: left; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); transition: border-color .15s, box-shadow .15s, transform .15s; }
 button.tile:hover:not(:disabled) { border-color: var(--border-2); box-shadow: var(--shadow-2); transform: translateY(-1px); }
@@ -725,6 +734,12 @@ dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; word-break: break-
 .apirow .ar-sub .mono { font-weight: 600; color: var(--text-2); }
 .apirow input:disabled { cursor: not-allowed; }
 .env-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+/* Assertions: the dropdown at the top of the New run panel (which expectations judge the run) */
+.asrt { display: flex; flex-direction: column; gap: 6px; padding: 16px 0 14px; border-bottom: 1px solid var(--border); }
+.asrt-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.asrt-lbl { font-size: 13px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.asrt-def { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.asrt-help { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--text-2); }
 .envbadge { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--s2); font-size: 13px; }
 .envbadge .mono { font-size: 12px; color: var(--muted); padding-left: 8px; border-left: 1px solid var(--border-2); }
 .envbadge.prod { border-color: var(--fail-line); background: var(--fail-soft); }
@@ -1119,12 +1134,24 @@ const P = {
   tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
   zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  cmon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  cmoff: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><line x1="2" y1="2" x2="22" y2="22"/>',
   branch: '<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
 };
 const ic = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] ?? ''}</svg>`;
+/** What CM On / Off means for a run (one wording for every tooltip). `cm`: true | false | null (the environment does not say: no mark). */
+const cmMeaning = (cm) => (cm
+  ? 'CM On: the tenant is client-manager (CM) enabled. Every request carries the X-Lonestar-Cmid header and the CM cases run (a call without the header is refused with 403).'
+  : 'CM Off: the tenant is not client-manager (CM) enabled. No X-Lonestar-Cmid header is sent and the CM cases are not part of the run.');
+/** The CM On / Off mark of an environment. `fromConfig`: the run did not record it (an older run), so it shows the environment's current setting. */
+function cmBadge(cm, { fromConfig = false, sm = false } = {}) {
+  if (cm !== true && cm !== false) return '';
+  const title = `${cmMeaning(cm)}${fromConfig ? ' This run did not record it: shown from the current setting of its environment.' : ''}`;
+  return `<span class="cmb ${cm ? 'on' : 'off'}${sm ? ' sm' : ''}" title="${esc(title)}" role="img" aria-label="${cm ? 'CM On' : 'CM Off'}">${ic(cm ? 'cmon' : 'cmoff', sm ? 11 : 12)}CM ${cm ? 'On' : 'Off'}</span>`;
+}
 const STATUSES = ['passed', 'failed', 'error', 'skipped'];
 const SI = { passed: ic('check', 13), failed: ic('x', 13), error: ic('alert', 12), skipped: ic('minus', 13) };
 const LABEL = { passed: 'Passed', failed: 'Failed', error: 'Error', skipped: 'Skipped' };
@@ -1643,7 +1670,7 @@ function runItemHtml(r) {
   const editing = S.edit?.id === r.id && S.edit.where === 'rail';
   const scope = scopeOf(r.filters);
   const dotCls = r.status === 'running' ? 'run' : r.status === 'paused' ? 'warn' : r.status === 'stopped' ? (r.criticalStop ? 'bad' : 'stop') : r.status === 'aborted' ? 'bad' : r.status === 'interrupted' ? 'warn' : k.bad ? 'bad' : 'ok';
-  const l2 = `<span>${esc(fmtShort(r.startedAt))}</span><i class="sep"></i><span class="envp">${esc(r.env)}</span><i class="sep"></i>${live ? `<span class="rdur" data-live-el="${esc(r.startedAt)}"></span>` : `<span class="rdur">${esc(fmtDur(r.durationMs))}</span>`}`;
+  const l2 = `<span>${esc(fmtShort(r.startedAt))}</span><i class="sep"></i><span class="envp">${esc(r.env)}</span>${cmBadge(r.cmEnabled, { fromConfig: r.cmFromConfig, sm: true })}<i class="sep"></i>${live ? `<span class="rdur" data-live-el="${esc(r.startedAt)}"></span>` : `<span class="rdur">${esc(fmtDur(r.durationMs))}</span>`}`;
   const counts = k.open
     ? `<span class="rc">${nn(r.progress?.done)}/${nn(r.progress?.total)} tests</span>${k.bad ? `<span class="rc bad">${k.bad} failing</span>` : ''}`
     : `<span class="rc ok">${k.passed}/${k.total} passed</span>${k.bad ? `<span class="rc bad">${k.bad} failing</span>` : ''}${k.skipped ? `<span class="rc">${k.skipped} skipped</span>` : ''}`;
@@ -1807,6 +1834,11 @@ async function commitRename() {
 }
 
 /* ---------- run header: name, chips, export buttons ---------- */
+/** The assertion set a run was judged by (run meta: { set, release, source }): "Standard" or the release; runs from before the choice existed have none. */
+const asrtName = (a) => (a?.release ? a.release : 'Standard');
+const assertionsTitle = (a) => (a?.release
+  ? `This run was judged by the expectations recorded for release ${a.release}; a test without an entry for it used its standard expectation. Chosen ${a.source === 'run' ? 'for this run' : a.source === 'default' ? 'as the saved default' : 'by the environment'}.`
+  : 'This run was judged by the standard expectations written in each test.');
 function renderRunHead() {
   const main = $('#rhMain');
   const r = entryOf(S.runId), meta = D?.raw?.meta;
@@ -1825,10 +1857,11 @@ function renderRunHead() {
         : `<h1 class="rh-title" title="${esc(`${name}\n${S.runId}`)}">${esc(name)}</h1>${can.run && !EXPORT ? `<button class="ibtn rh-pen" data-rename="${esc(S.runId)}" data-where="head" title="Rename this run" aria-label="Rename this run">${ic('edit', 15)}</button>` : ''}`;
       setHtml(main, `<div class="rh-line">${title}${r ? statusChip(r) : ''}</div>
         <div class="rh-chips">
-          ${chip('server', `<b>${esc(env ?? '')}</b>${host ? `<span class="mono">${esc(host)}</span>` : ''}`, meta?.baseUrl ?? '')}
+          ${chip('server', `<b>${esc(env ?? '')}</b>${cmBadge(r?.cmEnabled ?? meta?.cmEnabled, { fromConfig: r ? Boolean(r.cmFromConfig) : false })}${host ?`<span class="mono">${esc(host)}</span>` : ''}`, meta?.baseUrl ?? '')}
           ${chip('', `<i class="sdot ${esc(f.scenario === 'negative' ? 'neg' : f.scenario === 'positive' ? 'pos' : 'all')}"></i>${esc(scenarioLabel(f))}`, 'Scenario that was run')}
           ${f.versions === 'latest' ? chip('rocket', 'Latest versions', 'Only the newest version of every API call was run (older versions only ran their setup steps)')
             : f.versions?.length ? chip('layers', esc(f.versions.map((v) => String(v).toUpperCase()).join(' + ')), 'API versions that were run (the other versions only ran their setup steps)') : ''}
+          ${(r?.assertions ?? meta?.assertions) ? chip('check', `${esc(asrtName(r?.assertions ?? meta?.assertions))} assertions`, assertionsTitle(r?.assertions ?? meta?.assertions)) : ''}
           ${chip(scope.icon, esc(scope.label), scope.title)}
           ${chip('timer', live ? '<span data-live-el="' + esc(started) + '"></span>' : esc(fmtDur(dur) || '—'), 'Duration')}
           ${chip('clock', esc(fmtDate(started)), 'Started')}
@@ -2197,6 +2230,8 @@ function heroHtml(c, errs) {
   const scnDone = S.scn === 'all' ? doneAll : c.total;
   const pending = D.running ? Math.max(0, scnPlanned - scnDone) : 0;
   const pct = (n) => (ran ? `${Math.round((n / ran) * 1000) / 10}% of ${D.running ? 'finished tests' : 'tests'}` : '—');
+  // Passed / Failed use the SAME basis as the pass rate of the ring caption (tests that ran = finished minus skipped), so "73.8% passing" and the Passed tile say the same number.
+  const pctRan = (n) => (executed ? `${Math.round((n / executed) * 1000) / 10}% of tests that ran` : '—');
   const pctOf = (r) => (r == null ? '—' : `${Math.round(r * 1000) / 10}`);
   const rateTxt = pctOf(rate);
   const failedOnly = c.failed;
@@ -2217,16 +2252,16 @@ function heroHtml(c, errs) {
   const wholePct = wTotal ? Math.min(100, Math.round((wDone / wTotal) * 100)) : null;
   const scoped = D.running && wholePct != null && (wDone !== scnDone || wTotal !== scnPlanned);
   const ringNum = D.running ? String(Math.round(progress * 100)) : rateTxt;
-  const ringLbl = D.running ? (paused ? 'paused' : scoped ? (S.scn === 'all' ? 'this module' : `${S.scn} done`) : 'complete') : 'pass rate';
+  const ringLbl = D.running ? (paused ? 'paused' : scoped ? (S.scn === 'all' ? 'module done' : `${S.scn} done`) : 'complete') : 'pass rate';
   const ringCap = D.running
-    ? `${S.scn === 'all' ? '' : `${esc(scnLbl)} · `}${rate == null ? 'no result yet' : `${pctOf(rate)}% passing so far`} · ${plural(pending, 'test')} to go${scoped ? `<span class="ring-whole" title="The live bar above counts the whole run: every module and every scenario">Whole run · <b>${wholePct}%</b> · ${fmtNum(wDone)} / ${fmtNum(wTotal)} tests</span>` : ''}`
+    ? `${S.scn === 'all' ? '' : `${esc(scnLbl)} · `}${rate == null ? 'no result yet' : `${pctOf(rate)}% of the tests that ran pass`} · ${plural(pending, 'test')} to go${scoped ? `<span class="ring-whole" title="The whole run: every module and every scenario (the live bar above follows the selected module)">Whole run · <b>${wholePct}%</b> · ${fmtNum(wDone)} / ${fmtNum(wTotal)} tests</span>` : ''}`
     : esc(scnLbl);
   const tile = (cls, label, value, sub, attrs = '', tag = 'button') => `<${tag} class="tile ${cls}" ${attrs}><span class="t-l"><i class="sw"></i>${label}</span><b class="t-v">${value}</b><span class="t-s">${sub}</span></${tag}>`;
   const started = run?.startedAt ?? meta?.startedAt, dur = run?.durationMs ?? meta?.durationMs;
   const tiles = [
     tile('total', D.running ? 'Finished' : 'Total', D.running ? `${fmtNum(scnDone)}<small> / ${fmtNum(scnPlanned)}</small>` : fmtNum(c.total), D.running ? `${esc(scnLbl)} · ${plural(pending, 'test')} to go` : esc(scnLbl), 'data-st="all" title="Show every status"'),
-    tile('pass', 'Passed', fmtNum(c.passed), pct(c.passed), 'data-st="passed" title="Filter: passed"'),
-    tile(`fail${failedOnly ? ' hot' : ''}`, 'Failed', fmtNum(failedOnly), pct(failedOnly), 'data-st="failed" title="Filter: failed"'),
+    tile('pass', 'Passed', fmtNum(c.passed), pctRan(c.passed), 'data-st="passed" title="Filter: passed"'),
+    tile(`fail${failedOnly ? ' hot' : ''}`, 'Failed', fmtNum(failedOnly), pctRan(failedOnly), 'data-st="failed" title="Filter: failed"'),
     tile(`err${errs ? ' hot' : ''}`, 'Errors', fmtNum(errs), errs ? 'request or setup could not complete' : 'none', 'data-st="failed" title="Errors count as failing: they are shown with the failed tests"'),
     tile('skip', 'Skipped', fmtNum(c.skipped), c.skipped ? pct(c.skipped) : 'none', 'data-st="skipped" title="Filter: skipped"'),
     tile('setup', 'Setup steps', fmtNum(D.setupCount), D.setupCount ? 'prepare data for other tests' : 'none in this run', D.setupCount ? 'data-setup-jump title="Show the setup steps (all scenarios)"' : 'disabled'),
@@ -2273,7 +2308,10 @@ function renderOverview(el) {
   const c = D.tl[S.scn], errs = c.error + (S.scn !== 'negative' ? D.setupErrors : 0);
   const ff = firstFailure(nodes);
   const filtering = isFiltering();
-  const pend = filtering || D.verOn ? [] : waitingApis();
+  // an API that has not started has no result to filter: it stays (dimmed, "waiting") unless a status / root-cause / version filter is on - it cannot have such a test -
+  // and a text search keeps the waiting APIs whose name or file matches it, so a stray character in the search box does not make the whole list look incomplete
+  const pendQ = qOf();
+  const pend = S.st !== 'all' || S.cause != null || D.verOn ? [] : waitingApis().filter((p) => !pendQ || `${p.name} ${p.file}`.toLowerCase().includes(pendQ));
   const progressBanner = `<div class="banner live"><span class="spin"></span><span>Run in progress — ${nodes.length} of ${D.plan.length || nodes.length} APIs started${S.scn === 'positive' ? ', no failure so far' : ''}. Results appear here as each test finishes.</span></div>`;
   const endWord = D.status === 'stopped' ? 'stopped by the user' : D.status === 'aborted' ? 'aborted' : 'interrupted';
   let banner = '';
@@ -2308,7 +2346,7 @@ function renderOverview(el) {
     ${banner}
     ${slowBanner}
     ${causesPanel()}
-    <div class="sec-head"><h2>APIs<span class="count">${rows.length + pend.length}</span></h2><span class="sec-sub">${esc(SCN_LABEL[S.scn])}${filtering ? ' · filtered' : ''}</span>${verLegend(rows, pend)}${ctl}</div>
+    <div class="sec-head"><h2>APIs<span class="count">${rows.length + pend.length}</span></h2><span class="sec-sub">${esc(SCN_LABEL[S.scn])}${filtering ? ' · filtered' : ''}</span>${filtering ? '<button class="link" data-clear title="Remove the search and the filters: every API of the run is shown again">Clear filters</button>' : ''}${verLegend(rows, pend)}${ctl}</div>
     ${body}</div></div>`;
   if (S.ovRestore) { $('#ovBody').scrollTop = S.ovScroll; S.ovRestore = false; }
 }
@@ -2720,6 +2758,19 @@ function ctlHtml(L) {
       : `<button class="btn" data-ctl="pause" title="Pause between tests: the test that is running finishes first">${ic('pause', 13)}Pause</button>`;
   return `${main}<button class="btn danger-o" data-ctl="stop" title="Stop the run after the current test">${ic('square', 12)}Stop</button>`;
 }
+/** Progress of each module (group) of the run, for the live bar: a full run executes the modules one after the other, so the whole-run percentage is low while the first module is almost done. */
+function groupProgress() {
+  if (!D || A.groups.length < 2) return [];
+  const byName = new Map(D.apis.map((a) => [a.name, a]));
+  return A.groups.map((g) => {
+    let done = 0, total = 0;
+    for (const p of D.plan) {
+      if (p.role === 'pre-test' || !p.tags?.includes(g.tag)) continue;   // the token pre-test belongs to every module
+      total += nn(p.total); done += Math.min(nn(p.total), byName.get(p.name)?.tests.length ?? 0);
+    }
+    return { g, done, total };
+  }).filter((x) => x.total > 0);
+}
 function liveBarHtml(L) {
   const r = entryOf(S.runId), started = r?.startedAt ?? D?.raw?.meta?.startedAt;
   const st = L.status, p = L.progress ?? {}, done = nn(p.done), total = nn(p.total), pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
@@ -2730,7 +2781,13 @@ function liveBarHtml(L) {
   if (isAct(st)) {
     const paused = st === 'paused';
     const badge = paused ? `<span class="livebadge warn">${ic('pause', 13)}Paused</span>` : '<span class="livebadge"><i class="pulse"></i>Running</span>';
-    const prog = `<div class="liveprog"><div class="lp-top"><b title="Progress of the whole run: every module and every scenario">${pct}%</b><span>${done} / ${total} tests<span class="lp-scope"> · whole run</span></span><span class="lv-age" data-live-age title="How long ago this page last got an answer from the server (it asks every second)"></span><span class="lp-el">${ic('timer', 12)}<span data-live-el="${esc(started)}"></span></span></div><div class="lp-bar${paused ? ' paused' : ''}"><i style="width:${pct}%"></i></div></div>`;
+    // A full run executes the modules one after the other. With a module tab selected the bar follows THAT module (its tests finished / planned) and the whole-run figure
+    // is written next to it; with one module only (or no tab) it is the whole run, as before.
+    const gp = groupProgress(), sel = gp.length > 1 ? gp.find((x) => x.g.tag === S.group) : null;
+    const sd = sel ? sel.done : done, stt = sel ? sel.total : total, spct = sel ? (stt ? Math.min(100, Math.round((sd / stt) * 100)) : 0) : pct;
+    const scope = sel ? esc(sel.g.name) : 'whole run';
+    const gpHtml = sel ? `<span class="lp-groups" title="Progress of the whole run: every module and every scenario. A full run executes the modules one after the other.">Whole run <b>${pct}%</b> · ${fmtNum(done)} / ${fmtNum(total)} tests</span>` : '';
+    const prog = `<div class="liveprog"><div class="lp-top"><b title="${sel ? `Progress of ${esc(sel.g.name)} (the selected module): its tests finished out of the tests planned` : 'Progress of the whole run: every module and every scenario'}">${spct}%</b><span>${fmtNum(sd)} / ${fmtNum(stt)} tests<span class="lp-scope"> · ${scope}</span></span>${gpHtml}<span class="lv-age" data-live-age title="How long ago this page last got an answer from the server (it asks every second)"></span><span class="lp-el">${ic('timer', 12)}<span data-live-el="${esc(started)}"></span></span></div><div class="lp-bar${paused ? ' paused' : ''}"><i style="width:${spct}%"></i></div></div>`;
     let cur;
     if (paused) cur = `<div class="livecur paused">${ic('pause', 14)}<span class="lc-name">Paused - waiting between tests</span></div>`;
     else if (L.current) cur = `<div class="livecur" title="${esc(`${L.current.api} › ${L.current.test}`)}"><span class="spin"></span><span class="lc-name">${esc(shortName(L.current.api))} › ${esc(L.current.test)}</span>${L.current.poll ? `<span class="lc-poll" title="${esc(`This test asks the API again and again until the operation is finished: poll ${L.current.poll.done} of at most ${L.current.poll.max}, then the test fails. The run is waiting, not stuck.`)}">poll ${fmtNum(L.current.poll.done)} / ${fmtNum(L.current.poll.max)}</span>` : ''}<span class="lc-el" data-live-el="${esc(L.current.startedAt)}"></span></div>`;
@@ -3108,7 +3165,7 @@ async function pollRuns(manual) {
    By group: every ticked group is its own run; two or more groups start at the same moment and execute side by side.
    ===================================================================================================== */
 const SCN3 = ['all', 'positive', 'negative'];
-const C = { open: false, loading: false, err: null, plan: null, mode: 'full', sel: new Set(), groupSel: new Set(), scn: 'all', verMode: 'latest', vtot: null, env: null, nameEdited: false, suggestion: '', results: {}, busy: false, tok: 0, pt: 0, q: '', confirm: '', submitting: false, serr: null, prefix: '' };
+const C = { open: false, loading: false, err: null, plan: null, mode: 'full', sel: new Set(), groupSel: new Set(), scn: 'all', verMode: 'latest', vtot: null, env: null, asrt: null, asrtTouched: false, ptok: 0, nameEdited: false, suggestion: '', results: {}, busy: false, tok: 0, pt: 0, q: '', confirm: '', submitting: false, serr: null, prefix: '' };
 
 const cmpShort = (n) => (C.prefix && n.startsWith(C.prefix) && n.length > C.prefix.length ? n.slice(C.prefix.length) : n);
 const cmpEnvObj = () => C.plan?.environments.find((e) => e.name === C.env) ?? null;
@@ -3118,11 +3175,15 @@ const cmpApis = () => (C.plan?.apis ?? []).filter((a) => !a.preTest).sort((x, y)
 async function openComposer(opts = {}) {
   if (!can.run || EXPORT) return;
   if (!canStartAny()) { toast('A run is in progress'); return; }
-  Object.assign(C, { open: true, loading: true, err: null, plan: null, mode: opts.apis?.length ? 'select' : 'full', sel: new Set(opts.apis ?? []), groupSel: new Set(), scn: 'all', verMode: 'latest', vtot: null, env: null, nameEdited: false, suggestion: '', results: {}, busy: false, q: '', confirm: '', submitting: false, serr: null });
+  // New run opens on the module the user is looking at (a module tab of the Runs view): "By group" with that group ticked, so a Full run is never started by accident;
+  // "Full run" is one click away. Without a module tab (or from the APIs tab with an API chosen) it opens as before.
+  const viewed = !opts.apis?.length && S.top === 'runs' && A.groups.length > 1 && S.group !== 'all' ? groupOf(S.group) : null;
+  Object.assign(C, { open: true, loading: true, err: null, plan: null, mode: opts.apis?.length ? 'select' : viewed ? 'groups' : 'full', sel: new Set(opts.apis ?? []), groupSel: new Set(viewed ? [viewed.tag] : []), scn: 'all', verMode: 'latest', vtot: null, env: null, asrt: null, asrtTouched: false, nameEdited: false, suggestion: '', results: {}, busy: false, q: '', confirm: '', submitting: false, serr: null });
   const el = $('#composer');
   el.innerHTML = `<div class="drawer cmp" role="dialog" aria-modal="true" aria-labelledby="cmpTitle">
-    <header class="dr-head"><span class="dr-ic">${ic('rocket', 20)}</span><div class="dr-title"><h2 id="cmpTitle">New run</h2><p>Choose what to run, which scenario and which API versions. The run starts at once and you follow it live.</p></div><button class="ibtn" data-cmp-close aria-label="Close" title="Close (Esc)">${ic('x', 18)}</button></header>
+    <header class="dr-head"><span class="dr-ic">${ic('rocket', 20)}</span><div class="dr-title"><h2 id="cmpTitle">New run</h2><p>Choose the assertions, what to run, which scenario and which API versions. The run starts at once and you follow it live.</p></div><button class="ibtn" data-cmp-close aria-label="Close" title="Close (Esc)">${ic('x', 18)}</button></header>
     <div class="dr-body" id="cmpBody">
+      <div class="asrt" id="cmpAsrt"></div>
       <section class="cmp-sec" aria-labelledby="cmpH1"><h3 id="cmpH1"><span class="n">1</span>What to run</h3>
         <div class="seg wide" id="cmpMode" role="radiogroup" aria-label="What to run"></div>
         <div id="cmpPre"></div>
@@ -3140,19 +3201,24 @@ async function openComposer(opts = {}) {
     <footer class="dr-foot"><div class="plan-sum" id="cmpSum"></div><div class="plan-list" id="cmpPlan"></div><div class="why" id="cmpWhy" role="status" aria-live="polite"></div>
       <div class="dr-act"><button class="btn" data-cmp-close>Cancel</button><button class="btn primary lg" id="cmpRun" data-cmp-run></button></div></footer></div>`;
   $$('[data-icon-now]', el).forEach((n) => { n.innerHTML = ic(n.dataset.iconNow, 16); });
-  cmpMode(); cmpPre(); cmpScn(); cmpEnv(); cmpNameBox(); cmpFoot();
+  cmpAsrt(); cmpMode(); cmpPre(); cmpScn(); cmpEnv(); cmpNameBox(); cmpFoot();
   openOverlay(el, { focus: $('[data-cmp-close]', el) });
   try {
     C.plan = await callOk('GET', '/api/plan');
     C.prefix = commonPrefix(C.plan.apis);
     C.env = C.plan.defaultEnv ?? C.plan.environments[0]?.name ?? null;
+    C.asrt = C.plan.assertions?.byEnv?.[C.env] ?? C.plan.assertions?.selected ?? 'standard';   // the default of the environment: the one saved with "Set as default", else the environment's own release, else Standard
     const known = new Set(cmpApis().map((a) => a.name));
     C.sel = new Set([...C.sel].filter((n) => known.has(n)));
     if (C.mode === 'select' && !C.sel.size) C.mode = 'full';
+    if (C.mode === 'groups') {                                  // the viewed module can be ticked only when it can start (it has APIs, no run of it is executing, it is not an on-demand group)
+      C.groupSel = new Set([...C.groupSel].filter((t) => { const g = C.plan.groups?.find((x) => x.tag === t); return g && cmpGroupFree(g) && !g.standalone; }));
+      if (!C.groupSel.size) C.mode = 'full';
+    }
   } catch (e) { C.err = e.message; }
   C.loading = false;
   if (!C.open) return;
-  cmpMode(); cmpPre(); cmpPick(); cmpGroupsBox(); cmpScn(); cmpEnv(); cmpNameBox(); cmpFoot();
+  cmpAsrt(); cmpMode(); cmpPre(); cmpPick(); cmpGroupsBox(); cmpScn(); cmpEnv(); cmpNameBox(); cmpFoot();
   if (!C.err) cmpPreview(true);
 }
 function closeComposer() {
@@ -3287,13 +3353,74 @@ function cmpSetLower(on) {
   C.verMode = mode; C.serr = null;
   cmpVers(); cmpNameMeta(); cmpFoot(); cmpPreview();
 }
+/**
+ * Assertions (the dropdown at the top of the panel): WHICH expectations judge the run - Standard (the expect written in each test), or a release (2026.09, 2026.11 ...: the
+ * expectations recorded for that release; a test without an entry keeps its standard one). Everything below follows the choice: the test counts of the APIs, groups, scenarios
+ * and versions, the footer and the run itself (its pass / fail). The star marks the DEFAULT of the chosen environment: the set saved with "Set as default" (the same for every
+ * environment), else the environment's own release (emea: 2026.09), else Standard. C.asrt is always sent, so the run is judged by exactly what the panel shows.
+ */
+const cmpAsrtLabel = (id) => (id === 'standard' || !id ? 'Standard' : id);
+function cmpAsrt() {
+  const el = $('#cmpAsrt'); if (!el) return;
+  const a = C.plan?.assertions;
+  if (!a?.sets?.length) { setHtml(el, C.err ? '' : C.plan ? '<p class="asrt-help">Choosing assertions needs the newer viewer server: stop it and start <code>npm run ui</code> again.</p>' : '<div class="sk" style="height:38px"></div>'); return; }
+  const cur = a.sets.find((s) => s.id === C.asrt) ?? a.sets[0];
+  const dflt = a.byEnv?.[C.env] ?? 'standard';                       // what a run in this environment uses when nobody chooses
+  const opts = a.sets.map((s) => `<option value="${esc(s.id)}"${s.id === cur.id ? ' selected' : ''}>${esc(s.label)}${s.id === dflt ? ' ★ default' : ''}</option>`).join('');
+  const act = cur.id === dflt
+    ? `<span class="asrt-def" title="A run in this environment uses these assertions unless you choose others">${ic('check', 13)}Default</span>`
+    : `<button class="btn sm" data-cmp-asrt-default title="Use ${esc(cmpAsrtLabel(cur.id))} whenever a run is not told which assertions to use (every environment)">Set as default</button>`;
+  const what = cur.id === 'standard' ? 'The expectations written in each test.'
+    : cur.tests ? `${fmtNum(cur.tests)} tests have their own expectations for ${esc(cur.label)}; every other test keeps its standard one.`
+      : `No expectations are recorded for ${esc(cur.label)} yet, so every test keeps its standard one and the result equals Standard.`;
+  const where = a.saved
+    ? `Saved default for every environment: <b>${esc(cmpAsrtLabel(a.saved))}</b> · <button class="link" data-cmp-asrt-reset>Reset</button>`
+    : `Default follows each environment (here: ${esc(cmpAsrtLabel(dflt))}).`;
+  const html = `<div class="asrt-row"><span class="asrt-lbl">Assertions</span><label class="select"><select id="cmpAsrtSel" aria-label="Assertions">${opts}</select>${ic('down', 14)}</label>${act}</div>
+    <p class="asrt-help">${what} The test counts below and the result of the run follow this choice.</p><p class="asrt-help">${where}</p>`;
+  if (el._html !== html) { const had = document.activeElement?.id; el.innerHTML = html; el._html = html; if (had === 'cmpAsrtSel') $('#cmpAsrtSel')?.focus(); }
+}
+/** The test counts of the APIs and groups (the catalog) are worked out for one environment and one set: ask again, then redraw everything below the dropdown. */
+async function cmpReloadPlan() {
+  const tok = ++C.ptok;
+  C.results = {}; C.vtot = null;                                     // the old numbers belong to the previous set: show the loading state, never stale counts
+  C.busy = true; cmpScn(); cmpFoot();
+  try {
+    const plan = await callOk('GET', `/api/plan?env=${enc(C.env)}&assertions=${enc(C.asrt)}`);
+    if (tok !== C.ptok || !C.open) return;
+    C.plan = plan; C.err = null;
+  } catch (e) { if (tok !== C.ptok || !C.open) return; C.err = e.message; }
+  cmpAsrt(); cmpPick(); cmpGroupsBox(); cmpPre(); cmpScn(); cmpNameMeta(); cmpFoot();
+  if (!C.err) cmpPreview(true); else C.busy = false;
+}
+function cmpSetAsrt(id) {
+  if (!id || C.asrt === id) return;
+  C.asrt = id; C.asrtTouched = true; C.serr = null;
+  cmpAsrt(); cmpReloadPlan();
+}
+/** Another environment: its own default set applies until the user has chosen one; the counts are worked out for that environment. */
+function cmpEnvChanged() {
+  const next = C.plan?.assertions?.byEnv?.[C.env];
+  if (!C.asrtTouched && next) C.asrt = next;
+  cmpAsrt(); cmpReloadPlan();
+}
+/** "Set as default" (value = a set) / "Reset" (null): saved on the server, so the next New run, and a run started without a choice, use it. */
+async function cmpSetDefault(value) {
+  try {
+    const info = await callOk('POST', '/api/assertions/default', { value }, 15000);
+    if (C.plan) C.plan.assertions = { ...info, selected: C.asrt };
+    cmpAsrt();
+    toast(value ? `${cmpAsrtLabel(value)} assertions are now the default` : 'Default reset: each environment uses its own setting');
+  } catch (e) { toast(`Could not save the default: ${e.message}`); }
+}
 function cmpEnv() {
   const el = $('#cmpEnv');
   if (!C.plan) { setHtml(el, C.err ? '' : '<div class="sk" style="height:38px"></div>'); return; }
   const envs = C.plan.environments, e = cmpEnvObj();
-  const sel = envs.length > 1 ? `<label class="select"><select id="cmpEnvSel" aria-label="Environment">${envs.map((x) => `<option value="${esc(x.name)}"${x.name === C.env ? ' selected' : ''}>${esc(x.label || x.name)}${x.production ? ' (production)' : ''}</option>`).join('')}</select>${ic('down', 14)}</label>` : '';
+  const sel = envs.length > 1 ? `<label class="select"><select id="cmpEnvSel" aria-label="Environment">${envs.map((x) => `<option value="${esc(x.name)}"${x.name === C.env ? ' selected' : ''}>${esc(x.label || x.name)}${x.production ? ' (production)' : ''}${x.cmEnabled === true ? ' · CM On' : x.cmEnabled === false ? ' · CM Off' : ''}</option>`).join('')}</select>${ic('down', 14)}</label>` : '';
   const prod = e?.production ? `<div class="prod-box"><div class="prod-t">${ic('shield', 15)}<b>Production environment.</b> Type <code>${esc(e.name)}</code> to confirm that you want to run here.</div><input id="cmpConfirm" class="plain" autocomplete="off" spellcheck="false" placeholder="${esc(e.name)}" aria-label="Type the environment name to confirm" value="${esc(C.confirm)}"></div>` : '';
-  const html = `<div class="env-row"><span class="envbadge${e?.production ? ' prod' : ''}">${ic('server', 14)}<b>${esc(e?.label || e?.name || '')}</b><span class="mono">${esc(hostOf(e?.baseUrl ?? ''))}</span>${e?.production ? '<span class="chip bad">PRODUCTION</span>' : ''}</span>${sel}</div>
+  const html = `<div class="env-row"><span class="envbadge${e?.production ? ' prod' : ''}">${ic('server', 14)}<b>${esc(e?.label || e?.name || '')}</b>${cmBadge(e?.cmEnabled)}<span class="mono">${esc(hostOf(e?.baseUrl ?? ''))}</span>${e?.production ? '<span class="chip bad">PRODUCTION</span>' : ''}</span>${sel}</div>
+    ${e && (e.cmEnabled === true || e.cmEnabled === false) ? `<p class="env-cm">${ic(e.cmEnabled ? 'cmon' : 'cmoff', 14)}${esc(cmMeaning(e.cmEnabled))}</p>` : ''}
     <p class="env-warn">${ic('alert', 14)}A run creates, edits and deletes data in this environment.</p>${prod}`;
   if (el._html !== html) { const had = document.activeElement?.id; el.innerHTML = html; el._html = html; if (had === 'cmpEnvSel') $('#cmpEnvSel')?.focus(); }
 }
@@ -3341,7 +3468,7 @@ function cmpFoot() {
   const vs = cmpVerState();
   const ok = pv && !pv._err ? pv : null;
   setHtml($('#cmpSum'), ok
-    ? `<b>${fmtNum(ok.total)} tests</b>${ok.setupTotal ? ` <span class="muted">(${plural(ok.setupTotal, 'setup step')})</span>` : ''}<span class="sep"></span><span>about ${esc(fmtEst(ok.estimateMs))}${ok.parallel ? ' in parallel' : ''}</span><span class="sep"></span><span class="muted">${esc(SCN_LABEL[C.scn])}${vs.label ? ` · ${esc(vs.label)}` : ''} · ${esc(cmpEnvObj()?.label || C.env || '')}</span>`
+    ? `<b>${fmtNum(ok.total)} tests</b>${ok.setupTotal ? ` <span class="muted">(${plural(ok.setupTotal, 'setup step')})</span>` : ''}<span class="sep"></span><span>about ${esc(fmtEst(ok.estimateMs))}${ok.parallel ? ' in parallel' : ''}</span><span class="sep"></span><span class="muted">${esc(SCN_LABEL[C.scn])}${vs.label ? ` · ${esc(vs.label)}` : ''} · ${esc(cmpAsrtLabel(C.asrt))} assertions · ${esc(cmpEnvObj()?.label || C.env || '')}</span>${cmBadge(cmpEnvObj()?.cmEnabled, { sm: true })}`
     : `<span class="muted">${C.busy ? 'Calculating…' : 'Nothing to run yet'}</span>`);
   // one block per run: "By group" with several groups previews each group's run on its own (every one of them starts with the token pre-test)
   const blocks = ok?.runs && ok.runs.length > 1 ? ok.runs.map((r) => ({ title: r.group?.name, plan: r.plan })) : [{ title: null, plan: ok?.plan ?? [] }];
@@ -3375,7 +3502,7 @@ function cmpPreview(now) {
     const apis = C.mode === 'select' ? [...C.sel] : [], groups = C.mode === 'groups' ? [...C.groupSel] : [];
     // what the server is told about versions: ['latest'], the ticked versions, or nothing (every version); it narrows them to the selection itself
     const versions = cmpVerParams(), vs = cmpVerState();
-    const url = (s, vers = versions) => `/api/plan/preview?${[...apis.map((a) => `api=${enc(a)}`), ...groups.map((g) => `group=${enc(g)}`), `scenario=${s}`, ...vers.map((v) => `version=${enc(v)}`), ...(C.env ? [`env=${enc(C.env)}`] : [])].join('&')}`;
+    const url = (s, vers = versions) => `/api/plan/preview?${[...apis.map((a) => `api=${enc(a)}`), ...groups.map((g) => `group=${enc(g)}`), `scenario=${s}`, ...vers.map((v) => `version=${enc(v)}`), ...(C.env ? [`env=${enc(C.env)}`] : []), ...(C.asrt ? [`assertions=${enc(C.asrt)}`] : [])].join('&')}`;
     const ask = (s, vers) => call('GET', url(s, vers)).then((r) => (r.ok ? r.data : { _err: r.data?.error || `The server answered HTTP ${r.status}` })).catch((e) => ({ _err: e.message }));
     const total = (r) => (r && !r._err ? r.total : null);
     // the Latest / All cards say how many tests each would run: the chosen mode is already one of the previews, the other one is asked for the chosen scenario only
@@ -3400,6 +3527,7 @@ async function submitComposer() {
   if (C.mode === 'select') body.apis = [...C.sel];
   if (C.mode === 'groups') body.groups = [...C.groupSel];        // one run per group; the server starts them all at once
   if (C.env) body.env = C.env;
+  if (C.asrt) body.assertions = C.asrt;                          // the run is judged by this set: standard, 2026.09, 2026.11 ...
   if (name && name !== C.suggestion) body.name = name;           // equal to the suggestion: the server generates the same name itself
   if (e?.production) body.confirmEnv = C.confirm;
   try {
@@ -3810,6 +3938,8 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-cmp-all]')) return void cmpSelectAll(true);
   if (t.closest('[data-cmp-none]')) return void cmpSelectAll(false);
   if (t.closest('[data-cmp-run]')) return void submitComposer();
+  if (t.closest('[data-cmp-asrt-default]')) return void cmpSetDefault(C.asrt);
+  if (t.closest('[data-cmp-asrt-reset]')) return void cmpSetDefault(null);
   if (t.closest('[data-cmp-reset]')) { C.nameEdited = false; cmpNameMeta(); $('#cmpNameIn')?.focus(); return; }
   if ((n = t.closest('[data-cmp-follow]'))) return void cmpFollow(n.dataset.cmpFollow);
   if (t.closest('[data-def-close]')) return void closeDefinition();
@@ -3899,7 +4029,8 @@ document.addEventListener('change', (e) => {
   if (id === 'sort') { S.sort = e.target.value; store.set('viewer.sort', S.sort); refresh(); }
   else if (id === 'apiSwitch') { S.api = e.target.value; S.test = null; S.tab = null; S.detailOpen = true; renderControls(); renderStage(); writeHash(false); }
   else if (id === 'failOnly') { S.failOnly = e.target.checked; renderDetail(); }
-  else if (id === 'cmpEnvSel') { C.env = e.target.value; C.confirm = ''; C.serr = null; cmpEnv(); cmpPreview(); }
+  else if (id === 'cmpEnvSel') { C.env = e.target.value; C.confirm = ''; C.serr = null; cmpEnv(); cmpEnvChanged(); }
+  else if (id === 'cmpAsrtSel') cmpSetAsrt(e.target.value);
   else if (id === 'sampleTest') { A.sampleTest = e.target.value; renderSample(); }
   else if (id === 'apiTag') { A.filter = e.target.value ? `tag:${e.target.value}` : 'all'; renderApis(); writeHash(false); }
   else if (e.target.matches?.('[data-cmp-sel]')) cmpToggle(e.target.dataset.cmpSel, e.target.checked);

@@ -120,8 +120,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{vars.reportId}}"
@@ -302,8 +301,8 @@
       }
     },
     {
-      "name": "Request a report without the X-Lonestar-Cmid header is rejected (401)",
-      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "name": "Request a report without the X-Lonestar-Cmid header is rejected (403)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 403 Forbidden and the plain-text body \"ClientId is Missing. ClientId is a required for CM ON Tenants.\", whatever the endpoint (the user, 2026-12-07; APAC and AMER answer so). This test sends the normal request without the header.",
       "when": {
         "cmEnabled": true
       },
@@ -318,12 +317,10 @@
       },
       "retries": 0,
       "expect": {
-        "status": 401,
-        "body": {
-          "$.message": {
-            "contains": "ClientId is Missing"
-          }
-        }
+        "status": 403,
+        "bodyContains": [
+          "ClientId is Missing. ClientId is a required for CM ON Tenants."
+        ]
       }
     },
     {
@@ -365,7 +362,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get report attributes of unknown financial period is denied (API returns 401, not 404)",
@@ -377,6 +379,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -393,6 +400,11 @@
             "contains": "Unable to retrieve the requested data. action: GetReportAttributes"
           },
           "$.innerError.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -427,8 +439,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{vars.reportId}}"
@@ -441,7 +452,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Request a report of unknown financial period is denied (API returns 401, not 404)",
@@ -460,6 +476,11 @@
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -467,8 +488,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{$uuid}}"
@@ -482,6 +502,11 @@
             "contains": "does not exist for Reporting Entity {{vars.entityId}} and Financial Period {{vars.financialPeriodId}}"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -489,8 +514,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "{{$badGuid}}"
@@ -502,6 +526,11 @@
           "$.statusCode": 400,
           "$.message": "Request body is required."
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -509,8 +538,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": "not-an-id"
@@ -522,6 +550,11 @@
           "$.statusCode": 400,
           "$.message": "Request body is required."
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -529,8 +562,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {},
       "retries": 0,
@@ -540,6 +572,11 @@
           "$.statusCode": 400,
           "$.message": "Report ID is required."
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -547,8 +584,7 @@
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": {
         "reportId": null
@@ -560,6 +596,11 @@
           "$.statusCode": 400,
           "$.message": "Report ID is required."
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
       }
     },
     {
@@ -568,7 +609,6 @@
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
         "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}",
         "content-type": "application/json"
       },
       "retries": 0,
@@ -579,15 +619,19 @@
           "$.message": "Request body is required."
         }
       },
-      "rawBody": ""
+      "rawBody": "",
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
+        }
+      }
     },
     {
       "name": "Request a report with a body that is a list is a client error",
       "method": "POST",
       "path": "/statutory-reporting/v1/reporting-entities/{{vars.entityId}}/financial-periods/{{vars.financialPeriodId}}/reports",
       "headers": {
-        "accept": "application/pdf",
-        "x-lonestar-cmid": "{{config.cmid}}"
+        "accept": "application/pdf"
       },
       "body": [
         {
@@ -600,6 +644,11 @@
         "body": {
           "$.statusCode": 400,
           "$.message": "Request body is required."
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -629,7 +678,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Report status of an unknown report request is not found (404)",
@@ -643,6 +697,11 @@
           "$.message": {
             "contains": "No status found for given entityId : {{vars.entityId}} and ReportRequestId"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -659,6 +718,11 @@
             "contains": "No status found for given entityId : {{vars.entityId}} and ReportRequestId : 00000000-0000-0000-0000-000000000000"
           }
         }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -673,6 +737,11 @@
           "$.message": {
             "contains": "Unable to retrieve the requested data. action: GetReportStatus"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -691,6 +760,11 @@
       "auth": "none",
       "headers": {
         "accept": "application/pdf"
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
       }
     },
     {
@@ -709,6 +783,11 @@
       },
       "headers": {
         "accept": "application/pdf"
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     },
     {
@@ -727,6 +806,11 @@
       },
       "headers": {
         "accept": "application/pdf"
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
+        }
       }
     }
   ]

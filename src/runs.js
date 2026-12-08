@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPORTS_DIR } from './paths.js';
 import { readRunInfo, writeRunInfo, cleanRunName, suggestRunName } from './names.js';
+import { loadConfig } from './store.js';
+import { cmEnabledOf } from './environments.js';
 
 export const RUN_ID_RE = /^[A-Za-z0-9._-]+$/;
 const TIMESTAMP_DIR = /^\d{4}-\d{2}-\d{2}T[\d-]+Z$/; // only folders the engine itself created are ever pruned
@@ -40,21 +42,32 @@ export function readLive(id) {
   return live;
 }
 
-function summarize(id) {
+/**
+ * CM On / Off of the run's environment: what the run recorded (meta.cmEnabled, written since 2026-12-08), else the CURRENT setting of that environment in
+ * config/config.json (older runs did not record it; `cmFromConfig` says so, the viewer words its tooltip accordingly). null when the environment is gone or does not say.
+ */
+function cmOf(meta, config) {
+  if (typeof meta.cmEnabled === 'boolean') return { cmEnabled: meta.cmEnabled };
+  const now = cmEnabledOf(config?.environments?.[meta.env]);
+  return now === null ? { cmEnabled: null } : { cmEnabled: now, cmFromConfig: true };
+}
+
+function summarize(id, config) {
   const file = runFile(id);
   const { mtimeMs } = fs.statSync(file);
   const hit = metaCache.get(id);
   let meta = hit?.mtimeMs === mtimeMs ? hit.meta : null;
   if (!meta) {
     const r = JSON.parse(fs.readFileSync(file, 'utf8'));
-    // groups = the API groups the run touches (config.groups tags): two runs may execute at the same time only when they share none; absent in older runs
-    meta = { id, startedAt: r.meta.startedAt, env: r.meta.env, durationMs: r.meta.durationMs, filters: r.meta.filters, groups: r.meta.groups, summary: r.summary, status: r.meta.status ?? 'finished', ...(r.meta.criticalStop ? { criticalStop: r.meta.criticalStop } : {}) };
+    // groups = the API groups the run touches (config.groups tags): two runs may execute at the same time only when they share none; absent in older runs.
+    // assertions = { set, release, source }: the expectations that judged the run (src/assertion-sets.js); absent in runs from before the choice existed (they used the normal ones, or emea's release)
+    meta = { id, startedAt: r.meta.startedAt, env: r.meta.env, ...(typeof r.meta.cmEnabled === 'boolean' ? { cmEnabled: r.meta.cmEnabled } : {}), durationMs: r.meta.durationMs, filters: r.meta.filters, groups: r.meta.groups, ...(r.meta.assertions ? { assertions: r.meta.assertions } : {}), summary: r.summary, status: r.meta.status ?? 'finished', ...(r.meta.criticalStop ? { criticalStop: r.meta.criticalStop } : {}) };
     metaCache.set(id, { mtimeMs, meta });
   }
   // the name the user (or the engine) gave the run; runs from before names existed get the suggestion for what they ran
   const info = readRunInfo(path.join(REPORTS_DIR, id));
   const named = {
-    ...meta, name: info?.name ?? suggestRunName({ apis: meta.filters?.apis ?? [], scenario: meta.filters?.scenario, versions: meta.filters?.versions, env: meta.env, at: new Date(meta.startedAt) }),
+    ...meta, ...cmOf(meta, config), name: info?.name ?? suggestRunName({ apis: meta.filters?.apis ?? [], scenario: meta.filters?.scenario, versions: meta.filters?.versions, env: meta.env, at: new Date(meta.startedAt) }),
     nameAuto: info ? Boolean(info.auto) : true,
   };
   const live = readLive(id); // tiny and always fresh: overrides the (throttled) partial results while the run executes
@@ -70,10 +83,12 @@ function summarize(id) {
 export function listRuns() {
   if (!fs.existsSync(REPORTS_DIR)) return [];
   const runs = [];
+  let config = null;
+  try { config = loadConfig(); } catch { /* no readable config: the runs that did not record CM On / Off just show none */ }
   for (const e of fs.readdirSync(REPORTS_DIR, { withFileTypes: true })) {
     if (!e.isDirectory() || e.name === 'latest' || e.name.startsWith('_')) continue;
     if (!fs.existsSync(runFile(e.name))) continue;
-    try { runs.push(summarize(e.name)); } catch { /* skip */ }
+    try { runs.push(summarize(e.name, config)); } catch { /* skip */ }
   }
   return runs.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }

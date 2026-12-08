@@ -26,6 +26,19 @@ export function envFor(envCfg = {}, source = process.env) {
 /** The name people know the environment by (its label, else its key). */
 export const labelOf = (envName, envCfg = {}) => envCfg?.label || envName;
 
+/**
+ * Is the tenant of an environment CM enabled? true / false from `vars.cmEnabled` (the user's list, 2026-12-07: SAT, UAT S51, APAC, EMEA, AMER = CM; UAT S42 = Non CM),
+ * null when the environment does not say. A CM tenant gets X-Lonestar-Cmid on every request and runs the CM cases; a Non CM tenant gets neither (see src/when.js).
+ * The viewer, the reports and the CLI show it as "CM On" / "CM Off".
+ */
+export function cmEnabledOf(envCfg = {}) {
+  const v = envCfg?.vars?.cmEnabled;
+  return v === undefined || v === null ? null : String(v) === 'true';
+}
+
+/** The text form of the flag for the console and the reports: "CM On", "CM Off", or "" when unknown. */
+export const cmText = (cm) => (cm === true ? 'CM On' : cm === false ? 'CM Off' : '');
+
 /** The message of a refused production run (one wording for the CLI, the viewer and the MCP server). */
 export const productionRefusal = (envName) =>
   `"${envName}" is a production environment: a run creates, edits and deletes data there. Confirm with --confirm-env ${envName} (the viewer asks you to type the name).`;

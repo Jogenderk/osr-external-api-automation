@@ -286,7 +286,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Get sources of unknown financial period is denied (API returns 401, not 404)",
@@ -298,6 +303,11 @@
         "body": {
           "$.statusCode": 401,
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -314,6 +324,11 @@
             "contains": "Unable to retrieve the requested data. action: GetSources"
           },
           "$.innerError.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -341,7 +356,12 @@
           404
         ]
       },
-      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401"
+      "issue": "HTTP 200 with the complete data when the entity id in the URL is malformed or not an id at all (expected 400 or 404); a well-formed unknown entity id is correctly denied with 401",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200
+        }
+      }
     },
     {
       "name": "Get sources sent as POST is not found (API returns 404, not 405)",

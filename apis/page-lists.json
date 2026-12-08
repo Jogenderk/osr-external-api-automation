@@ -15,9 +15,6 @@
     "type": "bearer",
     "token": "{{vars.accessToken}}"
   },
-  "headers": {
-    "X-Lonestar-Cmid": "{{config.cmid}}"
-  },
   "tests": [
     {
       "name": "Get DC data of the page list before any item is added: the pagelist element and the 4 elements of the blank template item",
@@ -2669,7 +2666,20 @@
         }
       },
       "scenario": "negative",
-      "issue": "A page list item id that consists only of spaces is accepted by add, although a blank id is rejected (\"Key cannot be null or empty for field with label ...\")"
+      "issue": "A page list item id that consists only of spaces is accepted by add, although a blank id is rejected (\"Key cannot be null or empty for field with label ...\")",
+      "expectRelease": {
+        "2026.09": {
+          "status": 200,
+          "headers": {
+            "content-type": {
+              "contains": "application/json"
+            }
+          },
+          "body": {
+            "$[0].result[0].status": "Success"
+          }
+        }
+      }
     },
     {
       "name": "Add an item with a number as id is a client error",
@@ -2699,7 +2709,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Add an item with a number as label is a client error",
@@ -2729,7 +2744,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Edit an unknown item fails with \"Unable to find element\" (HTTP 200, status Failed)",
@@ -3009,7 +3029,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Delete an unknown item fails with \"Unable to find element\"",
@@ -3405,7 +3430,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "Add with a path that is a text instead of a list is a client error",
@@ -3430,7 +3460,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "An unknown action (remove) fails with \"Action not supported\" (the command is named \"update pagelist\")",
@@ -3543,7 +3578,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "A request with a null action is a client error",
@@ -3573,7 +3613,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "A request with an empty list of parameters answers an empty list",
@@ -3629,7 +3674,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "A request whose parameters are an object instead of a list is a client error",
@@ -3657,7 +3707,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "A request with an empty entry is a client error",
@@ -3673,7 +3728,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "A request body that is one object instead of a list is a client error",
@@ -3701,7 +3761,12 @@
           422
         ]
       },
-      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)"
+      "issue": "HTTP 500 (NullReference) when the request body has the wrong shape, e.g. not a list (expected 400 or 422)",
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
+      }
     },
     {
       "name": "An empty list of entries answers an empty list",
@@ -3739,6 +3804,11 @@
       "rawBody": "",
       "headers": {
         "content-type": "application/json"
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
       }
     },
     {
@@ -3756,6 +3826,11 @@
       "rawBody": "{not json",
       "headers": {
         "content-type": "application/json"
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 500
+        }
       }
     },
     {
@@ -3772,8 +3847,8 @@
       }
     },
     {
-      "name": "Edit without the X-Lonestar-Cmid header is rejected (401)",
-      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 401 \"ClientId is Missing\" (authentication), whatever the endpoint. This test sends the normal request without the header.",
+      "name": "Edit without the X-Lonestar-Cmid header is rejected (403)",
+      "description": "A client of a CM ON tenant must send X-Lonestar-Cmid: without it every call is refused with HTTP 403 Forbidden and the plain-text body \"ClientId is Missing. ClientId is a required for CM ON Tenants.\", whatever the endpoint (the user, 2026-12-07; APAC and AMER answer so). This test sends the normal request without the header.",
       "when": {
         "cmEnabled": true
       },
@@ -3798,12 +3873,10 @@
       ],
       "retries": 0,
       "expect": {
-        "status": 401,
-        "body": {
-          "$.message": {
-            "contains": "ClientId is Missing"
-          }
-        }
+        "status": 403,
+        "bodyContains": [
+          "ClientId is Missing. ClientId is a required for CM ON Tenants."
+        ]
       },
       "headers": {
         "X-Lonestar-Cmid": null
@@ -3899,7 +3972,12 @@
           "$.message": "Invalid token"
         }
       },
-      "auth": "none"
+      "auth": "none",
+      "expectRelease": {
+        "2026.09": {
+          "status": 403
+        }
+      }
     },
     {
       "name": "Add for an unknown financial period is denied (API returns 401, not 404)",
@@ -3927,6 +4005,11 @@
         "status": 401,
         "body": {
           "$.message": "The user does not have access to the requested object"
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 404
         }
       }
     },
@@ -3958,6 +4041,11 @@
           "$.message": {
             "contains": "NonTransactionalDataControlPaths"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },
@@ -4019,6 +4107,11 @@
           "$.message": {
             "contains": "Reporting Entity is not found for the given ReportingEntityId"
           }
+        }
+      },
+      "expectRelease": {
+        "2026.09": {
+          "status": 400
         }
       }
     },

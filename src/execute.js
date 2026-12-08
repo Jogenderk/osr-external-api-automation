@@ -50,7 +50,7 @@ export function isTokenExpired(res) {
 /**
  * The headers of a request. Sources, later ones win: the defaults, the environment (config.environments.<env>.headers: sent with EVERY request, e.g.
  * X-Lonestar-Cmid, which a client of a "CM ON" tenant must send), the API (headers), the test (headers). Names are not case sensitive; a value of null
- * drops a header that an earlier source set (the token API does not send the environment's headers, a test can check a call without one).
+ * drops a header that an earlier source set (a test can check a call without one; every API, the token API too, sends the environment's headers otherwise).
  */
 function buildHeaders(api, t, ctx) {
   const merged = {};
